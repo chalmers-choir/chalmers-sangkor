@@ -1,0 +1,41 @@
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import { choirs } from "@/content/site";
+import { InteractiveCard } from "@/components/InteractiveCard";
+
+export function ChoirCards() {
+  return (
+    <div className="choir-grid">
+      {choirs.map((choir) => (
+        <InteractiveCard key={choir.id}>
+          <Link
+            href={`/om-oss/${choir.slug}/`}
+            className={`choir-card choir-${choir.id}`}
+            key={choir.id}
+          >
+            <div className="choir-image">
+              <Image
+                src={choir.image}
+                alt={choir.alt}
+                fill
+                sizes="(max-width: 700px) 100vw, 33vw"
+              />
+              <span className="choir-monogram" aria-hidden="true">
+                {choir.id.toUpperCase()}
+              </span>
+            </div>
+            <div className="choir-card-body">
+              <div className="choir-title-row">
+                <h3>{choir.name}</h3>
+                <ArrowUpRight size={26} aria-hidden="true" />
+              </div>
+              <p>{choir.description}</p>
+              <span className="choir-voices">{choir.voices}</span>
+            </div>
+          </Link>
+        </InteractiveCard>
+      ))}
+    </div>
+  );
+}
