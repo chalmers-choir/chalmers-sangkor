@@ -1,3 +1,4 @@
+import { PageTransition } from "@/components/PageTransition";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 };
 export default function JoinPage() {
   return (
-    <>
+    <PageTransition pageKey="sok-till-koren">
       <PageIntro
         label="Sjung med oss"
         title="Din röst. Vår nästa klang."
@@ -83,6 +84,6 @@ export default function JoinPage() {
         </div>
         <Faq />
       </section>
-    </>
+    </PageTransition>
   );
 }

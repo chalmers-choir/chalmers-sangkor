@@ -1,3 +1,4 @@
+import { PageTransition } from "@/components/PageTransition";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { PageIntro } from "@/components/PageIntro";
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 };
 export default function AboutPage() {
   return (
-    <>
+    <PageTransition pageKey="om-oss">
       <PageIntro
         label="Om kören"
         title="En kör att höra till."
@@ -61,6 +62,6 @@ export default function AboutPage() {
       <div className="container banner-container">
         <JoinBanner />
       </div>
-    </>
+    </PageTransition>
   );
 }

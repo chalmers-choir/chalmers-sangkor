@@ -15,7 +15,9 @@ export function PageIntro({
     <section className="page-intro">
       <div className="container">
         <div className="breadcrumbs">
-          <Link href="/">Startsida</Link>
+          <Link href="/" transitionTypes={["nav-back"]}>
+            Startsida
+          </Link>
           <span aria-hidden="true">/</span>
           <span>{label}</span>
         </div>

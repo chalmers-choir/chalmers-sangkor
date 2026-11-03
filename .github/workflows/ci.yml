@@ -35,5 +35,7 @@ jobs:
       - run: bun run check
       - run: bun run build
       - run: bun run check:static
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run test:navigation
       - run: bun run db:migrate
       - run: bun run db:check

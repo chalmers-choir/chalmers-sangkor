@@ -1,3 +1,4 @@
+import { PageTransition } from "@/components/PageTransition";
 import type { Metadata } from "next";
 import { Mail, Phone, ArrowUpRight } from "lucide-react";
 import { PageIntro } from "@/components/PageIntro";
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 };
 export default function ContactPage() {
   return (
-    <>
+    <PageTransition pageKey="kontakta-oss">
       <PageIntro
         label="Boka & kontakta"
         title="Vi hörs. Och gärna mer."
@@ -84,6 +85,6 @@ export default function ContactPage() {
           <ArrowUpRight size={18} aria-hidden="true" />
         </a>
       </section>
-    </>
+    </PageTransition>
   );
 }

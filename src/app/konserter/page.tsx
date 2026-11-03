@@ -1,3 +1,4 @@
+import { PageTransition } from "@/components/PageTransition";
 import type { Metadata } from "next";
 import { PageIntro } from "@/components/PageIntro";
 import { ConcertFeature } from "@/components/ConcertFeature";
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 };
 export default function ConcertsPage() {
   return (
-    <>
+    <PageTransition pageKey="konserter">
       <PageIntro
         label="Konserter"
         title="Vi ses framför scenen."
@@ -31,6 +32,6 @@ export default function ConcertsPage() {
           Följ oss på Instagram
         </ActionLink>
       </section>
-    </>
+    </PageTransition>
   );
 }

@@ -5,3 +5,6 @@ out
 bun.lock
 drizzle/meta
 output
+
+playwright-report
+test-results

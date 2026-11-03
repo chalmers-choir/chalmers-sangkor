@@ -41,7 +41,7 @@ Fonts. Stop the development server before running a production build.
 
 `check:static` inspects every exported page for local asset/link failures, missing
 anchors, Swedish language, and heading/landmark structure. CI runs the checks,
-production export, and database migration/connection smoke check.
+production export, desktop/mobile navigation tests, and database migration/connection smoke check.
 
 ### TypeScript 7
 
@@ -120,3 +120,20 @@ Bricolage Grotesque and DM Sans are self-hosted through their Fontsource package
 license notices are included in those packages. React Bits source is adapted for
 this website; its full license is in `docs/licenses/react-bits.md`. shadcn/ui
 components were generated with the official CLI. Design notes: `docs/design.md`.
+
+## Navigation and mobile browser styling
+
+Native React View Transitions animate route changes and matching choir/concert
+photos. The nine static destinations are prefetched while idle, including the
+closed mobile menu, with a Save-Data/slow-connection opt-out. Reduced-motion and
+unsupported browsers retain normal navigation. A black browser canvas and
+safe-area padding extend the header/footer into mobile edges.
+
+```sh
+bun run build
+bunx playwright install chromium
+bun run test:navigation
+```
+
+The navigation tests run against the production static export. Details and the
+navigation map are in `docs/navigation.md`.

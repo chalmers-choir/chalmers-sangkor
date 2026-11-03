@@ -1,3 +1,5 @@
+import { SharedPhoto } from "@/components/SharedPhoto";
+import { PageTransition } from "@/components/PageTransition";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -31,11 +33,17 @@ export default async function ChoirPage({
   const choir = choirs.find((item) => item.slug === slug);
   if (!choir) notFound();
   return (
-    <>
+    <PageTransition pageKey={slug}>
       <section className={`choir-detail-intro choir-${choir.id}`}>
         <div className="container">
           <div className="breadcrumbs">
-            <Link href="/om-oss/">Om kören</Link>
+            <Link
+              href="/om-oss/"
+
+              transitionTypes={["nav-back"]}
+            >
+              Om kören
+            </Link>
             <span aria-hidden="true">/</span>
             <span>{choir.name}</span>
           </div>
@@ -56,16 +64,18 @@ export default async function ChoirPage({
         </div>
       </section>
       <section className="container section history-layout">
-        <figure>
-          <Image
-            src={choir.image}
-            alt={choir.alt}
-            width={1500}
-            height={1000}
-            priority
-            sizes="(max-width: 800px) 100vw, 50vw"
-          />
-        </figure>
+        <SharedPhoto name={`choir-photo-${choir.id}`}>
+          <figure>
+            <Image
+              src={choir.image}
+              alt={choir.alt}
+              width={1500}
+              height={1000}
+              priority
+              sizes="(max-width: 800px) 100vw, 50vw"
+            />
+          </figure>
+        </SharedPhoto>
         <div className="reading-copy">
           <h2>Vår historia</h2>
           {choir.history.map((part) => (
@@ -82,10 +92,10 @@ export default async function ChoirPage({
       </section>
       <section className="container quiet-callout">
         <h2>En del av något större.</h2>
-        <ActionLink href="/om-oss/" secondary>
+        <ActionLink href="/om-oss/" secondary direction="back">
           Alla våra körer
         </ActionLink>
       </section>
-    </>
+    </PageTransition>
   );
 }

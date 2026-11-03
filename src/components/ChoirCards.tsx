@@ -1,3 +1,4 @@
+import { SharedPhoto } from "@/components/SharedPhoto";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -12,19 +13,23 @@ export function ChoirCards() {
           <Link
             href={`/om-oss/${choir.slug}/`}
             className={`choir-card choir-${choir.id}`}
+
+            transitionTypes={["nav-forward"]}
             key={choir.id}
           >
-            <div className="choir-image">
-              <Image
-                src={choir.image}
-                alt={choir.alt}
-                fill
-                sizes="(max-width: 700px) 100vw, 33vw"
-              />
-              <span className="choir-monogram" aria-hidden="true">
-                {choir.id.toUpperCase()}
-              </span>
-            </div>
+            <SharedPhoto name={`choir-photo-${choir.id}`}>
+              <div className="choir-image">
+                <Image
+                  src={choir.image}
+                  alt={choir.alt}
+                  fill
+                  sizes="(max-width: 700px) 100vw, 33vw"
+                />
+                <span className="choir-monogram" aria-hidden="true">
+                  {choir.id.toUpperCase()}
+                </span>
+              </div>
+            </SharedPhoto>
             <div className="choir-card-body">
               <div className="choir-title-row">
                 <h3>{choir.name}</h3>

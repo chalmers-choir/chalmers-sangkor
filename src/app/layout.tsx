@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { NavigationPrefetch } from "@/components/NavigationPrefetch";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -17,6 +18,13 @@ const sans = localFont({
   display: "swap",
   weight: "100 1000",
 });
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#000000",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -62,6 +70,7 @@ export default function RootLayout({
         <noscript>
           <style>{`.blur-text span { opacity: 1 !important; filter: none !important; transform: none !important; }`}</style>
         </noscript>
+        <NavigationPrefetch />
         <SiteHeader />
         <main id="main">{children}</main>
         <SiteFooter />

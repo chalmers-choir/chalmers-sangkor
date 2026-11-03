@@ -1,3 +1,5 @@
+import { SharedPhoto } from "@/components/SharedPhoto";
+import { PageTransition } from "@/components/PageTransition";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { MapPin, Ticket, CalendarDays } from "lucide-react";
@@ -12,7 +14,7 @@ export const metadata: Metadata = {
 };
 export default function ChristmasConcertPage() {
   return (
-    <>
+    <PageTransition pageKey="konserter/julkonsert-2026">
       <PageIntro
         label="Julkonsert 2026"
         title="Välkommen in i julvärmen."
@@ -24,17 +26,19 @@ export default function ChristmasConcertPage() {
       </PageIntro>
       <section className="container section event-layout">
         <div>
-          <figure className="event-photo">
-            <Image
-              src={concert.image}
-              alt="Chalmers Sångkör på scen under sin julkonsert."
-              width={1024}
-              height={683}
-              sizes="(max-width: 800px) 100vw, 65vw"
-              priority
-            />
-            <figcaption>Foto: {concert.imageCredit}</figcaption>
-          </figure>
+          <SharedPhoto name="christmas-concert-photo">
+            <figure className="event-photo">
+              <Image
+                src={concert.image}
+                alt="Chalmers Sångkör på scen under sin julkonsert."
+                width={1024}
+                height={683}
+                sizes="(max-width: 800px) 100vw, 65vw"
+                priority
+              />
+              <figcaption>Foto: {concert.imageCredit}</figcaption>
+            </figure>
+          </SharedPhoto>
           <div className="reading-copy">
             <h2>Tre körer. En julkonsert.</h2>
             <p>
@@ -100,6 +104,6 @@ export default function ChristmasConcertPage() {
           </ActionLink>
         </aside>
       </section>
-    </>
+    </PageTransition>
   );
 }

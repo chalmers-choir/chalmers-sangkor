@@ -9,6 +9,7 @@ type Props = {
   secondary?: boolean;
   className?: string;
   external?: boolean;
+  direction?: "forward" | "back";
 };
 
 export function ActionLink({
@@ -17,6 +18,7 @@ export function ActionLink({
   secondary,
   className,
   external,
+  direction,
 }: Props) {
   const classes = cn(
     buttonVariants({ variant: secondary ? "outline" : "default", size: "lg" }),
@@ -34,7 +36,11 @@ export function ActionLink({
       {content}
     </a>
   ) : (
-    <Link href={href} className={classes}>
+    <Link
+      href={href}
+      className={classes}
+      transitionTypes={direction ? [`nav-${direction}`] : undefined}
+    >
       {content}
     </Link>
   );

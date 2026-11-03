@@ -1,3 +1,4 @@
+import { PageTransition } from "@/components/PageTransition";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,7 +13,7 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function Home() {
   return (
-    <>
+    <PageTransition pageKey=".">
       <section className="hero">
         <div className="container hero-grid">
           <div className="hero-copy">
@@ -93,6 +94,6 @@ export default function Home() {
           Boka kören
         </ActionLink>
       </section>
-    </>
+    </PageTransition>
   );
 }

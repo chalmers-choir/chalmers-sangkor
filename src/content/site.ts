@@ -187,3 +187,10 @@ export const contacts = [
     tel: "+46709998518",
   },
 ];
+
+export const publicPaths = [
+  "/",
+  ...navigation.map((item) => item.href),
+  concert.href,
+  ...choirs.map((choir) => `/om-oss/${choir.slug}/`),
+];
