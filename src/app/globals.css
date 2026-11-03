@@ -242,21 +242,6 @@
   gap: 48px;
   padding-block: 66px 36px;
 }
-.hero-location {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.82rem;
-  color: #bfbfbf;
-  margin-bottom: 25px;
-}
-.hero-location::before {
-  content: "";
-  height: 5px;
-  width: 5px;
-  border-radius: 50%;
-  background: white;
-}
 .hero-title {
   font-size: clamp(3.8rem, 6.45vw, 6.6rem);
   line-height: 0.99;
@@ -281,33 +266,6 @@
 .hero-text-link:hover {
   text-decoration: underline;
 }
-.hero-choirs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 23px;
-  padding-top: 58px;
-  font-size: 0.73rem;
-  color: #bfbfbf;
-}
-.hero-choirs span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.hero-choirs i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-.dot-kk {
-  background: var(--kk);
-}
-.dot-mk {
-  background: var(--mk);
-}
-.dot-dk {
-  background: var(--dk);
-}
 .hero-visual {
   padding-top: 8px;
   min-width: 0;
@@ -324,9 +282,7 @@
   object-position: 53% center;
 }
 .hero-image-caption {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
+  text-align: right;
   font-size: 0.64rem;
   color: #bfbfbf;
   margin-top: 16px;
@@ -1077,13 +1033,6 @@
   .hero-image {
     min-height: 480px;
   }
-  .hero-choirs {
-    gap: 14px;
-  }
-  .hero-image-caption {
-    flex-direction: column;
-    gap: 3px;
-  }
   .concert-feature-copy {
     padding: 32px;
   }
@@ -1157,17 +1106,10 @@
   .hero-copy > p {
     max-width: 430px;
   }
-  .hero-choirs {
-    padding-top: 30px;
-    gap: 24px;
-  }
   .hero-image {
     height: 420px;
     min-height: 0;
     border-radius: 4px 4px 80px 4px;
-  }
-  .hero-image-caption {
-    flex-direction: row;
   }
   .section-heading {
     align-items: start;
@@ -1343,17 +1285,6 @@
   }
   .hero-image-caption {
     font-size: 0.58rem;
-    gap: 6px;
-  }
-  .hero-image-caption > span:first-child {
-    max-width: 145px;
-  }
-  .hero-choirs {
-    gap: 18px;
-    font-size: 0.64rem;
-  }
-  .hero-choirs span {
-    gap: 6px;
   }
   .hero-copy > p {
     font-size: 0.95rem;
@@ -1361,9 +1292,6 @@
   }
   .hero-title {
     font-size: clamp(3.4rem, 12vw, 4.5rem);
-  }
-  .hero-location {
-    font-size: 0.77rem;
   }
   .hero-text-link {
     padding-inline: 6px;

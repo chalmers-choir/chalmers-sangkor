@@ -16,7 +16,6 @@ export default function Home() {
       <section className="hero">
         <div className="container hero-grid">
           <div className="hero-copy">
-            <span className="hero-location">Göteborg, sedan 1870</span>
             <HeroMotion />
             <p>
               Över hundra röster. Tre körer. En kärlek till musiken som för oss
@@ -31,20 +30,6 @@ export default function Home() {
                 <ArrowUpRight size={18} aria-hidden="true" />
               </Link>
             </div>
-            <div className="hero-choirs">
-              <span>
-                <i className="dot-kk" />
-                Kammarkören
-              </span>
-              <span>
-                <i className="dot-mk" />
-                Manskören
-              </span>
-              <span>
-                <i className="dot-dk" />
-                Damkören
-              </span>
-            </div>
           </div>
           <div className="hero-visual">
             <div className="hero-image">
@@ -56,10 +41,7 @@ export default function Home() {
                 sizes="(max-width: 800px) 100vw, 55vw"
               />
             </div>
-            <div className="hero-image-caption">
-              <span>Musik blir större när vi delar den.</span>
-              <span>Foto: Eric Ljungberg / CFFC</span>
-            </div>
+            <p className="hero-image-caption">Foto: Eric Ljungberg / CFFC</p>
           </div>
         </div>
       </section>
