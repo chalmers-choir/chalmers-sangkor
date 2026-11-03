@@ -2,8 +2,8 @@
 
 The public site stays a static export. Every route is generated at build time;
 no database or request-time rendering is introduced. Next.js links prefetch full
-static pages. `NavigationPrefetch` warms the nine public paths when the browser
-is idle, including links in the closed mobile menu. It skips this background
+static pages. `NavigationPrefetch` warms all nine public paths immediately
+after hydration, including the current page and links in the closed mobile menu. It skips this background
 work in development and on Save-Data or 2G connections. Normal links continue to
 work if a visitor clicks before prefetch completes or a browser lacks native
 view transitions.

@@ -124,8 +124,8 @@ components were generated with the official CLI. Design notes: `docs/design.md`.
 ## Navigation and mobile browser styling
 
 Native React View Transitions animate route changes and matching choir/concert
-photos. The nine static destinations are prefetched while idle, including the
-closed mobile menu, with a Save-Data/slow-connection opt-out. Reduced-motion and
+photos. All nine static destinations are prefetched immediately after hydration,
+including the current page and closed mobile menu, with a Save-Data/slow-connection opt-out. Reduced-motion and
 unsupported browsers retain normal navigation. A black browser canvas and
 safe-area padding extend the header/footer into mobile edges.
 

@@ -16,19 +16,12 @@ export function NavigationPrefetch() {
     if (connection?.saveData || connection?.effectiveType?.includes("2g"))
       return;
 
-    // Nine small static pages: warm hidden mobile-menu and detail destinations
-    // when the browser is idle, without delaying the page the visitor requested.
-    const warmRoutes = () => {
-      for (const path of publicPaths) {
-        router.prefetch(path);
-      }
-    };
-    if ("requestIdleCallback" in window) {
-      const idle = window.requestIdleCallback(warmRoutes, { timeout: 1000 });
-      return () => window.cancelIdleCallback(idle);
+    // The site has only nine static pages. Warm every destination immediately
+    // after hydration, including the initial page for instant return visits.
+    // Keep Next.js's default strategy: it loads the exported static segments.
+    for (const path of publicPaths) {
+      router.prefetch(path);
     }
-    const timer = setTimeout(warmRoutes, 200);
-    return () => clearTimeout(timer);
   }, [router]);
   return null;
 }
