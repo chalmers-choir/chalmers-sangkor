@@ -1627,3 +1627,18 @@ body {
     animation-delay: 0s !important;
   }
 }
+
+/* Keep the header visible when a detail link resets a scrolled page to the top. */
+.site-header {
+  view-transition-name: site-header;
+}
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}

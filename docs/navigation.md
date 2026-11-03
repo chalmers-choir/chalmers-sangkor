@@ -18,8 +18,9 @@ view transitions.
 | Choir detail breadcrumb to overview                      | Reverse slide and matching photograph morph               |
 
 Each page owns a `PageTransition` before its first DOM node. The layout has no
-transition wrapper. The live root keeps the header and footer outside the
-changing page snapshot. Shared photo names are unique to each choir/concert and
+transition wrapper. The live root keeps the footer outside the changing page snapshot. The header
+is isolated in its own unanimated snapshot so it stays visible when a scrolled
+card-to-detail navigation resets the viewport to the top. Shared photo names are unique to each choir/concert and
 activate only for explicitly tagged deeper/return links. There are no dynamic
 loading boundaries or reordering lists that need separate animation patterns.
 
