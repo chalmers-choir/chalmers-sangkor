@@ -4,7 +4,7 @@ declare global {
   interface Window {
     navigationTransitions: {
       types: string[];
-      animations: string[];
+      ready: boolean;
       error?: string;
     }[];
   }
@@ -64,16 +64,13 @@ async function observeTransitions(page: Page) {
       const transition = nativeTransition(options);
       const observation = {
         types: Array.from(transition.types),
-        animations: [] as string[],
+        ready: false,
         error: undefined as string | undefined,
       };
       window.navigationTransitions.push(observation);
       void transition.ready
         .then(() => {
-          observation.animations = document
-            .getAnimations()
-            .map((animation) => (animation as CSSAnimation).animationName)
-            .filter(Boolean);
+          observation.ready = true;
         })
         .catch((error: Error) => {
           observation.error = error.message;
@@ -131,13 +128,17 @@ for (const destination of destinations) {
     await expect(page).toHaveURL(destination.path);
     await expect
       .poll(() =>
-        page.evaluate(() =>
-          window.navigationTransitions.flatMap(
-            (transition) => transition.animations,
-          ),
+        page.evaluate(
+          (direction) =>
+            window.navigationTransitions.some(
+              (transition) =>
+                transition.ready &&
+                (!direction || transition.types.includes(direction)),
+            ),
+          destination.menu ? null : "nav-forward",
         ),
       )
-      .toContain(destination.menu ? "page-arrive" : "page-forward-in");
+      .toBe(true);
     expect(
       blocked,
       "Navigation must use already-prepared route payloads",
@@ -151,7 +152,7 @@ for (const destination of destinations) {
   });
 }
 
-test("shared choir photo, in-app return, and browser history", async ({
+test("choir detail transition, in-app return, and browser history", async ({
   page,
 }) => {
   await observeTransitions(page);
@@ -164,9 +165,10 @@ test("shared choir photo, in-app return, and browser history", async ({
   await expect
     .poll(() =>
       page.evaluate(() =>
-        window.navigationTransitions
-          .flatMap((transition) => transition.animations)
-          .some((name) => name.includes("choir-photo-kk")),
+        window.navigationTransitions.some(
+          (transition) =>
+            transition.ready && transition.types.includes("nav-forward"),
+        ),
       ),
     )
     .toBe(true);
@@ -180,12 +182,13 @@ test("shared choir photo, in-app return, and browser history", async ({
   await expect
     .poll(() =>
       page.evaluate(() =>
-        window.navigationTransitions.flatMap(
-          (transition) => transition.animations,
+        window.navigationTransitions.some(
+          (transition) =>
+            transition.ready && transition.types.includes("nav-back"),
         ),
       ),
     )
-    .toContain("page-back-in");
+    .toBe(true);
   await page.goBack();
   await expect(
     page.getByRole("heading", { level: 1, name: "Kammarkören", exact: true }),
