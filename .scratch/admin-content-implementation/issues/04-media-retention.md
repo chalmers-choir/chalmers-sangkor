@@ -7,5 +7,5 @@
 **Status:** ready-for-agent
 
 - [ ] Prevent permanent deletion while any working, current or previous snapshot references a version, including race conditions with publication/restore.
-- [ ] Prove replacing an image on one concert does not change another reference and restoring returns the original image and editorial metadata.
-- [ ] Provide clear library usage/deletion feedback; verify replacement, focal point and cleanup workflows on desktop/mobile.
+- [ ] Prove selecting a replacement version for one content item does not change another reference. Verify original-image restore using a restorable shared unit (for example a subchoir), not concerts: the owner removed concert restore and deferred concert image controls.
+- [ ] Provide clear library usage/deletion feedback; verify replacement and cleanup workflows on desktop/mobile. Keep advanced placement controls out of the concert editor; current and working concert image references remain protected even though concert restore was removed.
