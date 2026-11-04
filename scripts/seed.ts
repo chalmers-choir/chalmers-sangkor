@@ -1,3 +1,10 @@
+import { contactsContract, contactsId } from "../src/lib/contacts/contract";
+import { originalContacts } from "../src/content/contacts-import";
+import {
+  recruitmentContract,
+  recruitmentId,
+} from "../src/lib/recruitment/contract";
+import { originalRecruitment } from "../src/content/recruitment-import";
 import { eq } from "drizzle-orm";
 import { concerts, performances } from "../src/db/schema";
 import { createDatabase } from "../src/db/client";
@@ -8,6 +15,18 @@ import { importConcertImage } from "./import-concert-image";
 const { db, close } = createDatabase(process.env.DATABASE_URL!);
 try {
   await importConcertImage(db);
+  await publicationStore(db, "contacts", contactsContract).import(
+    contactsId,
+    originalContacts,
+    true,
+    ["/", "/kontakta-oss/"],
+  );
+  await publicationStore(db, "recruitment", recruitmentContract).import(
+    recruitmentId,
+    originalRecruitment,
+    true,
+    ["/", "/om-oss/", "/sok-till-koren/"],
+  );
   await publicationStore(db, "concert", concertContract).import(
     concertId,
     originalConcert,

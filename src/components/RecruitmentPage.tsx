@@ -1,0 +1,96 @@
+import { PageTransition } from "@/components/PageTransition";
+import Image from "next/image";
+import { ArrowUpRight } from "lucide-react";
+import { PageIntro } from "@/components/PageIntro";
+import { ActionLink } from "@/components/ActionLink";
+import { Faq } from "@/components/Faq";
+import { choirs, site } from "@/content/site";
+import type { RecruitmentContent } from "@/lib/recruitment/contract";
+import { Badge } from "@/components/ui/badge";
+
+export function RecruitmentPage({
+  content: recruitment,
+}: {
+  content: RecruitmentContent;
+}) {
+  return (
+    <PageTransition pageKey="sok-till-koren">
+      <PageIntro
+        label="Sjung med oss"
+        title="Din röst. Vår nästa klang."
+        description="Tre delkörer, två terminer och en förening. Oavsett om du studerar, arbetar eller bara älskar körsång kan det här bli din plats."
+      />
+      <section className="container section recruitment-layout">
+        <div className="recruitment-photo">
+          <Image
+            src="/images/choir-community.webp"
+            alt="En repetition med körsångare och noter i en ljus lokal."
+            fill
+            sizes="(max-width: 800px) 100vw, 50vw"
+            priority
+          />
+        </div>
+        <div className="recruitment-copy">
+          <Badge variant="outline">{recruitment.semester}</Badge>
+          <h2>{recruitment.title}</h2>
+          <p className="recruitment-status">
+            <span aria-hidden="true" />
+            {recruitment.status === "open"
+              ? "Ansökan är öppen"
+              : "Ansökan är stängd"}
+          </p>
+          <p>{recruitment.description}</p>
+          {recruitment.status === "open" && (
+            <ActionLink href={recruitment.applicationUrl} external>
+              Ansök till kören
+            </ActionLink>
+          )}
+          {recruitment.status === "closed" && (
+            <ActionLink href={site.instagram} external>
+              Följ nästa ansökningsomgång
+            </ActionLink>
+          )}
+          <a href={`mailto:${site.email}`} className="text-link">
+            Frågor om att söka?
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </a>
+        </div>
+      </section>
+      <section className="rehearsal-section">
+        <div className="container">
+          <div className="section-heading">
+            <h2>
+              En kväll i veckan.
+              <br />
+              Mycket att se fram emot.
+            </h2>
+            <p>Välj kören som passar din stämma.</p>
+          </div>
+          <div className="rehearsal-grid">
+            {choirs.map((choir) => (
+              <div
+                key={choir.id}
+                className={`rehearsal-item choir-${choir.id}`}
+              >
+                <span>{choir.day}</span>
+                <h3>{choir.name}</h3>
+                <p>{choir.voices}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+      <section className="container section faq-section">
+        <div>
+          <span className="context-label">Bra att veta</span>
+          <h2>Nyfiken på körlivet?</h2>
+          <p>
+            Här är svar på några vanliga frågor. Du är alltid välkommen att höra
+            av dig.
+          </p>
+        </div>
+        <Faq />
+      </section>
+    </PageTransition>
+  );
+}
