@@ -5,9 +5,8 @@ identity, and blue (KK), green (MK), and yellow (DK) subchoir accents. Built wit
 Next.js App Router, React, shadcn/ui, Tailwind CSS, Motion, and an adapted React
 Bits BlurText animation.
 
-The site runs as one server-backed Next.js application. Public content remains
-curated in code while the owner authentication foundation is available at
-`/admin/`. Ticket purchases go to Nortic and booking uses email.
+The site runs as one server-backed Next.js application. The concert can be edited, privately previewed, published and restored at
+`/admin/concert/`; other public content remains curated in code. Ticket purchases go to Nortic and booking uses email.
 
 ## Run locally
 
@@ -42,9 +41,35 @@ existing persistent databases, but are not used by disposable development/tests.
 Multiple worktrees can run `local:up` concurrently. A second `up` in the same
 checkout refuses to overwrite its environment; stop the app before cleanup.
 
-The explicit `db:seed` command is currently a safe no-op: this auth slice has no
-content import. The concert/publication ticket adds its repeatable curated
-import. Repeated seed runs preserve all existing content and credentials.
+The explicit `db:seed` imports the complete curated Christmas concert, including
+conductor and payment copy, only when its publication unit is absent. Repeated
+runs preserve edited drafts, publications and credentials. Additive migrations
+retain existing concert/performance rows and associate the original concert
+with its publication unit. Versioned snapshots are authoritative for rendering.
+
+## Concert editing and publication
+
+Save draft validates copy, prices, performances and image references without
+altering live content. Preview is owner-only, private and unindexed. Swedish
+date/time controls preserve timezone-aware instants; public times are always
+rendered in Europe/Stockholm. Concert copy, prices and performances move as one
+independent snapshot. Restore swaps current/previous and preserves the saved draft.
+
+Every protected read and mutation validates the session and owner permission.
+Saving or activating a stale version rejects the change. The shared publication
+contract invokes reference validation inside each save/import/activation
+transaction; later media work must lock/record immutable references there.
+
+Public concert reads are request-time database reads, without a shared data
+cache or Full Route Cache. Server Actions request `revalidatePath` for home, list
+and detail to invalidate the owner's previously visited/prefetched route state.
+A durable pending revision is committed with activation. A synchronous refresh
+failure reports that publication succeeded but refresh is pending; the editor's
+retry only requests invalidation and never repeats publication/restore. Pending
+work remains available after a process restart. A successful request does not
+verify global propagation. Other already-open browsers receive no invalidation
+push and can need another navigation or reload. The owner browser test exercises
+a warmed route and an anonymous browser explicitly reloads to observe publication.
 
 ## Production and checks
 
@@ -57,8 +82,11 @@ bun run test:server
 `test:server` creates fresh disposable Docker PostgreSQL, migrates twice, runs
 the seed twice, creates only an `example.test` owner through the real CLI, builds
 without database/auth environment variables, starts the production server and
-runs HTTP authorization/recovery checks, public link/landmark checks, and
-Playwright desktop/mobile workflows. It stops its server and removes only its
+runs transactional publication/concurrency/recovery and HTTP authorization checks,
+public link/landmark checks, and Playwright desktop/mobile workflows. Browser
+workflows run serially because this first editor shares one concert fixture.
+The same server/database restarts between the deliberate authentication burst
+and browser tests, preserving the real login rate limit. It stops its server and removes only its
 own container in `finally`. A failed check leaves traces in `test-results/`.
 It uses `.next-build` so a running development server's `.next` stays intact.
 Install a browser once with `bunx playwright install chromium` if needed.
@@ -133,8 +161,12 @@ are covered by the final handoff ticket.
 
 - `src/app/(public)/`: home, concert listing/detail, recruitment, booking/contacts, about,
   three choir histories, sitemap, robots, and 404.
-- `src/content/site.ts`: curated public copy, links, event details, contacts,
-  recruitment state, and subchoir information. Edit here and rebuild to publish.
+- `src/content/site.ts`: curated non-concert content and the original concert
+  import source. Concert public rendering reads only published database snapshots.
+- `src/lib/publication/`: reusable typed working/current/previous contract with
+  expected-version conflicts, transactional reference checks and durable refresh state.
+- `src/lib/concerts/`, `src/app/admin/concert/`: concert validation, owner editor
+  and private noindex preview using the real public presentation.
 - `src/components/`: shared site sections, responsive navigation, accessible FAQ,
   shadcn primitives, Motion interactions, and React Bits text animation.
 - `src/app/globals.css`: responsive design and KK/MK/DK color tokens.
@@ -176,8 +208,9 @@ components were generated with the official CLI. Design notes: `docs/design.md`.
 ## Navigation and mobile browser styling
 
 Native React View Transitions animate route changes and matching choir/concert
-photos. All nine public destinations are prefetched immediately after hydration,
-including the current page and closed mobile menu, with a Save-Data/slow-connection opt-out. Reduced-motion and
+photos. The bounded public inventory is warmed after hydration, with a Save-Data/slow-connection
+opt-out. Static pages are prepared fully; request-time concert pages can read live
+content on navigation, and visible concert action links request full prefetch. Reduced-motion and
 unsupported browsers retain normal navigation. A black browser canvas and
 safe-area padding extend the header/footer into mobile edges.
 

@@ -1,3 +1,4 @@
+import { readPublishedConcert } from "@/lib/concerts/server";
 import { PageTransition } from "@/components/PageTransition";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -11,7 +12,8 @@ import { HeroMotion } from "@/components/HeroMotion";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
-export default function Home() {
+export default async function Home() {
+  const concert = await readPublishedConcert();
   return (
     <PageTransition pageKey=".">
       <section className="hero">
@@ -57,7 +59,7 @@ export default function Home() {
             <ArrowUpRight size={18} aria-hidden="true" />
           </Link>
         </div>
-        <ConcertFeature />
+        {concert && <ConcertFeature content={concert} />}
       </section>
       <section
         className="section choir-section"

@@ -15,32 +15,7 @@ async function run(args: string[], env = process.env) {
   if ((await child.exited) !== 0)
     throw new Error(`Check failed: ${args.slice(0, 3).join(" ")}`);
 }
-try {
-  await run(["bun", script, "up", directory]);
-  const local = Object.fromEntries(
-    (await readFile(join(directory, "runtime.env"), "utf8"))
-      .trim()
-      .split("\n")
-      .map((line) => {
-        const at = line.indexOf("=");
-        return [line.slice(0, at), line.slice(at + 1)];
-      }),
-  );
-  const env: NodeJS.ProcessEnv = {
-    ...process.env,
-    ...local,
-    NEXT_DIST_DIR: ".next-build",
-  };
-  await run(["bun", "run", "db:migrate"], env);
-  await run(["bun", "run", "db:migrate"], env);
-  await run(["bun", "run", "db:seed"], env);
-  await run(["bun", "run", "db:seed"], env);
-  await run(["bun", "test", "tests/integration/owner-command.test.ts"], env);
-  const buildEnv = { ...env };
-  delete buildEnv.DATABASE_URL;
-  delete buildEnv.BETTER_AUTH_SECRET;
-  delete buildEnv.BETTER_AUTH_URL;
-  await run(["bun", "run", "build"], buildEnv);
+async function startServer(env: NodeJS.ProcessEnv) {
   server = Bun.spawn(
     [
       "node",
@@ -68,12 +43,71 @@ try {
     await Bun.sleep(250);
   }
   if (!ready) throw new Error("Production server did not become ready.");
-  await run(["bun", "test", "tests/integration/auth-boundary.test.ts"], env);
+}
+
+try {
+  await run(["bun", script, "up", directory]);
+  const local = Object.fromEntries(
+    (await readFile(join(directory, "runtime.env"), "utf8"))
+      .trim()
+      .split("\n")
+      .map((line) => {
+        const at = line.indexOf("=");
+        return [line.slice(0, at), line.slice(at + 1)];
+      }),
+  );
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    ...local,
+    NEXT_DIST_DIR: ".next-build",
+  };
+  await run(["bun", "run", "db:migrate"], env);
+  await run(["bun", "run", "db:migrate"], env);
+  await run(["bun", "run", "db:seed"], env);
+  await run(["bun", "run", "db:seed"], env);
+  await run(
+    [
+      "bun",
+      "test",
+      "tests/integration/owner-command.test.ts",
+      "tests/integration/publication.test.ts",
+    ],
+    env,
+  );
+  const buildEnv = { ...env };
+  delete buildEnv.DATABASE_URL;
+  delete buildEnv.BETTER_AUTH_SECRET;
+  delete buildEnv.BETTER_AUTH_URL;
+  await run(["bun", "run", "build"], buildEnv);
+  await startServer(env);
+  await run(
+    [
+      "bun",
+      "test",
+      "tests/integration/auth-boundary.test.ts",
+      "tests/integration/concert-boundary.test.ts",
+    ],
+    env,
+  );
+  // Authentication boundary tests deliberately exhaust many login attempts.
+  // Restart the same application/database before browser workflows, keeping
+  // production rate limits intact and checking persistence across processes.
+  server!.kill("SIGTERM");
+  await server!.exited;
+  await startServer(env);
   await run(["bun", "run", "check:server"], env);
-  await run(["node", "node_modules/@playwright/test/cli.js", "test"], {
-    ...env,
-    TEST_EXTERNAL_SERVER: "1",
-  });
+  await run(
+    [
+      "node",
+      "node_modules/@playwright/test/cli.js",
+      "test",
+      "--max-failures=1",
+    ],
+    {
+      ...env,
+      TEST_EXTERNAL_SERVER: "1",
+    },
+  );
 } catch (error) {
   console.error(
     error instanceof Error ? error.message : "Server checks failed.",

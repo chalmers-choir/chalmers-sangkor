@@ -1,12 +1,19 @@
 # Navigation and motion
 
-The public site uses a production Next.js server. Public routes remain prerendered;
-no database or request-time rendering is introduced. Next.js links prefetch full
-public pages. `NavigationPrefetch` warms all nine public paths immediately
-after hydration, including the current page and links in the closed mobile menu. It skips this background
-work in development and on Save-Data or 2G connections. Normal links continue to
-work if a visitor clicks before prefetch completes or a browser lacks native
-view transitions.
+The public site uses a production Next.js server. Home, concert listing and
+concert detail read the current published snapshot per request; other public
+pages remain prerendered. `NavigationPrefetch` warms the bounded public inventory
+with the documented router API. Static pages are prepared in full; dynamic
+concert routes may need a server request on navigation. Actual concert action
+links use supported `prefetch={true}` to prepare their full route when visible.
+Background inventory warming skips development, Save-Data and 2G connections.
+Normal links work before prefetch completes and without native view transitions.
+
+Publishing through a Server Action invalidates the affected paths and the
+owner's prepared client routes. This does not broadcast to other browsers.
+Already-open anonymous pages can remain unchanged until navigation or reload;
+the publication regression test explicitly verifies this behavior. Drafts are
+never part of public cache entries or the public navigation inventory.
 
 ## Navigation map
 
@@ -39,10 +46,10 @@ by the browser and operating system.
 
 ## Regression checks
 
-Run `bun run build`, install Playwright Chromium with `bunx playwright install
-chromium`, then `bun run test:navigation`. `bun run test:server` starts an isolated production server on an allocated port,
-not the development server. They check desktop and mobile navigation with new
-documents and route payloads blocked after the initial prefetch, along
-with native animation events, history, reduced motion, and the mobile canvas.
-A failure means the content was not ready, not simply that a stopwatch threshold
-was missed. The original closed-menu test failed against the previous static export.
+Run `bun run test:server` for an isolated PostgreSQL-backed production build,
+HTTP boundaries, public-page audits and desktop/mobile browser checks. Static
+navigation tests block new document/route payloads after preparation; live
+concert routes retain real server navigation and native transition checks.
+History, reduced motion and the mobile canvas remain covered. The concert
+workflow also warms the detail route, saves and previews privately, publishes,
+checks all three public placements, then restores without discarding its draft.

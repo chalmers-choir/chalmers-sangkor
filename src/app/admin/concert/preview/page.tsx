@@ -1,0 +1,32 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { ownerConcert } from "@/lib/concerts/server";
+import { AdminAccessError } from "@/lib/auth/server";
+import { ConcertDetail } from "@/components/ConcertDetail";
+export const metadata: Metadata = {
+  title: "Förhandsvisning av konsert",
+  robots: { index: false, follow: false },
+};
+export default async function ConcertPreview() {
+  const state = await ownerConcert(await headers()).catch((error) => {
+    if (error instanceof AdminAccessError) redirect("/admin/login/");
+    throw error;
+  });
+  return (
+    <>
+      <aside className="preview-notice">
+        <strong>Förhandsvisning · {state.working.title}</strong>
+        <p>
+          Sparat utkast, version {state.version}. Bara denna konsert
+          förhandsvisas.
+        </p>
+        <Link href="/admin/concert/" prefetch={false}>
+          Tillbaka till redigeringen
+        </Link>
+      </aside>
+      <ConcertDetail content={state.working} />
+    </>
+  );
+}

@@ -1,0 +1,3 @@
+ALTER TABLE "concerts" ADD COLUMN "publication_unit_id" text;--> statement-breakpoint
+ALTER TABLE "concerts" ADD CONSTRAINT "concerts_publication_unit_id_publication_unit_id_fk" FOREIGN KEY ("publication_unit_id") REFERENCES "public"."publication_unit"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "concerts" ADD CONSTRAINT "concerts_publication_unit_id_unique" UNIQUE("publication_unit_id");

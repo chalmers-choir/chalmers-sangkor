@@ -1,3 +1,4 @@
+import { readPublishedConcert } from "@/lib/concerts/server";
 import { PageTransition } from "@/components/PageTransition";
 import type { Metadata } from "next";
 import { PageIntro } from "@/components/PageIntro";
@@ -11,7 +12,8 @@ export const metadata: Metadata = {
     "Upplev Chalmers Sångkör live. Här hittar du nästa konsert, tider och biljetter.",
   alternates: { canonical: "/konserter/" },
 };
-export default function ConcertsPage() {
+export default async function ConcertsPage() {
+  const concert = await readPublishedConcert();
   return (
     <PageTransition pageKey="konserter">
       <PageIntro
@@ -21,7 +23,7 @@ export default function ConcertsPage() {
       />
       <section className="container section concert-list">
         <h2>Kommande konsert</h2>
-        <ConcertFeature />
+        {concert && <ConcertFeature content={concert} />}
       </section>
       <section className="container quiet-callout">
         <div>
