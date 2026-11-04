@@ -5,7 +5,10 @@ import { PageIntro } from "@/components/PageIntro";
 import { ActionLink } from "@/components/ActionLink";
 import { Faq } from "@/components/Faq";
 import { choirs, site } from "@/content/site";
-import type { RecruitmentContent } from "@/lib/recruitment/contract";
+import {
+  selectedRecruitment,
+  type RecruitmentContent,
+} from "@/lib/recruitment/contract";
 import { Badge } from "@/components/ui/badge";
 
 export function RecruitmentPage({
@@ -32,22 +35,19 @@ export function RecruitmentPage({
         </div>
         <div className="recruitment-copy">
           <Badge variant="outline">{recruitment.semester}</Badge>
-          <h2>{recruitment.title}</h2>
+          <h2>Nästa kapitel kan bli ditt.</h2>
           <p className="recruitment-status">
             <span aria-hidden="true" />
             {recruitment.status === "open"
               ? "Ansökan är öppen"
               : "Ansökan är stängd"}
           </p>
-          <p>{recruitment.description}</p>
-          {recruitment.status === "open" && (
-            <ActionLink href={recruitment.applicationUrl} external>
-              Ansök till kören
-            </ActionLink>
-          )}
-          {recruitment.status === "closed" && (
-            <ActionLink href={site.instagram} external>
-              Följ nästa ansökningsomgång
+          <p>{selectedRecruitment(recruitment).text}</p>
+          {selectedRecruitment(recruitment).url && (
+            <ActionLink href={selectedRecruitment(recruitment).url} external>
+              {recruitment.status === "open"
+                ? "Ansök till kören"
+                : "Anmäl intresse"}
             </ActionLink>
           )}
           <a href={`mailto:${site.email}`} className="text-link">

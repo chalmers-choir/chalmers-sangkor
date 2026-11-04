@@ -1,4 +1,7 @@
-import type { RecruitmentContent } from "@/lib/recruitment/contract";
+import {
+  selectedRecruitment,
+  type RecruitmentContent,
+} from "@/lib/recruitment/contract";
 import Image from "next/image";
 import { ActionLink } from "@/components/ActionLink";
 
@@ -32,7 +35,7 @@ export function JoinBanner({ content }: { content: RecruitmentContent }) {
               : "Ansökan är stängd"}
           </strong>
           <br />
-          {content.description}
+          {selectedRecruitment(content).text}
         </p>
         <ActionLink href="/sok-till-koren/" className="button-light">
           Sjung med oss

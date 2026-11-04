@@ -96,42 +96,40 @@ export function RecruitmentEditor({ initial }: { initial: State }) {
               <option value="closed">Stängd</option>
             </select>
           </div>
-          <div>
-            <label htmlFor="title">Rubrik</label>
-            <input
-              id="title"
-              required
-              value={draft.title}
-              onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-            />
-          </div>
-          <div>
-            <label htmlFor="description">
-              Information om ansökan och nästa omgång
-            </label>
-            <textarea
-              id="description"
-              required
-              rows={5}
-              value={draft.description}
-              onChange={(e) =>
-                setDraft({ ...draft, description: e.target.value })
-              }
-            />
-          </div>
-          <div>
-            <label htmlFor="applicationUrl">
-              Extern ansökningslänk (https, krävs när ansökan är öppen)
-            </label>
-            <input
-              id="applicationUrl"
-              type="url"
-              value={draft.applicationUrl}
-              onChange={(e) =>
-                setDraft({ ...draft, applicationUrl: e.target.value })
-              }
-            />
-          </div>
+          {(
+            [
+              ["applicationText", "Information när ansökan är öppen", "text"],
+              ["applicationUrl", "Ansökningslänk (https)", "url"],
+              ["interestText", "Information när ansökan är stängd", "text"],
+              ["interestUrl", "Länk till intresseformulär (https)", "url"],
+            ] as const
+          ).map(([key, label, type]) => (
+            <div key={key}>
+              <label htmlFor={key}>{label}</label>
+              {type === "text" ? (
+                <textarea
+                  id={key}
+                  rows={5}
+                  value={draft[key]}
+                  onChange={(e) =>
+                    setDraft({ ...draft, [key]: e.target.value })
+                  }
+                />
+              ) : (
+                <input
+                  id={key}
+                  type="url"
+                  value={draft[key]}
+                  onChange={(e) =>
+                    setDraft({ ...draft, [key]: e.target.value })
+                  }
+                />
+              )}
+            </div>
+          ))}
+          <p className="admin-help">
+            Text och länk för vald status krävs vid publicering.
+          </p>
         </fieldset>
         {error && (
           <p role="alert">

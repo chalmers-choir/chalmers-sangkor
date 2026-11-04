@@ -9,19 +9,23 @@ test("owner edits, previews, publishes and restores the joint recruitment round"
     .fill("Disposable owner password 42!");
   await page.getByRole("button", { name: "Logga in", exact: true }).click();
   await page.getByRole("link", { name: "Redigera rekrytering →" }).click();
-  const baseline = await (
-    await page.request.get("/api/admin/recruitment/")
-  ).json();
   await page
     .getByLabel("Period eller termin")
     .fill(`Våren ${info.project.name}`);
   await page.getByLabel("Ansökningens status").selectOption("open");
   await page
-    .getByLabel("Information om ansökan och nästa omgång")
+    .getByLabel("Information när ansökan är öppen")
     .fill("Ansök till vår gemensamma kör.");
   await page
-    .getByLabel("Extern ansökningslänk (https, krävs när ansökan är öppen)")
+    .getByLabel("Ansökningslänk (https)")
     .fill("https://example.com/apply");
+  await page
+    .getByLabel("Information när ansökan är stängd")
+    .fill("Anmäl ditt intresse.");
+  await page
+    .getByLabel("Länk till intresseformulär (https)")
+    .fill("https://example.com/interest");
+  await expect(page.getByLabel("Rubrik", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Spara utkast" }).click();
   await expect(page.getByRole("status")).toHaveText("Utkast sparat.");
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -51,6 +55,28 @@ test("owner edits, previews, publishes and restores the joint recruitment round"
   await page.goto("/sok-till-koren/");
   await expect(page.getByText(`Våren ${info.project.name}`)).toBeVisible();
   await page.goto("/admin/recruitment/");
+  await page.getByLabel("Ansökningens status").selectOption("closed");
+  await page.getByRole("button", { name: "Spara utkast" }).click();
+  await expect(page.getByRole("status")).toHaveText("Utkast sparat.");
+  const closedPopup = page.waitForEvent("popup");
+  await page.getByRole("link", { name: "Förhandsvisa sparat utkast" }).click();
+  const closedPreview = await closedPopup;
+  await expect(
+    closedPreview.getByText("Anmäl ditt intresse.", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    closedPreview.getByRole("link", { name: "Anmäl intresse" }),
+  ).toHaveAttribute("href", "https://example.com/interest");
+  await closedPreview.close();
+  await page.getByRole("button", { name: "Publicera", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "uppdatering har begärts",
+  );
+  await page.goto("/");
+  await expect(page.getByText("Anmäl ditt intresse.")).toBeVisible();
+  await page.goto("/om-oss/");
+  await expect(page.getByText("Anmäl ditt intresse.")).toBeVisible();
+  await page.goto("/admin/recruitment/");
   await page
     .getByRole("button", { name: "Återställ föregående publicering" })
     .click();
@@ -60,6 +86,6 @@ test("owner edits, previews, publishes and restores the joint recruitment round"
   const restored = await (
     await page.request.get("/api/admin/recruitment/")
   ).json();
-  expect(restored.current).toEqual(baseline.current);
+  expect(restored.current.status).toBe("open");
   expect(restored.working.semester).toBe(`Våren ${info.project.name}`);
 });

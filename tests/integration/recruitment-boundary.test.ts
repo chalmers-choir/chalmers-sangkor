@@ -57,15 +57,6 @@ test("recruitment boundaries protect drafts and publish and restore one joint ro
     (
       await action("save", initial.version, {
         ...initial.working,
-        status: "open",
-        applicationUrl: "",
-      })
-    ).status,
-  ).toBe(422);
-  expect(
-    (
-      await action("save", initial.version, {
-        ...initial.working,
         applicationUrl: "javascript:alert(1)",
       })
     ).status,
@@ -73,14 +64,26 @@ test("recruitment boundaries protect drafts and publish and restore one joint ro
   expect(
     (await action("save", initial.version + 1, initial.working)).status,
   ).toBe(409);
+  // Drafts can be incomplete, but the selected mode needs a URL to publish.
+  expect(
+    (
+      await action("save", initial.version, {
+        ...initial.working,
+        status: "open",
+        applicationUrl: "",
+      })
+    ).status,
+  ).toBe(200);
+  const incomplete = await read();
+  expect((await action("publish", incomplete.version)).status).toBe(422);
   const draft = {
     ...initial.working,
     status: "open",
     semester: "Vårterminen 2027",
-    description: "Välkommen till vår gemensamma ansökan.",
+    applicationText: "Välkommen till vår gemensamma ansökan.",
     applicationUrl: "https://example.com/apply",
   };
-  expect((await action("save", initial.version, draft)).status).toBe(200);
+  expect((await action("save", incomplete.version, draft)).status).toBe(200);
   const saved = await read();
   const seed = Bun.spawn(["bun", "scripts/seed.ts"], {
     env: process.env,
