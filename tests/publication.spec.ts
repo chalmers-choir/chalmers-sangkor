@@ -1,27 +1,8 @@
 import { expect, test } from "@playwright/test";
-test("owner previews, publishes and restores a concert without discarding the next draft", async ({
+test("owner creates independent concert drafts, previews, publishes and hides/shows without publishing a working draft", async ({
   page,
   browser,
 }, info) => {
-  const prefetched = new Set<string>();
-  page.on("requestfinished", (request) => {
-    if (request.headers()["rsc"] === "1")
-      prefetched.add(new URL(request.url()).pathname);
-  });
-  await page.goto("/");
-  // Full prefetch on the visible public concert link warms the detail route.
-  await expect(
-    page.getByRole("link", { name: "Om konserten", exact: true }),
-  ).toBeVisible();
-  await page
-    .getByRole("link", { name: "Om konserten", exact: true })
-    .scrollIntoViewIfNeeded();
-  await page.waitForLoadState("networkidle");
-  if (process.env.NODE_ENV !== "development") {
-    await expect
-      .poll(() => prefetched.has("/konserter/julkonsert-2026/"))
-      .toBe(true);
-  }
   await page.goto("/admin/login/");
   await page.getByLabel("E-postadress").fill("owner@example.test");
   await page
@@ -29,169 +10,196 @@ test("owner previews, publishes and restores a concert without discarding the ne
     .fill("Disposable owner password 42!");
   await page.getByRole("button", { name: "Logga in", exact: true }).click();
   await page.getByRole("link", { name: "Redigera konsert →" }).click();
-  // Warm public content in this same client router immediately before editing.
-  await page.getByRole("link", { name: "Visa publicerad konsert →" }).click();
-  await expect(page).toHaveURL(/\/konserter\/julkonsert-2026\//);
-  await page.goBack();
   await expect(
-    page.getByRole("heading", { name: "Redigera konsert" }),
+    page.getByRole("heading", { name: "Konserter", exact: true }),
   ).toBeVisible();
-  const baseline = await (await page.request.get("/api/admin/concert/")).json();
-  const original = baseline.current ?? baseline.working;
-  const suffix = ` ${info.project.name} publicering`;
+  const name = `Vårkonsert ${info.project.name} ${Date.now()}`;
+  await page.getByLabel("Konsertens namn").fill(name);
+  await page
+    .getByRole("button", { name: "Skapa konsert", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Redigera konsert", exact: true }),
+  ).toBeVisible();
+  const id = new URL(page.url()).searchParams.get("id")!;
+  const endpoint = `/api/admin/concert/?id=${encodeURIComponent(id)}`;
+  const initial = await (await page.request.get(endpoint)).json();
+  const path = `/konserter/${initial.working.slug}/`;
+  expect(initial.working.longDescription).toBe("");
+  expect(initial.working.image).toBe("");
+  expect(initial.working.ticketUrl).toBe("");
+  for (const label of [
+    "Sidans huvudrubrik",
+    "Rubrik i konsertkortet",
+    "Bild ur biblioteket",
+    "Text på biljettknappen",
+    "Etikett",
+    "Konserttext, stycke 1",
+  ])
+    await expect(page.getByLabel(label, { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Återställ/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Spara utkast", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Utkast sparat.");
+  await page.getByRole("button", { name: "Publicera", exact: true }).click();
+  await expect(page.locator("p[role=alert]")).toContainText("före publicering");
   const visitor = await browser.newContext({
     baseURL: process.env.BETTER_AUTH_URL,
   });
-  const publicPage = await visitor.newPage();
-  await publicPage.goto("/");
-  await publicPage.waitForLoadState("networkidle");
   try {
+    expect((await visitor.request.get(path)).status()).toBe(404);
     await page
-      .getByLabel("Sidans huvudrubrik", { exact: true })
-      .fill(original.headline + suffix);
+      .getByLabel("Kort beskrivning", { exact: true })
+      .fill("En ny vårkväll med körsång.");
     await page
-      .getByLabel("Rubrik i konsertkortet")
-      .fill("  " + original.shortTitle + suffix + "  ");
+      .getByLabel("Lång beskrivning", { exact: true })
+      .fill("Ett helt nytt konsertprogram.\n\nMusik för alla.");
     await page
-      .getByLabel("Konserttext, stycke 2")
-      .fill(original.paragraphs[1] + suffix);
+      .getByLabel("Betalningsinformation", { exact: true })
+      .fill("Betala vid entrén.");
+    await page.getByLabel("Lokal", { exact: true }).fill("Aulan");
+    await page.getByLabel("Adress", { exact: true }).fill("Gatan 1, Göteborg");
     await page
-      .getByLabel("Lokal", { exact: true })
-      .fill("Vasaaulan, redigerad");
-    await page.getByLabel("Pris 1", { exact: true }).fill("210 kr");
+      .getByLabel("Biljettlänk (https, valfri)", { exact: true })
+      .fill("https://example.test/tickets");
+    await page
+      .getByRole("button", { name: "Lägg till föreställning", exact: true })
+      .click();
     await page
       .getByLabel("Föreställning 1", { exact: true })
-      .fill("2026-11-27T21:30");
+      .fill("2027-04-01T19:00");
+    await page
+      .getByRole("button", { name: "Lägg till föreställning", exact: true })
+      .click();
+    await page
+      .getByLabel("Föreställning 2", { exact: true })
+      .fill("2027-04-02T19:00");
+    await page
+      .getByRole("button", { name: "Lägg till pris", exact: true })
+      .click();
+    await page.getByLabel("Priskategori 1", { exact: true }).fill("Alla");
+    await page.getByLabel("Pris 1", { exact: true }).fill("Gratis");
     await page
       .getByRole("button", { name: "Spara utkast", exact: true })
       .click();
     await expect(page.getByRole("status")).toHaveText("Utkast sparat.");
-    await expect(page.getByLabel("Rubrik i konsertkortet")).toHaveValue(
-      original.shortTitle + suffix,
-    );
-    await expect(
-      page.getByText("Opublicerade ändringar", { exact: false }),
-    ).toBeVisible();
     const popup = page.waitForEvent("popup");
     await page
       .getByRole("link", { name: "Förhandsvisa sparat utkast" })
       .click();
     const preview = await popup;
     await expect(
-      preview.getByRole("heading", {
-        name: original.headline + suffix,
-        exact: true,
-      }),
+      preview.getByRole("heading", { name, exact: true }),
     ).toBeVisible();
     await expect(
-      preview.getByText(original.paragraphs[1] + suffix),
+      preview.getByText("Musik för alla.", { exact: true }),
     ).toBeVisible();
-    await expect(preview.getByText("21.30", { exact: true })).toBeVisible();
-    const response = await preview.request.get("/admin/concert/preview/");
-    expect(response.headers()["cache-control"]).toContain("no-store");
-    expect(response.headers()["x-robots-tag"]).toContain("noindex");
+    expect(
+      await preview.evaluate(
+        () => document.documentElement.scrollWidth > innerWidth,
+      ),
+    ).toBe(false);
+    await preview.evaluate(() => window.scrollTo(0, 0));
     await preview.screenshot({
       path: `.local/screenshots/${info.project.name}-concert-preview.png`,
       fullPage: true,
     });
     await preview.close();
-    await publicPage
-      .getByRole("link", { name: "Om konserten", exact: true })
-      .click();
-    await expect(
-      publicPage.getByRole("heading", { name: original.headline, exact: true }),
-    ).toBeVisible();
+    expect((await visitor.request.get(path)).status()).toBe(404);
     await page.getByRole("button", { name: "Publicera", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "uppdatering har begärts",
-    );
-    await page.screenshot({
-      path: `.local/screenshots/${info.project.name}-concert-editor.png`,
-      fullPage: true,
-    });
-    await page.getByRole("link", { name: "Visa publicerad konsert →" }).click();
+    await expect(page.getByRole("status")).toContainText("Ändringen är sparad");
+    const publicPage = await visitor.newPage();
+    await publicPage.goto(path);
     await expect(
-      page.getByRole("heading", {
-        name: original.headline + suffix,
-        exact: true,
-      }),
+      publicPage.getByRole("heading", { name, exact: true }),
     ).toBeVisible();
-    await expect(page.getByText("210 kr", { exact: true })).toBeVisible();
-    await page.screenshot({
+    await expect(publicPage.getByText("Gratis", { exact: true })).toBeVisible();
+    await expect(publicPage.locator(".event-photo")).toHaveCount(0);
+    expect(
+      await publicPage.evaluate(
+        () => document.documentElement.scrollWidth > innerWidth,
+      ),
+    ).toBe(false);
+    await publicPage.evaluate(() => window.scrollTo(0, 0));
+    await publicPage.screenshot({
       path: `.local/screenshots/${info.project.name}-concert-published.png`,
       fullPage: true,
     });
-    // An already-open anonymous page receives no cross-browser invalidation push.
-    await expect(
-      publicPage.getByRole("heading", { name: original.headline, exact: true }),
-    ).toBeVisible();
-    await publicPage.reload();
-    await expect(
-      publicPage.getByRole("heading", {
-        name: original.headline + suffix,
-        exact: true,
-      }),
-    ).toBeVisible();
     await page
-      .getByRole("link", { name: "Chalmers Sångkör, startsida", exact: true })
-      .click();
-    await expect(
-      page.getByRole("heading", {
-        name: original.shortTitle + suffix,
-        exact: true,
-      }),
-    ).toBeVisible();
-    await page.locator('main a[href="/konserter/"]').first().click();
-    await expect(
-      page.getByRole("heading", {
-        name: original.shortTitle + suffix,
-        exact: true,
-      }),
-    ).toBeVisible();
-    await page.goto("/admin/concert/");
-    await page
-      .getByLabel("Sidans huvudrubrik", { exact: true })
-      .fill("Nästa arbetsutkast");
+      .getByLabel("Konsertens namn")
+      .fill(`${name} hemligt arbetsutkast`);
     await page
       .getByRole("button", { name: "Spara utkast", exact: true })
       .click();
     await expect(page.getByRole("status")).toHaveText("Utkast sparat.");
     await page
-      .getByRole("button", {
-        name: "Återställ föregående publicering",
-        exact: true,
-      })
+      .getByRole("button", { name: "Dölj konsert", exact: true })
       .click();
-    await expect(page.getByRole("status")).toContainText(
-      "uppdatering har begärts",
-    );
     await expect(
-      page.getByLabel("Sidans huvudrubrik", { exact: true }),
-    ).toHaveValue("Nästa arbetsutkast");
+      page.getByRole("button", { name: "Visa konsert", exact: true }),
+    ).toBeVisible();
+    expect((await visitor.request.get(path)).status()).toBe(404);
+    for (const publicPath of ["/", "/konserter/", "/sitemap.xml"])
+      expect(
+        await (await visitor.request.get(publicPath)).text(),
+      ).not.toContain(initial.working.slug);
+    await page
+      .getByRole("button", { name: "Visa konsert", exact: true })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Dölj konsert", exact: true }),
+    ).toBeVisible();
     await publicPage.reload();
     await expect(
-      publicPage.getByRole("heading", { name: original.headline, exact: true }),
+      publicPage.getByRole("heading", { name, exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Publicera", exact: true }),
-    ).toBeEnabled();
+      publicPage.getByText(`${name} hemligt arbetsutkast`, { exact: true }),
+    ).toHaveCount(0);
+    const current = await (await page.request.get(endpoint)).json();
+    expect(
+      (
+        await page.request.post("/api/admin/concert/", {
+          headers: { Origin: process.env.BETTER_AUTH_URL! },
+          data: { operation: "restore", id, expected: current.version },
+        })
+      ).status(),
+    ).toBe(422);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({
+      path: `.local/screenshots/${info.project.name}-concert-editor.png`,
+      fullPage: true,
+    });
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth > innerWidth,
       ),
     ).toBe(false);
+    await page
+      .getByRole("link", { name: "← Alla konserter", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", {
+        name: `${name} hemligt arbetsutkast`,
+        exact: true,
+      }),
+    ).toBeVisible();
+    await page
+      .getByLabel("Konsertens namn")
+      .fill(`Fristående utkast ${info.project.name}`);
+    await page
+      .getByRole("button", { name: "Skapa konsert", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Redigera konsert", exact: true }),
+    ).toBeVisible();
+    expect(await (await visitor.request.get(path)).text()).toContain(name);
   } finally {
-    const state = await (await page.request.get("/api/admin/concert/")).json();
-    const saved = await (
+    const state = await (await page.request.get(endpoint)).json();
+    if (!state.hidden && state.current)
       await page.request.post("/api/admin/concert/", {
         headers: { Origin: process.env.BETTER_AUTH_URL! },
-        data: { operation: "save", expected: state.version, content: original },
-      })
-    ).json();
-    await page.request.post("/api/admin/concert/", {
-      headers: { Origin: process.env.BETTER_AUTH_URL! },
-      data: { operation: "publish", expected: saved.state.version },
-    });
+        data: { operation: "hide", id, expected: state.version },
+      });
     await visitor.close();
   }
 });

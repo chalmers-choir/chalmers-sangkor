@@ -32,7 +32,10 @@ const destinations = [
     heading: "Din röst. Vår nästa klang.",
     menu: "Sjung med oss",
   },
-  { path: "/konserter/julkonsert-2026/", heading: "Välkommen in i julvärmen." },
+  {
+    path: "/konserter/julkonsert-2026/",
+    heading: "Julkonsert med Chalmers Sångkör",
+  },
   { path: "/om-oss/kammarkorens-historia/", heading: "Kammarkören" },
   { path: "/om-oss/manskorens-historia/", heading: "Manskören" },
   { path: "/om-oss/damkorens-historia/", heading: "Damkören" },
@@ -90,9 +93,9 @@ async function blockUncachedNavigation(page: Page) {
   await page.route("**/*", (route) => {
     const request = route.request();
     // Full Link prefetch may prepare a live concert in the background while a static page navigates.
-    if (requestTimePaths.has(new URL(request.url()).pathname))
-      return route.continue();
     const path = new URL(request.url()).pathname;
+    if (requestTimePaths.has(path) || /^\/konserter\/[^/]+\/$/.test(path))
+      return route.continue();
     if (request.isNavigationRequest() || request.headers()["rsc"] === "1") {
       blocked.push(path);
       return route.abort();

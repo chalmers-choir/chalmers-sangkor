@@ -122,6 +122,45 @@ test("authenticated identities without website permission are denied", async () 
         })
       ).status,
     ).toBe(307);
+    for (const path of [
+      "/api/admin/media/",
+      "/api/admin/media/796c8ea8-9d3d-4e69-8c91-81e01525e001/",
+    ]) {
+      expect(
+        (await fetch(base + path, { headers: { Cookie: cookie } })).status,
+      ).toBe(403);
+    }
+    for (const operation of ["prepare", "metadata", "recover"]) {
+      expect(
+        (
+          await fetch(base + "/api/admin/media/", {
+            method: "POST",
+            headers: {
+              Cookie: cookie,
+              Origin: base,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ operation }),
+          })
+        ).status,
+      ).toBe(403);
+    }
+    expect(
+      (
+        await fetch(base + "/api/admin/media/upload/", {
+          method: "POST",
+          headers: {
+            Cookie: cookie,
+            Origin: base,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            type: "blob.generate-client-token",
+            payload: {},
+          }),
+        })
+      ).status,
+    ).toBe(403);
     const page = await fetch(`${base}/admin/`, {
       headers: { Cookie: cookie },
       redirect: "manual",

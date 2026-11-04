@@ -1,6 +1,12 @@
 import type { MetadataRoute } from "next";
 import { publicPaths, site } from "@/content/site";
-export const dynamic = "force-static";
-export default function sitemap(): MetadataRoute.Sitemap {
-  return publicPaths.map((path) => ({ url: `${site.url}${path}` }));
+import { readPublishedConcerts } from "@/lib/concerts/server";
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const concerts = await readPublishedConcerts();
+  return [
+    ...publicPaths.filter(
+      (path) => !path.startsWith("/konserter/") || path === "/konserter/",
+    ),
+    ...concerts.map((concert) => `/konserter/${concert.slug}/`),
+  ].map((path) => ({ url: `${site.url}${path}` }));
 }

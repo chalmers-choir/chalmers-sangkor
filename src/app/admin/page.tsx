@@ -46,6 +46,10 @@ export default async function AdminPage() {
               <Link href="/admin/contacts/" prefetch={false}>
                 Redigera kontakter →
               </Link>
+            ) : name === "Bilder" ? (
+              <Link href="/admin/images/" prefetch={false}>
+                Öppna bildbiblioteket →
+              </Link>
             ) : (
               <p>Redigering kommer snart.</p>
             )}

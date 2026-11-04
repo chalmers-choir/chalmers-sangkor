@@ -9,8 +9,13 @@ export const metadata: Metadata = {
   title: "Förhandsvisning av konsert",
   robots: { index: false, follow: false },
 };
-export default async function ConcertPreview() {
-  const state = await ownerConcert(await headers()).catch((error) => {
+export default async function ConcertPreview({
+  searchParams,
+}: {
+  searchParams: Promise<{ id?: string }>;
+}) {
+  const { id } = await searchParams;
+  const state = await ownerConcert(await headers(), id).catch((error) => {
     if (error instanceof AdminAccessError) redirect("/admin/login/");
     throw error;
   });
@@ -22,11 +27,14 @@ export default async function ConcertPreview() {
           Sparat utkast, version {state.version}. Bara denna konsert
           förhandsvisas.
         </p>
-        <Link href="/admin/concert/" prefetch={false}>
+        <Link
+          href={`/admin/concert/?id=${encodeURIComponent(state.id)}`}
+          prefetch={false}
+        >
           Tillbaka till redigeringen
         </Link>
       </aside>
-      <ConcertDetail content={state.working} />
+      <ConcertDetail content={state.working} preview />
     </>
   );
 }

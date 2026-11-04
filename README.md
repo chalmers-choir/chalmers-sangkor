@@ -58,7 +58,7 @@ independent snapshot. Restore swaps current/previous and preserves the saved dra
 Every protected read and mutation validates the session and owner permission.
 Saving or activating a stale version rejects the change. The shared publication
 contract invokes reference validation inside each save/import/activation
-transaction; later media work must lock/record immutable references there.
+transaction, including locked ready immutable image references.
 
 Public concert reads are request-time database reads, without a shared data
 cache or Full Route Cache. Server Actions request `revalidatePath` for home, list
@@ -141,6 +141,16 @@ compiler. Microsoft’s [side-by-side setup](https://devblogs.microsoft.com/type
 installs TypeScript 7 as `@typescript/native` and aliases `typescript` to the
 TypeScript 6 compatibility API needed by ESLint and Next.js integrations. The
 compatibility package does not replace the native `tsc` command.
+
+## Private images
+
+The concert photo is imported explicitly into a private Blob store. `db:seed`
+requires its server-only `BLOB_READ_WRITE_TOKEN`; normal builds need no database,
+auth or Blob credentials. For disposable local editing with simulated storage,
+use `bun run local:media seed` and `bun run local:media dev` after local migration.
+The full test-server pipeline selects its own isolated storage fixture boundary.
+See [private image operations](docs/private-media.md) for upload limits, owner
+recovery, cache/reference behavior and the deferred hosted pre-launch checklist.
 
 ## Database migrations
 

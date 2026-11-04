@@ -18,7 +18,9 @@ export function NavigationPrefetch() {
 
     // Warm the bounded public route inventory after hydration. Admin routes
     // never join this inventory, and this component only mounts publicly.
-    for (const path of publicPaths) {
+    for (const path of publicPaths.filter(
+      (path) => path === "/konserter/" || !path.startsWith("/konserter/"),
+    )) {
       router.prefetch(path);
     }
   }, [router]);
