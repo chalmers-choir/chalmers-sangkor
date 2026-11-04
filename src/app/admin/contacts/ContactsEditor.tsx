@@ -78,18 +78,16 @@ export function ContactsEditor({ initial }: { initial: State }) {
             </legend>
             {(
               [
-                ["role", "Visad rubrik"],
                 ["name", "Namn"],
-                ["title", "Roll"],
                 ["email", "E-postadress"],
-                ["phone", "Telefonnummer"],
+                ["phone", "Telefonnummer (valfritt)"],
               ] as const
             ).map(([key, label]) => (
               <div key={key}>
                 <label htmlFor={`${key}-${contact.purpose}`}>{label}</label>
                 <input
                   id={`${key}-${contact.purpose}`}
-                  required
+                  required={key !== "phone"}
                   type={key === "email" ? "email" : "text"}
                   value={contact[key]}
                   onChange={(e) =>
@@ -102,13 +100,6 @@ export function ContactsEditor({ initial }: { initial: State }) {
                 />
               </div>
             ))}
-            <button
-              type="button"
-              className="admin-button admin-secondary"
-              onClick={() => setDraft([...draft].reverse())}
-            >
-              Flytta {index === 0 ? "ned" : "upp"}
-            </button>
           </fieldset>
         ))}
         {error && (

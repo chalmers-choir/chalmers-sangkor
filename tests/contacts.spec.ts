@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-test("owner reorders, previews, publishes and restores contacts", async ({
+test("owner edits, previews, publishes and restores contacts", async ({
   page,
 }, info) => {
   await page.goto("/admin/login/");
@@ -14,8 +14,9 @@ test("owner reorders, previews, publishes and restores contacts", async ({
   ).json();
   await page.locator("#name-booking").fill(`Bokning ${info.project.name}`);
   await page.locator("#email-booking").fill("booking@example.com");
-  await page.locator("#phone-booking").fill("+46 70-123 45 67");
-  await page.getByRole("button", { name: "Flytta ned" }).first().click();
+  await page.locator("#phone-booking").fill("");
+  await expect(page.locator("fieldset input")).toHaveCount(6);
+  await expect(page.getByLabel("Visad rubrik")).toHaveCount(0);
   await page.getByRole("button", { name: "Spara utkast" }).click();
   await expect(page.getByRole("status")).toHaveText("Utkast sparat.");
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -50,9 +51,7 @@ test("owner reorders, previews, publishes and restores contacts", async ({
     "href",
     "mailto:booking%40example.com?subject=Bokningsf%C3%B6rfr%C3%A5gan",
   );
-  await expect(
-    page.getByRole("link", { name: "+46 70-123 45 67" }),
-  ).toHaveAttribute("href", "tel:+46701234567");
+  await expect(page.locator('a[href^="tel:"]')).toHaveCount(1);
   await page.goto("/admin/contacts/");
   await page
     .getByRole("button", { name: "Återställ föregående publicering" })

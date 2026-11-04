@@ -28,7 +28,7 @@ export const contactsContract: PublicationContract<Contacts> = {
       const c = item as Record<string, unknown>;
       if (c.purpose !== "booking" && c.purpose !== "concert")
         throw new PublicationError("Välj kontaktens ändamål.", 422);
-      for (const key of ["role", "name", "title", "email", "phone"])
+      for (const key of ["name", "email"])
         if (
           typeof c[key] !== "string" ||
           !(c[key] as string).trim() ||
@@ -36,10 +36,15 @@ export const contactsContract: PublicationContract<Contacts> = {
         )
           throw new PublicationError("Fyll i alla kontaktfält.", 422);
       const email = (c.email as string).trim();
-      const phone = (c.phone as string).trim();
+      if (
+        c.phone != null &&
+        (typeof c.phone !== "string" || c.phone.length > 200)
+      )
+        throw new PublicationError("Ogiltigt telefonnummer.", 422);
+      const phone = typeof c.phone === "string" ? c.phone.trim() : "";
       if (
         !/^[A-Z0-9.!#$%&'*+/=^_`{|}~-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(email) ||
-        !/^\+?[0-9][0-9 ()-]{5,30}$/.test(phone)
+        (phone !== "" && !/^\+?[0-9][0-9 ()-]{5,30}$/.test(phone))
       )
         throw new PublicationError(
           "Ange en giltig e-postadress och ett giltigt telefonnummer.",
@@ -47,9 +52,12 @@ export const contactsContract: PublicationContract<Contacts> = {
         );
       return {
         purpose: c.purpose,
-        role: (c.role as string).trim(),
+        role:
+          c.purpose === "booking"
+            ? "Boka ett framträdande"
+            : "Konserter & biljetter",
         name: (c.name as string).trim(),
-        title: (c.title as string).trim(),
+        title: c.purpose === "booking" ? "Gigmästare" : "Konsertmästare",
         email,
         phone,
       };
