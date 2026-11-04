@@ -1661,3 +1661,8 @@ body {
 .concert-upcoming-links p {
   margin-top: 0.5rem;
 }
+
+.page-intro h1,
+.concert-feature-copy h3 {
+  overflow-wrap: anywhere;
+}

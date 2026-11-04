@@ -26,7 +26,7 @@ test("concert read, every mutation and preview require owner permission", async 
   expect(preview.status).toBe(307);
   expect(preview.headers.get("x-robots-tag")).toContain("noindex");
 });
-test("authorized concert writes reject stale versions, invalid URLs, timezone-less shows and missing image references", async () => {
+test("authorized concert writes reject stale versions, invalid URLs and timezone-less shows; retained image cannot be edited", async () => {
   const login = await fetch(base + "/api/auth/sign-in/email/", {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: base },
@@ -239,7 +239,7 @@ test("visible published collection drives details, metadata, sitemap and all upc
     expect(
       (await fetch(base + `/konserter/${next.working.slug}/`)).status,
     ).toBe(404);
-    let sitemap = await (await fetch(base + "/sitemap.xml")).text();
+    const sitemap = await (await fetch(base + "/sitemap.xml")).text();
     expect(sitemap).not.toContain(next.working.slug);
     expect(sitemap).not.toContain(draft.working.slug);
     expect(sitemap).toContain(archive.working.slug);
@@ -247,6 +247,28 @@ test("visible published collection drives details, metadata, sitemap and all upc
     home = await (await fetch(base + "/")).text();
     expect(home).toContain(next.working.title);
     expect(home).not.toContain("Opublicerad hemlig ändring");
+    await act("hide", next.id);
+    const hiddenVersion = (await state(next.id)).version;
+    const replacement = await fetch(base + "/api/admin/concert/", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        operation: "publish",
+        id: next.id,
+        expected: hiddenVersion,
+      }),
+    });
+    expect(replacement.status).toBe(200);
+    const replacementResult = await replacement.json();
+    expect(replacementResult.state.hidden).toBe(true);
+    expect(replacementResult.message).toContain("fortfarande dold");
+    expect(
+      (await fetch(base + `/konserter/${next.working.slug}/`)).status,
+    ).toBe(404);
+    await act("show", next.id);
+    expect(
+      await (await fetch(base + `/konserter/${next.working.slug}/`)).text(),
+    ).toContain("Opublicerad hemlig ändring");
     await act("hide", next.id);
     await act("hide", later.id);
     home = await (await fetch(base + "/")).text();

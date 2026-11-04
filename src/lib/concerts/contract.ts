@@ -151,13 +151,12 @@ export const concertContract: PublicationContract<ConcertContent> = {
       !content.longDescription ||
       !content.venue ||
       !content.address ||
-      !content.ticketUrl ||
       !content.performances.length ||
       !content.prices.length ||
       content.prices.some((price) => !price.label || !price.price)
     )
       throw new PublicationError(
-        "Fyll i namn, kort och lång beskrivning, plats, biljettlänk, föreställningar och priser före publicering.",
+        "Fyll i namn, kort och lång beskrivning, plats, föreställningar och priser före publicering.",
         422,
       );
   },

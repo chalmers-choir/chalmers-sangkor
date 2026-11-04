@@ -14,6 +14,11 @@ test("explicit image import upgrades every legacy snapshot while preserving edit
   const legacy = {
     ...originalConcert,
     slug: id.replace(":", "-"),
+    longDescription: undefined,
+    paragraphs: [
+      "Ägarens första redigerade stycke.",
+      "Ägarens andra redigerade stycke.",
+    ],
     image: "/images/christmas-concert.webp",
   };
   try {
@@ -42,6 +47,8 @@ test("explicit image import upgrades every legacy snapshot while preserving edit
     const state = await store.read(id);
     expect(state.working).toMatchObject({
       title: "Edited draft",
+      longDescription:
+        "Ägarens första redigerade stycke.\n\nÄgarens andra redigerade stycke.",
       imageCredit: "Draft attribution",
       image: originalConcert.image,
     });

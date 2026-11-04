@@ -1,9 +1,12 @@
 # Private image operations
 
 The owner opens **Images** to upload a JPEG, PNG or WebP (maximum 12 MiB),
-enter its image description and any known credit, then selects a checked image on a
-concert. The browser sends original bytes directly to private Vercel Blob.
-Application handlers only issue authorized tokens and receive completion events.
+enter its image description and any known credit. Concert image selection,
+image text and focal controls are deferred by the 4 November owner review.
+Existing concert photos and their snapshot metadata remain intact; a new
+concert needs no image. The browser sends original bytes directly to private
+Vercel Blob. Application handlers only issue authorized tokens and receive
+completion events.
 A library image becomes selectable after the server retrieves its expected
 private object and decodes all pixels: claimed MIME alone is insufficient.
 Only still images up to 40 megapixels and 12,000 px per side are accepted.
@@ -50,12 +53,12 @@ orphaned objects belongs to the subsequent retention/deletion workflow.
 
 `/api/admin/media/<version>/` requires owner permission on every request.
 `/media/<version>/` permits bytes only while an actual `image` reference exists in
-a **current** published snapshot. It does not accept storage keys or private
+a **current, visible** published snapshot. It does not accept storage keys or private
 object URLs. Authorization precedes conditional ETag responses, including 304.
 Both routes send `Cache-Control: private, no-store, max-age=0`, `nosniff` and
 noindex headers. There is deliberately no shared image cache: a new request after
 reference withdrawal returns 404. Previously displayed/downloaded bytes cannot
-be recalled. Publication affects new server reads; anonymous tabs with an already
+be recalled. Hiding a concert withdraws its public image reference without discarding its live snapshot. Concerts have no restore operation; hide/show never publishes a working draft. Publication affects new server reads; anonymous tabs with an already
 prefetched page may need to reload, as the editor states. Local browser checks
 explicitly exercise that cached snapshot and then a fresh request.
 
@@ -81,7 +84,7 @@ bun run local:media dev
 ```
 
 The launcher clearly identifies simulated storage. Its fixtures live in a temp
-directory keyed to the local database's ownership token. The library/selector and
+directory keyed to the local database's ownership token. The library and retained concert photos in
 private/public image delivery work with the curated imported original. Browser
 upload to the real Blob network requires credentials and a reachable callback;
 this fixture mode does not claim to verify that transport. Stop the task's server
@@ -99,8 +102,8 @@ store to verify:
   completion; both normal completion and owner recovery after a callback failure.
 - Anonymous/non-owner token denial; oversized, corrupt and disallowed file denial.
 - Anonymous private-object denial, anonymous draft-image denial, owner preview.
-- Publish/public delivery, restore original image/credit/focal points and withdraw
+- Publish/public delivery, hide/show without publishing a draft and withdraw
   a current reference, including conditional requests and response cache headers.
-- Existing/prefetched browser behavior, and retained originals after a restore.
+- Existing/prefetched browser behavior, and retained originals after hide/show.
 
 No production deployment, store provisioning or domain switch was performed.

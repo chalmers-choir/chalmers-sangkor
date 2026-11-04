@@ -30,7 +30,7 @@ test("incomplete independent concert drafts can be saved, publication requires r
       longDescription: "Lång text",
       venue: "Aulan",
       address: "Gatan 1",
-      ticketUrl: "https://example.test/tickets",
+      ticketUrl: "",
       performances: [{ date: "2027-03-28T18:00:00+02:00" }],
       prices: [{ label: "Alla", price: "Gratis" }],
     });
@@ -49,6 +49,14 @@ test("incomplete independent concert drafts can be saved, publication requires r
     expect((await store.published(id))?.title).toBe("Ny konsert");
     expect(state.working.title).toBe("Opublicerat namn");
     expect((await store.list()).some((entry) => entry.id === id)).toBe(true);
+    state = await store.visibility(id, state.version, true);
+    state = await store.publish(id, state.version);
+    expect(state.hidden).toBe(true);
+    expect(await store.published(id)).toBeNull();
+    expect(state.current?.title).toBe("Opublicerat namn");
+    state = await store.visibility(id, state.version, false);
+    expect((await store.published(id))?.title).toBe("Opublicerat namn");
+    await store.visibility(id, state.version, true);
   } finally {
     await connection.close();
   }

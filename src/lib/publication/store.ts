@@ -160,7 +160,6 @@ export function publicationStore<T>(
         .update(units)
         .set({
           current: parsed,
-          hidden: false,
           previous: row.current,
           version: expected + 1,
           refreshRevision: expected + 1,

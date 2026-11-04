@@ -59,7 +59,7 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
     await page.getByLabel("Lokal", { exact: true }).fill("Aulan");
     await page.getByLabel("Adress", { exact: true }).fill("Gatan 1, Göteborg");
     await page
-      .getByLabel("Biljettlänk (https)", { exact: true })
+      .getByLabel("Biljettlänk (https, valfri)", { exact: true })
       .fill("https://example.test/tickets");
     await page
       .getByRole("button", { name: "Lägg till föreställning", exact: true })
@@ -93,6 +93,11 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
     await expect(
       preview.getByText("Musik för alla.", { exact: true }),
     ).toBeVisible();
+    expect(
+      await preview.evaluate(
+        () => document.documentElement.scrollWidth > innerWidth,
+      ),
+    ).toBe(false);
     await preview.evaluate(() => window.scrollTo(0, 0));
     await preview.screenshot({
       path: `.local/screenshots/${info.project.name}-concert-preview.png`,
@@ -109,6 +114,16 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
     ).toBeVisible();
     await expect(publicPage.getByText("Gratis", { exact: true })).toBeVisible();
     await expect(publicPage.locator(".event-photo")).toHaveCount(0);
+    expect(
+      await publicPage.evaluate(
+        () => document.documentElement.scrollWidth > innerWidth,
+      ),
+    ).toBe(false);
+    await publicPage.evaluate(() => window.scrollTo(0, 0));
+    await publicPage.screenshot({
+      path: `.local/screenshots/${info.project.name}-concert-published.png`,
+      fullPage: true,
+    });
     await page
       .getByLabel("Konsertens namn")
       .fill(`${name} hemligt arbetsutkast`);

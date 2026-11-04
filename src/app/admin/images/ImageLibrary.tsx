@@ -63,7 +63,7 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
         const next = await refresh();
         if (next.some((image) => image.id === prepared.id)) {
           setUploadId(null);
-          setMessage("Bilden är kontrollerad och kan väljas på en konsert.");
+          setMessage("Bilden är kontrollerad och sparad i biblioteket.");
           return;
         }
         await new Promise((done) => setTimeout(done, 1000));
@@ -87,8 +87,7 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
       <h1>Bildbibliotek</h1>
       <p className="admin-help">
         Bilder är privata tills de används i en publicering. Originalet behålls.
-        Bildbeskrivning och fotograf kopieras när du väljer bilden på en
-        konsert.
+        Ange en tydlig bildbeskrivning och eventuell fotograf.
       </p>
       <form
         className="admin-form"
@@ -140,9 +139,7 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
               await change({ operation: "recover", id: uploadId });
               await refresh();
               setUploadId(null);
-              setMessage(
-                "Bilden är kontrollerad och kan väljas på en konsert.",
-              );
+              setMessage("Bilden är kontrollerad och sparad i biblioteket.");
             } catch (error) {
               setError(
                 error instanceof Error
@@ -176,7 +173,7 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
       {!images.length && <p>Inga färdigkontrollerade bilder ännu.</p>}
       <p>
         <Link href="/admin/concert/" prefetch={false}>
-          Välj bild på konserten →
+          Visa konserter →
         </Link>
       </p>
     </section>

@@ -25,7 +25,7 @@ const groups: {
     fields: [
       ["venue", "Lokal"],
       ["address", "Adress"],
-      ["ticketUrl", "Biljettlänk (https)"],
+      ["ticketUrl", "Biljettlänk (https, valfri)"],
     ],
   },
 ];

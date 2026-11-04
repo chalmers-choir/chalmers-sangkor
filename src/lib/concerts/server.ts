@@ -131,9 +131,12 @@ export async function mutateConcert(
         "Ändringen är sparad, men uppdateringen av publika sidor väntar. Försök uppdatera igen.",
     };
   }
+  const state = await publication.read(id);
   return {
-    state: await publication.read(id),
+    state,
     message:
-      "Ändringen är sparad. Redan öppna besökarsidor kan behöva laddas om.",
+      operation === "publish" && state.hidden
+        ? "Publiceringen är sparad. Konserten är fortfarande dold."
+        : "Ändringen är sparad. Redan öppna besökarsidor kan behöva laddas om.",
   };
 }
