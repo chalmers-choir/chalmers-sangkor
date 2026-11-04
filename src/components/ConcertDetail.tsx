@@ -19,53 +19,64 @@ export function ConcertDetail({
 }) {
   const concert = concertPresentation(content);
   return (
-    <PageTransition pageKey="konserter/julkonsert-2026">
+    <PageTransition pageKey={`konserter/${concert.slug}`}>
       <PageIntro
-        label={concert.label}
-        title={concert.headline}
+        label="Konsert"
+        title={concert.title}
         description={concert.description}
       >
-        <ActionLink href={concert.ticketUrl} external className="button-light">
-          Köp biljetter
-        </ActionLink>
+        {concert.ticketUrl && (
+          <ActionLink
+            href={concert.ticketUrl}
+            external
+            className="button-light"
+          >
+            Köp biljetter
+          </ActionLink>
+        )}
       </PageIntro>
       <section className="container section event-layout">
         <div>
-          <SharedPhoto name="christmas-concert-photo">
-            <figure className="event-photo">
-              <Image
-                src={
-                  preview && imageVersion(concert.image)
-                    ? imageAddress(imageVersion(concert.image)!, true)
-                    : concert.image
-                }
-                alt={concert.detailAlt}
-                unoptimized
-                style={{
-                  objectPosition: `${concert.detailFocal?.x ?? 50}% ${concert.detailFocal?.y ?? 50}%`,
-                }}
-                width={1024}
-                height={683}
-                sizes="(max-width: 800px) 100vw, 65vw"
-                priority
-              />
-              {concert.imageCredit && (
-                <figcaption>Foto: {concert.imageCredit}</figcaption>
-              )}
-            </figure>
-          </SharedPhoto>
+          {concert.image && (
+            <SharedPhoto name={`concert-${concert.slug}-photo`}>
+              <figure className="event-photo">
+                <Image
+                  src={
+                    preview && imageVersion(concert.image)
+                      ? imageAddress(imageVersion(concert.image)!, true)
+                      : concert.image
+                  }
+                  alt={concert.detailAlt}
+                  unoptimized
+                  style={{
+                    objectPosition: `${concert.detailFocal?.x ?? 50}% ${concert.detailFocal?.y ?? 50}%`,
+                  }}
+                  width={1024}
+                  height={683}
+                  sizes="(max-width: 800px) 100vw, 65vw"
+                  priority
+                />
+                {concert.imageCredit && (
+                  <figcaption>Foto: {concert.imageCredit}</figcaption>
+                )}
+              </figure>
+            </SharedPhoto>
+          )}
           <div className="reading-copy">
-            <h2>{concert.bodyHeading}</h2>
-            {concert.paragraphs.map((paragraph, index) => (
-              <p key={index}>{paragraph}</p>
-            ))}
+            <h2>Om konserten</h2>
+            {concert.longDescription
+              .split(/\n\s*\n/)
+              .filter(Boolean)
+              .map((paragraph, index) => (
+                <p key={index}>{paragraph}</p>
+              ))}
           </div>
         </div>
         <aside
           className="event-details"
           aria-label="Praktisk konsertinformation"
         >
-          <h2>{concert.detailsHeading}</h2>
+          <h2>Praktisk information</h2>
           <div>
             <h3>
               <CalendarDays size={19} aria-hidden="true" />
@@ -104,9 +115,11 @@ export function ConcertDetail({
             </dl>
             <p className="small-copy">{concert.paymentNote}</p>
           </div>
-          <ActionLink href={concert.ticketUrl} external>
-            {concert.ticketLabel}
-          </ActionLink>
+          {concert.ticketUrl && (
+            <ActionLink href={concert.ticketUrl} external>
+              Köp biljetter
+            </ActionLink>
+          )}
         </aside>
       </section>
     </PageTransition>

@@ -1,5 +1,9 @@
 import { readPublishedRecruitment } from "@/lib/recruitment/server";
-import { readPublishedConcert } from "@/lib/concerts/server";
+import { readPublishedConcerts } from "@/lib/concerts/server";
+import {
+  concertCollections,
+  concertPresentation,
+} from "@/lib/concerts/contract";
 import { PageTransition } from "@/components/PageTransition";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -14,10 +18,11 @@ import { HeroMotion } from "@/components/HeroMotion";
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
-  const [concert, recruitment] = await Promise.all([
-    readPublishedConcert(),
+  const [concerts, recruitment] = await Promise.all([
+    readPublishedConcerts(),
     readPublishedRecruitment(),
   ]);
+  const { featured: concert, upcoming } = concertCollections(concerts);
   return (
     <PageTransition pageKey=".">
       <section className="hero">
@@ -56,14 +61,41 @@ export default async function Home() {
         <div className="section-heading">
           <div>
             <span className="context-label">Vi ses i publiken</span>
-            <h2 id="concert-heading">Nästa möte med musiken.</h2>
+            <h2 id="concert-heading">
+              {upcoming.length
+                ? "Nästa möte med musiken."
+                : "Nya möten med musiken kommer snart."}
+            </h2>
           </div>
           <Link href="/konserter/" className="text-link">
             Våra konserter
             <ArrowUpRight size={18} aria-hidden="true" />
           </Link>
         </div>
-        {concert && <ConcertFeature content={concert} />}
+        {concert ? (
+          <ConcertFeature content={concert} />
+        ) : (
+          <p>
+            Nya konsertdatum kommer snart.{" "}
+            <Link href="/konserter/">Se tidigare konserter i arkivet →</Link>
+          </p>
+        )}
+        {upcoming.length > 1 && (
+          <ul className="concert-upcoming-links">
+            {upcoming.slice(1).map((entry) => (
+              <li key={entry.slug}>
+                <Link className="text-link" href={`/konserter/${entry.slug}/`}>
+                  {entry.title}
+                  <ArrowUpRight size={18} aria-hidden="true" />
+                </Link>
+                <p>
+                  {concertPresentation(entry).stampDays}{" "}
+                  {concertPresentation(entry).stampMonth} · {entry.venue}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
       <section
         className="section choir-section"

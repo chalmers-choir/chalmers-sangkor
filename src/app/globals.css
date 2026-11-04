@@ -1642,3 +1642,22 @@ body {
 ::view-transition-new(site-header) {
   animation: none;
 }
+
+.concert-without-image .concert-feature-copy {
+  grid-column: 1 / -1;
+}
+
+.concert-upcoming-links {
+  list-style: none;
+  padding: 0;
+  margin: 2rem 0 0;
+  display: grid;
+  gap: 1.5rem;
+}
+.concert-upcoming-links li {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+.concert-upcoming-links p {
+  margin-top: 0.5rem;
+}

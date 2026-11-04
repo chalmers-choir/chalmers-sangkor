@@ -124,7 +124,7 @@ test("malformed bytes, claimed types and oversize images never become selectable
   }
 });
 
-test("draft bytes are owner-only and current publication grants delivery; restore revokes the new version while retaining its draft", async () => {
+test("draft bytes are owner-only; concert hide revokes current delivery without discarding its working image", async () => {
   const { concertContract } = await import("../../src/lib/concerts/contract");
   const { originalConcert } = await import("../../src/content/concert-import");
   const { publicationStore } = await import("../../src/lib/publication/store");
@@ -159,7 +159,7 @@ test("draft bytes are owner-only and current publication grants delivery; restor
     const id = "test:" + crypto.randomUUID();
     await store.import(
       id,
-      { ...originalConcert, image: `/media/${first}/` },
+      { ...originalConcert, slug: `media-${first}`, image: `/media/${first}/` },
       true,
       ["/"],
     );
@@ -177,10 +177,10 @@ test("draft bytes are owner-only and current publication grants delivery; restor
       304,
     );
     expect(await library.delivery(first, false)).toBeNull();
-    state = await store.restore(id, state.version);
+    state = await store.visibility(id, state.version, true);
     expect(state.working.image).toBe(`/media/${second}/`);
-    expect(state.current?.imageCredit).toBe(originalConcert.imageCredit);
-    expect((await library.delivery(first, false))?.statusCode).toBe(200);
+    expect(state.current?.imageCredit).toBe("Ny fotograf");
+    expect(await library.delivery(first, false)).toBeNull();
     expect(await library.delivery(second, false, '"test"')).toBeNull();
     await expect(
       store.save(id, state.version, {

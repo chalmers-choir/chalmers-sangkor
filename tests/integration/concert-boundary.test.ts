@@ -4,7 +4,15 @@ requireDisposableDatabase();
 const base = process.env.BETTER_AUTH_URL!;
 test("concert read, every mutation and preview require owner permission", async () => {
   expect((await fetch(base + "/api/admin/concert/")).status).toBe(401);
-  for (const operation of ["save", "publish", "restore", "refresh"]) {
+  for (const operation of [
+    "create",
+    "save",
+    "publish",
+    "hide",
+    "show",
+    "restore",
+    "refresh",
+  ]) {
     const response = await fetch(base + "/api/admin/concert/", {
       method: "POST",
       headers: { "Content-Type": "application/json", Origin: base },
@@ -58,9 +66,14 @@ test("authorized concert writes reject stale versions, invalid URLs, timezone-le
       })
     ).status,
   ).toBe(422);
-  expect(
-    (await save({ ...state.working, image: "/images/missing.webp" })).status,
-  ).toBe(422);
+  const imageAttempt = await save({
+    ...state.working,
+    image: "/images/missing.webp",
+  });
+  expect(imageAttempt.status).toBe(200);
+  expect((await imageAttempt.json()).state.working.image).toBe(
+    state.working.image,
+  );
   expect(
     (
       await fetch(base + "/api/admin/concert/", {
@@ -120,5 +133,135 @@ test("a second concert draft remains private when the existing concert is publis
     );
   } finally {
     await connection.close();
+  }
+});
+
+test("visible published collection drives details, metadata, sitemap and all upcoming homepage entries; archive fallback excludes drafts and hidden concerts", async () => {
+  const cookie = (
+    await fetch(base + "/api/auth/sign-in/email/", {
+      method: "POST",
+      headers: { Origin: base, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "owner@example.test",
+        password: "Disposable owner password 42!",
+      }),
+    })
+  ).headers
+    .getSetCookie()
+    .map((value) => value.split(";")[0])
+    .join("; ");
+  const headers = {
+    Cookie: cookie,
+    Origin: base,
+    "Content-Type": "application/json",
+  };
+  const all = await (
+    await fetch(base + "/api/admin/concert/?collection=1", { headers })
+  ).json();
+  const hidden: string[] = [];
+  const created: string[] = [];
+  async function state(id: string) {
+    return (
+      await fetch(base + `/api/admin/concert/?id=${encodeURIComponent(id)}`, {
+        headers,
+      })
+    ).json();
+  }
+  async function act(operation: string, id?: string, content?: unknown) {
+    const response = await fetch(base + "/api/admin/concert/", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        operation,
+        id,
+        expected: id ? (await state(id)).version : 0,
+        content,
+      }),
+    });
+    expect(response.status).toBe(200);
+    return (await response.json()).state;
+  }
+  try {
+    for (const entry of all)
+      if (entry.current && !entry.hidden) {
+        await act("hide", entry.id);
+        hidden.push(entry.id);
+      }
+    const snapshots = [];
+    for (const [name, date] of [
+      ["Senare konsert", "2099-06-01T19:00:00+02:00"],
+      ["Nästa konsert", "2098-06-01T19:00:00+02:00"],
+      ["Arkivkonsert", "2020-03-29T19:00:00+02:00"],
+      ["Hemligt utkast", "2098-04-01T19:00:00+02:00"],
+    ]) {
+      let entry = await act("create", undefined, { title: name });
+      created.push(entry.id);
+      entry = await act("save", entry.id, {
+        ...entry.working,
+        description: `Kort text ${name}`,
+        longDescription: `Lång text ${name}`,
+        venue: "Konserthuset",
+        address: "Göteborg",
+        ticketUrl: "https://example.test/tickets",
+        performances: [{ date }],
+        prices: [{ label: "Alla", price: "Gratis" }],
+      });
+      if (name !== "Hemligt utkast") entry = await act("publish", entry.id);
+      snapshots.push(entry);
+    }
+    const [later, next, archive, draft] = snapshots;
+    let home = await (await fetch(base + "/")).text();
+    expect(home).toContain(next.working.title);
+    expect(home).toContain(later.working.title);
+    expect(home.indexOf(next.working.title)).toBeLessThan(
+      home.indexOf(later.working.title),
+    );
+    expect(home).not.toContain(archive.working.title);
+    expect(home).not.toContain(draft.working.title);
+    const detail = await (
+      await fetch(base + `/konserter/${next.working.slug}/`)
+    ).text();
+    expect(detail).toContain("application/ld+json");
+    expect(detail).toContain("2098-06-01T19:00:00+02:00");
+    expect(detail).toContain(`/konserter/${next.working.slug}/`);
+    expect(
+      (await fetch(base + `/konserter/${draft.working.slug}/`)).status,
+    ).toBe(404);
+    await act("save", next.id, {
+      ...next.working,
+      title: "Opublicerad hemlig ändring",
+    });
+    await act("hide", next.id);
+    home = await (await fetch(base + "/")).text();
+    expect(home).not.toContain(next.working.title);
+    expect(home).toContain(later.working.title);
+    expect(home).not.toContain("Opublicerad hemlig ändring");
+    expect(
+      (await fetch(base + `/konserter/${next.working.slug}/`)).status,
+    ).toBe(404);
+    let sitemap = await (await fetch(base + "/sitemap.xml")).text();
+    expect(sitemap).not.toContain(next.working.slug);
+    expect(sitemap).not.toContain(draft.working.slug);
+    expect(sitemap).toContain(archive.working.slug);
+    await act("show", next.id);
+    home = await (await fetch(base + "/")).text();
+    expect(home).toContain(next.working.title);
+    expect(home).not.toContain("Opublicerad hemlig ändring");
+    await act("hide", next.id);
+    await act("hide", later.id);
+    home = await (await fetch(base + "/")).text();
+    expect(home).toContain("Se tidigare konserter i arkivet");
+    expect(home).not.toContain(archive.working.title);
+    const listing = await (await fetch(base + "/konserter/")).text();
+    expect(listing).toContain("Tidigare konserter");
+    expect(listing).toContain(archive.working.title);
+    expect(listing).not.toContain(next.working.title);
+    expect(listing).not.toContain(draft.working.title);
+  } finally {
+    for (const id of created) {
+      const entry = await state(id);
+      if (entry.current && !entry.hidden) await act("hide", id);
+    }
+    for (const id of hidden) await act("show", id);
   }
 });

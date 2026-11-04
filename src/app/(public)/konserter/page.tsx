@@ -1,4 +1,5 @@
-import { readPublishedConcert } from "@/lib/concerts/server";
+import { readPublishedConcerts } from "@/lib/concerts/server";
+import { concertCollections } from "@/lib/concerts/contract";
 import { PageTransition } from "@/components/PageTransition";
 import type { Metadata } from "next";
 import { PageIntro } from "@/components/PageIntro";
@@ -13,7 +14,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/konserter/" },
 };
 export default async function ConcertsPage() {
-  const concert = await readPublishedConcert();
+  const { upcoming, archive } = concertCollections(
+    await readPublishedConcerts(),
+  );
   return (
     <PageTransition pageKey="konserter">
       <PageIntro
@@ -22,8 +25,20 @@ export default async function ConcertsPage() {
         description="Från vårens första toner till vinterns julsånger. Här hittar du nästa tillfälle att uppleva oss live."
       />
       <section className="container section concert-list">
-        <h2>Kommande konsert</h2>
-        {concert && <ConcertFeature content={concert} />}
+        <h2>Kommande konserter</h2>
+        {upcoming.map((concert) => (
+          <ConcertFeature key={concert.slug} content={concert} />
+        ))}
+        {!upcoming.length && (
+          <p>Inga kommande konserter är publicerade just nu.</p>
+        )}
+      </section>
+      <section className="container section concert-list">
+        <h2>Tidigare konserter</h2>
+        {archive.map((concert) => (
+          <ConcertFeature key={concert.slug} content={concert} />
+        ))}
+        {!archive.length && <p>Inga tidigare konserter är publicerade ännu.</p>}
       </section>
       <section className="container quiet-callout">
         <div>

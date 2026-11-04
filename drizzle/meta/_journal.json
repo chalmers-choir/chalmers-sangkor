@@ -36,6 +36,13 @@
       "when": 1793824278181,
       "tag": "0004_private_media",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793828206875,
+      "tag": "0005_concert_visibility",
+      "breakpoints": true
     }
   ]
 }

@@ -1,16 +1,10 @@
 "use client";
 import { stockholmInput, stockholmDate } from "@/lib/concerts/time";
 import { useState, useTransition } from "react";
-import Image from "next/image";
-import {
-  imageAddress,
-  imageVersion,
-  type LibraryImage,
-} from "@/lib/media/contract";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ConcertContent } from "@/lib/concerts/contract";
-import type { ownerConcert } from "@/lib/concerts/server";
+import type { ownerConcert, ConcertOperation } from "@/lib/concerts/server";
 import { concertAction } from "./actions";
 type State = Awaited<ReturnType<typeof ownerConcert>>;
 const groups: {
@@ -18,20 +12,11 @@ const groups: {
   fields: [keyof ConcertContent, string, boolean?][];
 }[] = [
   {
-    title: "Konsert och kort presentation",
+    title: "Konsert",
     fields: [
       ["title", "Konsertens namn"],
-      ["label", "Etikett"],
-      ["shortTitle", "Rubrik i konsertkortet"],
-      ["description", "Beskrivning", true],
-    ],
-  },
-  {
-    title: "Konsertsidan",
-    fields: [
-      ["headline", "Sidans huvudrubrik"],
-      ["bodyHeading", "Rubrik över konserttext"],
-      ["detailsHeading", "Rubrik över praktisk information"],
+      ["description", "Kort beskrivning", true],
+      ["longDescription", "Lång beskrivning", true],
       ["paymentNote", "Betalningsinformation", true],
     ],
   },
@@ -41,25 +26,10 @@ const groups: {
       ["venue", "Lokal"],
       ["address", "Adress"],
       ["ticketUrl", "Biljettlänk (https)"],
-      ["ticketLabel", "Text på biljettknappen"],
-    ],
-  },
-  {
-    title: "Bildtexter i denna konsert",
-    fields: [
-      ["imageCredit", "Fotograf / bildkälla (om känt)"],
-      ["featureAlt", "Bildbeskrivning i konsertkortet"],
-      ["detailAlt", "Bildbeskrivning på konsertsidan"],
     ],
   },
 ];
-export function ConcertEditor({
-  initial,
-  images,
-}: {
-  initial: State;
-  images: LibraryImage[];
-}) {
+export function ConcertEditor({ initial }: { initial: State }) {
   const [state, setState] = useState(initial);
   const [draft, setDraft] = useState(initial.working);
   const [message, setMessage] = useState("");
@@ -75,7 +45,7 @@ export function ConcertEditor({
   ) {
     setDraft({ ...draft, [key]: value });
   }
-  function act(operation: "save" | "publish" | "restore" | "refresh") {
+  function act(operation: ConcertOperation) {
     setError("");
     setMessage("");
     start(async () => {
@@ -84,6 +54,7 @@ export function ConcertEditor({
           operation,
           state.version,
           operation === "save" ? draft : undefined,
+          state.id,
         );
         if ("error" in result) {
           setError(result.error);
@@ -95,20 +66,20 @@ export function ConcertEditor({
         router.refresh();
       } catch {
         setError(
-          "Svaret kunde inte hämtas. Läs in senaste versionen innan du försöker publicera eller återställa igen.",
+          "Svaret kunde inte hämtas. Läs in senaste versionen innan du försöker ändra publiceringen igen.",
         );
       }
     });
   }
   return (
     <section className="admin-panel">
-      <Link href="/admin/" prefetch={false}>
-        ← Administration
+      <Link href="/admin/concert/" prefetch={false}>
+        ← Alla konserter
       </Link>
       <h1>Redigera konsert</h1>
       <p className="admin-help">
-        Konsertens adress är /konserter/julkonsert-2026/. Text, föreställningar
-        och priser publiceras tillsammans.
+        Konsertens adress är /konserter/{state.working.slug}/. Text,
+        föreställningar och priser publiceras tillsammans.
       </p>
       <div className="publication-status" aria-live="polite">
         <p>
@@ -118,7 +89,7 @@ export function ConcertEditor({
             : "Utkastet motsvarar publiceringen"}
         </p>
         <p>
-          {state.current ? "Publicerad" : "Inte publicerad"}
+          {!state.current ? "Utkast" : state.hidden ? "Dold" : "Publicerad"}
           {state.publishedAt &&
             ` · ${new Date(state.publishedAt).toLocaleString("sv-SE", { timeZone: "Europe/Stockholm" })}`}
         </p>
@@ -133,88 +104,6 @@ export function ConcertEditor({
           act("save");
         }}
       >
-        <fieldset disabled={pending}>
-          <legend>Konsertens bild</legend>
-          <p className="admin-help">
-            Välj en kontrollerad bild. Bildtexterna nedan hör till denna konsert
-            och återställs tillsammans med publiceringen.{" "}
-            <Link href="/admin/images/" prefetch={false}>
-              Öppna bildbiblioteket →
-            </Link>
-          </p>
-          <label htmlFor="concert-image">Bild ur biblioteket</label>
-          <select
-            id="concert-image"
-            value={imageVersion(draft.image) ?? ""}
-            onChange={(event) => {
-              const image = images.find(
-                (entry) => entry.id === event.target.value,
-              );
-              if (image)
-                setDraft({
-                  ...draft,
-                  image: imageAddress(image.id),
-                  imageCredit: image.credit,
-                  featureAlt: image.alt,
-                  detailAlt: image.alt,
-                });
-            }}
-            required
-          >
-            <option value="" disabled>
-              Välj en bild
-            </option>
-            {images.map((image) => (
-              <option key={image.id} value={image.id}>
-                {image.alt} · {image.credit}
-              </option>
-            ))}
-          </select>
-          {imageVersion(draft.image) && (
-            <Image
-              className="media-selection"
-              src={imageAddress(imageVersion(draft.image)!, true)}
-              alt={draft.detailAlt}
-              width={600}
-              height={400}
-              unoptimized
-              style={{
-                objectPosition: `${draft.detailFocal?.x ?? 50}% ${draft.detailFocal?.y ?? 50}%`,
-              }}
-            />
-          )}
-          {(["featureFocal", "detailFocal"] as const).map((key) => (
-            <div key={key}>
-              <h3>
-                {key === "featureFocal"
-                  ? "Fokus i konsertkortet"
-                  : "Fokus på konsertsidan"}
-              </h3>
-              {(["x", "y"] as const).map((axis) => (
-                <div key={axis}>
-                  <label htmlFor={`${key}-${axis}`}>
-                    {axis === "x" ? "Vågrätt" : "Lodrätt"} fokus ·{" "}
-                    {draft[key]?.[axis] ?? 50} %
-                  </label>
-                  <input
-                    id={`${key}-${axis}`}
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={draft[key]?.[axis] ?? 50}
-                    onChange={(event) =>
-                      field(key, {
-                        x: draft[key]?.x ?? 50,
-                        y: draft[key]?.y ?? 50,
-                        [axis]: Number(event.target.value),
-                      })
-                    }
-                  />
-                </div>
-              ))}
-            </div>
-          ))}
-        </fieldset>
         {groups.map((group) => (
           <fieldset key={group.title} disabled={pending}>
             <legend>{group.title}</legend>
@@ -226,41 +115,17 @@ export function ConcertEditor({
                     id={key}
                     value={draft[key] as string}
                     onChange={(event) => field(key, event.target.value)}
-                    required
-                    rows={4}
+                    rows={key === "longDescription" ? 10 : 4}
                   />
                 ) : (
                   <input
                     id={key}
                     value={draft[key] as string}
                     onChange={(event) => field(key, event.target.value)}
-                    required={key !== "imageCredit"}
                   />
                 )}
               </div>
             ))}
-            {group.title === "Konsertsidan" &&
-              draft.paragraphs.map((paragraph, index) => (
-                <div key={index}>
-                  <label htmlFor={`paragraph-${index}`}>
-                    Konserttext, stycke {index + 1}
-                  </label>
-                  <textarea
-                    id={`paragraph-${index}`}
-                    rows={5}
-                    value={paragraph}
-                    onChange={(event) =>
-                      field(
-                        "paragraphs",
-                        draft.paragraphs.map((value, i) =>
-                          i === index ? event.target.value : value,
-                        ),
-                      )
-                    }
-                    required
-                  />
-                </div>
-              ))}
           </fieldset>
         ))}
         <fieldset disabled={pending}>
@@ -294,13 +159,12 @@ export function ConcertEditor({
                       ),
                     )
                   }
-                  required
                 />
               </div>
               <button
                 className="admin-button admin-secondary"
                 type="button"
-                disabled={draft.performances.length === 1}
+                disabled={pending}
                 onClick={() =>
                   field(
                     "performances",
@@ -343,7 +207,6 @@ export function ConcertEditor({
                       ),
                     )
                   }
-                  required
                 />
               </div>
               <div>
@@ -361,13 +224,12 @@ export function ConcertEditor({
                       ),
                     )
                   }
-                  required
                 />
               </div>
               <button
                 className="admin-button admin-secondary"
                 type="button"
-                disabled={draft.prices.length === 1}
+                disabled={pending}
                 onClick={() =>
                   field(
                     "prices",
@@ -391,7 +253,10 @@ export function ConcertEditor({
         </fieldset>
         {error && (
           <p role="alert">
-            {error} <a href="/admin/concert/">Läs in senaste versionen</a>
+            {error}{" "}
+            <a href={`/admin/concert/?id=${encodeURIComponent(state.id)}`}>
+              Läs in senaste versionen
+            </a>
           </p>
         )}
         {message && <p role="status">{message}</p>}
@@ -401,7 +266,7 @@ export function ConcertEditor({
           </button>
           <Link
             className="admin-button admin-secondary"
-            href="/admin/concert/preview/"
+            href={`/admin/concert/preview/?id=${encodeURIComponent(state.id)}`}
             prefetch={false}
             target="_blank"
           >
@@ -415,16 +280,16 @@ export function ConcertEditor({
           >
             Publicera
           </button>
-          <button
-            className="admin-button admin-secondary"
-            type="button"
-            disabled={
-              pending || dirty || !state.previous || state.refreshPending
-            }
-            onClick={() => act("restore")}
-          >
-            Återställ föregående publicering
-          </button>
+          {state.current && (
+            <button
+              className="admin-button admin-secondary"
+              type="button"
+              disabled={pending || state.refreshPending}
+              onClick={() => act(state.hidden ? "show" : "hide")}
+            >
+              {state.hidden ? "Visa konsert" : "Dölj konsert"}
+            </button>
+          )}
           {state.refreshPending && (
             <button
               className="admin-button"
@@ -437,12 +302,16 @@ export function ConcertEditor({
           )}
         </div>
         <p className="admin-help">
-          Förhandsvisning visar ditt sparade utkast. Återställning ändrar bara
-          publiceringen och behåller utkastet. Redan öppna besökarsidor kan
-          behöva navigeras till eller laddas om.
+          Förhandsvisning visar ditt sparade utkast. Dölj och visa ändrar bara
+          synligheten och behåller publicerat innehåll och utkast. Redan öppna
+          besökarsidor kan behöva navigeras till eller laddas om.
         </p>
       </form>
-      <Link href="/konserter/julkonsert-2026/">Visa publicerad konsert →</Link>
+      {state.current && !state.hidden && (
+        <Link href={`/konserter/${state.current.slug}/`}>
+          Visa publicerad konsert →
+        </Link>
+      )}
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import type { createDatabase } from "@/db/client";
 import { publicationUnits as units } from "@/db/schema";
 export type PublicationDatabase = ReturnType<typeof createDatabase>["db"];
@@ -8,6 +8,7 @@ export type PublicationTransaction = Parameters<
 export type PublicationContract<T> = {
   parse(value: unknown): T;
   validateReferences(value: T, tx: PublicationTransaction): Promise<void>;
+  validatePublication?(value: T): void;
 };
 export class PublicationError extends Error {
   constructor(
@@ -27,6 +28,7 @@ export function publicationStore<T>(
     if (!row) throw new PublicationError("Innehållet saknas.", 404);
     return {
       id: row.id,
+      hidden: row.hidden,
       version: row.version,
       working: contract.parse(row.working),
       current: row.current === null ? null : contract.parse(row.current),
@@ -54,15 +56,52 @@ export function publicationStore<T>(
           .onConflictDoNothing();
       });
     },
+    async publishedList() {
+      return (
+        await db
+          .select({ current: units.current })
+          .from(units)
+          .where(
+            and(
+              eq(units.kind, kind),
+              eq(units.hidden, false),
+              isNotNull(units.current),
+            ),
+          )
+      ).map((row) => contract.parse(row.current));
+    },
+    async list() {
+      return (await db.select().from(units).where(eq(units.kind, kind))).map(
+        decode,
+      );
+    },
+    async visibility(id: string, expected: number, hidden: boolean) {
+      const [row] = await db
+        .update(units)
+        .set({ hidden, version: expected + 1, refreshRevision: expected + 1 })
+        .where(
+          and(scope(id), eq(units.version, expected), isNotNull(units.current)),
+        )
+        .returning();
+      if (!row)
+        throw new PublicationError(
+          "Innehållet har ändrats. Läs in den senaste versionen.",
+        );
+      if (!row.current)
+        throw new PublicationError("Konserten är inte publicerad.", 422);
+      return decode(row);
+    },
     async read(id: string) {
       return decode((await db.select().from(units).where(scope(id)))[0]);
     },
     async published(id: string) {
       const [row] = await db
-        .select({ current: units.current })
+        .select({ current: units.current, hidden: units.hidden })
         .from(units)
         .where(scope(id));
-      return row?.current == null ? null : contract.parse(row.current);
+      return row?.current == null || row.hidden
+        ? null
+        : contract.parse(row.current);
     },
     async save(id: string, expected: number, input: unknown) {
       const working = contract.parse(input);
@@ -85,6 +124,8 @@ export function publicationStore<T>(
       return activate(id, expected, false);
     },
     async restore(id: string, expected: number) {
+      if (kind === "concert")
+        throw new PublicationError("Konserter kan inte återställas.", 422);
       return activate(id, expected, true);
     },
     async refresh(id: string, invalidate: (paths: string[]) => Promise<void>) {
@@ -113,11 +154,13 @@ export function publicationStore<T>(
       if (value === null)
         throw new PublicationError("Det finns ingen tidigare publicering.");
       const parsed = contract.parse(value);
+      contract.validatePublication?.(parsed);
       await contract.validateReferences(parsed, tx);
       const [updated] = await tx
         .update(units)
         .set({
           current: parsed,
+          hidden: false,
           previous: row.current,
           version: expected + 1,
           refreshRevision: expected + 1,

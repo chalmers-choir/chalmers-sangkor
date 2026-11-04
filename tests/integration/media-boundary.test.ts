@@ -174,65 +174,71 @@ test("owner direct uploads bind immutable keys and real SDK signatures before co
       })
     ).status,
   ).toBe(401);
-  const state = await (
-    await fetch(base + "/api/admin/concert/", { headers: { Cookie: cookie } })
-  ).json();
-  const saved = await post(
-    "/api/admin/concert/",
-    {
-      operation: "save",
-      expected: state.version,
-      content: {
-        ...state.working,
+  // Concert photo controls are deferred. Seed a ready snapshot through the service
+  // seam, then exercise the actual owner visibility HTTP boundary and delivery.
+  const { createDatabase } = await import("../../src/db/client");
+  const { publicationStore } = await import("../../src/lib/publication/store");
+  const { concertContract } = await import("../../src/lib/concerts/contract");
+  const { originalConcert } = await import("../../src/content/concert-import");
+  const database = createDatabase(process.env.DATABASE_URL!);
+  const fixture = `concert:media-${prepared.id}`;
+  try {
+    const store = publicationStore(database.db, "concert", concertContract);
+    await store.import(
+      fixture,
+      {
+        ...originalConcert,
+        slug: `media-${prepared.id}`,
         image: `/media/${prepared.id}/`,
-        imageCredit: "Testfotograf",
-        detailFocal: { x: 25, y: 70 },
       },
-    },
-    cookie,
-  );
-  expect(saved.status).toBe(200);
-  const draft = await saved.json();
-  const published = await post(
-    "/api/admin/concert/",
-    { operation: "publish", expected: draft.state.version },
-    cookie,
-  );
-  expect(published.status).toBe(200);
-  const live = await published.json();
-  const publicImage = await fetch(base + `/media/${prepared.id}/`, {
-    headers: { "If-None-Match": etag },
-  });
-  expect(publicImage.status).toBe(304);
-  expect(publicImage.headers.get("cache-control")).toContain("no-store");
-  expect(
-    (
-      await post(
-        "/api/admin/concert/",
-        { operation: "restore", expected: live.state.version },
-        cookie,
-      )
-    ).status,
-  ).toBe(200);
-  expect(
-    (
-      await fetch(base + `/media/${prepared.id}/`, {
-        headers: { "If-None-Match": etag },
-      })
-    ).status,
-  ).toBe(404);
-  // Return fixture draft to its initial value, preserving public baseline for other checks.
-  const after = await (
-    await fetch(base + "/api/admin/concert/", { headers: { Cookie: cookie } })
-  ).json();
-  expect(after.working.image).toBe(`/media/${prepared.id}/`);
-  expect(
-    (
-      await post(
-        "/api/admin/concert/",
-        { operation: "save", expected: after.version, content: state.working },
-        cookie,
-      )
-    ).status,
-  ).toBe(200);
+      true,
+      ["/", "/konserter/"],
+    );
+    let state = await store.read(fixture);
+    expect(
+      (
+        await fetch(base + `/media/${prepared.id}/`, {
+          headers: { "If-None-Match": etag },
+        })
+      ).status,
+    ).toBe(304);
+    const hidden = await post(
+      "/api/admin/concert/",
+      { operation: "hide", id: fixture, expected: state.version },
+      cookie,
+    );
+    expect(hidden.status).toBe(200);
+    state = (await hidden.json()).state;
+    expect(
+      (
+        await fetch(base + `/media/${prepared.id}/`, {
+          headers: { "If-None-Match": etag },
+        })
+      ).status,
+    ).toBe(404);
+    const shown = await post(
+      "/api/admin/concert/",
+      { operation: "show", id: fixture, expected: state.version },
+      cookie,
+    );
+    expect(shown.status).toBe(200);
+    state = (await shown.json()).state;
+    expect((await fetch(base + `/media/${prepared.id}/`)).status).toBe(200);
+    expect(
+      (
+        await post(
+          "/api/admin/concert/",
+          { operation: "restore", id: fixture, expected: state.version },
+          cookie,
+        )
+      ).status,
+    ).toBe(422);
+    await post(
+      "/api/admin/concert/",
+      { operation: "hide", id: fixture, expected: state.version },
+      cookie,
+    );
+  } finally {
+    await database.close();
+  }
 });

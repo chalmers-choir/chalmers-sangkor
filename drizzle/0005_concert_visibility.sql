@@ -1,0 +1,2 @@
+ALTER TABLE "publication_unit" ADD COLUMN "hidden" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "publication_concert_slug_idx" ON "publication_unit" USING btree (("working"->>'slug')) WHERE "publication_unit"."kind" = 'concert';

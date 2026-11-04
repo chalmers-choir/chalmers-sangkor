@@ -1,5 +1,9 @@
 import { revalidatePath } from "next/cache";
-import { ownerConcert, mutateConcert } from "@/lib/concerts/server";
+import {
+  ownerConcert,
+  ownerConcerts,
+  mutateConcert,
+} from "@/lib/concerts/server";
 import { PublicationError } from "@/lib/publication/store";
 import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
 function failure(error: unknown) {
@@ -9,7 +13,15 @@ function failure(error: unknown) {
 }
 export async function GET(request: Request) {
   try {
-    return Response.json(await ownerConcert(request.headers));
+    const url = new URL(request.url);
+    return Response.json(
+      url.searchParams.has("collection")
+        ? await ownerConcerts(request.headers)
+        : await ownerConcert(
+            request.headers,
+            url.searchParams.get("id") ?? undefined,
+          ),
+    );
   } catch (error) {
     return failure(error);
   }
@@ -26,9 +38,11 @@ export async function POST(request: Request) {
     if (
       !input ||
       typeof input !== "object" ||
-      !["save", "publish", "restore", "refresh"].includes(input.operation) ||
-      !Number.isSafeInteger(input.expected) ||
-      input.expected < 1
+      !["create", "save", "publish", "hide", "show", "refresh"].includes(
+        input.operation,
+      ) ||
+      (input.operation !== "create" &&
+        (!Number.isSafeInteger(input.expected) || input.expected < 1))
     )
       return Response.json({ error: "Ogiltig åtgärd." }, { status: 422 });
     return Response.json(
@@ -40,6 +54,7 @@ export async function POST(request: Request) {
         async (paths) => {
           for (const path of paths) revalidatePath(path);
         },
+        input.id,
       ),
     );
   } catch (error) {

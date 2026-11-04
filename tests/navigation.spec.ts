@@ -32,7 +32,10 @@ const destinations = [
     heading: "Din röst. Vår nästa klang.",
     menu: "Sjung med oss",
   },
-  { path: "/konserter/julkonsert-2026/", heading: "Välkommen in i julvärmen." },
+  {
+    path: "/konserter/julkonsert-2026/",
+    heading: "Julkonsert med Chalmers Sångkör",
+  },
   { path: "/om-oss/kammarkorens-historia/", heading: "Kammarkören" },
   { path: "/om-oss/manskorens-historia/", heading: "Manskören" },
   { path: "/om-oss/damkorens-historia/", heading: "Damkören" },

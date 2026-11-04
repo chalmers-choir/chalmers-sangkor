@@ -13,6 +13,7 @@ test("explicit image import upgrades every legacy snapshot while preserving edit
   const id = "concert:legacy-" + crypto.randomUUID();
   const legacy = {
     ...originalConcert,
+    slug: id.replace(":", "-"),
     image: "/images/christmas-concert.webp",
   };
   try {
@@ -57,9 +58,11 @@ test("explicit image import upgrades every legacy snapshot while preserving edit
     expect(state.version).toBe(2);
     await importConcertImage(connection.db);
     expect(await store.read(id)).toEqual(state);
-    const restored = await store.restore(id, state.version);
-    expect(restored.current?.title).toBe("Restorable copy");
-    expect(restored.working.title).toBe("Edited draft");
+    await expect(store.restore(id, state.version)).rejects.toThrow(
+      "kan inte återställas",
+    );
+    expect((await store.read(id)).current?.title).toBe("Edited live");
+    expect((await store.read(id)).working.title).toBe("Edited draft");
   } finally {
     await connection.db
       .delete(publicationUnits)

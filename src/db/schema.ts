@@ -160,18 +160,29 @@ export const websiteAdministrator = pgTable(
 );
 
 // Each row is one independently published unit. JSON snapshots move together.
-export const publicationUnits = pgTable("publication_unit", {
-  id: text("id").primaryKey(),
-  kind: text("kind").notNull(),
-  working: jsonb("working").notNull(),
-  current: jsonb("current"),
-  previous: jsonb("previous"),
-  version: integer("version").notNull().default(1),
-  refreshRevision: integer("refresh_revision"),
-  paths: jsonb("paths").$type<string[]>().notNull(),
-  savedAt: timestamp("saved_at", { withTimezone: true }).notNull().defaultNow(),
-  publishedAt: timestamp("published_at", { withTimezone: true }),
-});
+export const publicationUnits = pgTable(
+  "publication_unit",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind").notNull(),
+    hidden: boolean("hidden").notNull().default(false),
+    working: jsonb("working").notNull(),
+    current: jsonb("current"),
+    previous: jsonb("previous"),
+    version: integer("version").notNull().default(1),
+    refreshRevision: integer("refresh_revision"),
+    paths: jsonb("paths").$type<string[]>().notNull(),
+    savedAt: timestamp("saved_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("publication_concert_slug_idx")
+      .on(sql`(${table.working}->>'slug')`)
+      .where(sql`${table.kind} = 'concert'`),
+  ],
+);
 
 // Stable library identity is separate from each immutable original/version.
 export const media = pgTable("media", {

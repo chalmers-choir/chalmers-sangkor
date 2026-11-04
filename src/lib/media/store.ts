@@ -211,7 +211,7 @@ export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
           .select({ id: publicationUnits.id })
           .from(publicationUnits)
           .where(
-            sql`jsonb_path_exists(${publicationUnits.current}, '$.**.image ? (@ == $address)', jsonb_build_object('address', ${`/media/${id}/`}::text))`,
+            sql`not ${publicationUnits.hidden} and jsonb_path_exists(${publicationUnits.current}, '$.**.image ? (@ == $address)', jsonb_build_object('address', ${`/media/${id}/`}::text))`,
           )
           .limit(1);
         if (!reference) return null;
