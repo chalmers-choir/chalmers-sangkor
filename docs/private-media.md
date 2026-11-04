@@ -7,16 +7,18 @@ Existing concert photos and their snapshot metadata remain intact; a new
 concert needs no image. The browser sends original bytes directly to private
 Vercel Blob. Application handlers only issue authorized tokens and receive
 completion events.
-A library image becomes selectable after the server retrieves its expected
+A library image becomes available after the server retrieves its expected
 private object and decodes all pixels: claimed MIME alone is insufficient.
 Only still images up to 40 megapixels and 12,000 px per side are accepted.
 
 Each library identity has a separate immutable version ID and unique object key.
 Unknown credits remain blank; public captions appear only for recorded credits.
-The original is retained. Concert snapshots copy alt text, credit and independent
-feature/detail focal points, so changing library defaults cannot rewrite live or
-restorable editorial metadata. Current, previous and working snapshots keep their
-version references; this ticket exposes no deletion or replacement command.
+The original is retained. Existing concert snapshots retain their imported alt
+text, credit and feature/detail focal points; the amended editor does not expose
+controls to replace them. Changing library defaults cannot rewrite those saved
+snapshot values. Current, previous and working snapshots keep their version
+references even though concerts no longer offer restore. This ticket exposes no
+deletion or replacement command.
 
 ## Configure and import
 
@@ -58,9 +60,13 @@ object URLs. Authorization precedes conditional ETag responses, including 304.
 Both routes send `Cache-Control: private, no-store, max-age=0`, `nosniff` and
 noindex headers. There is deliberately no shared image cache: a new request after
 reference withdrawal returns 404. Previously displayed/downloaded bytes cannot
-be recalled. Hiding a concert withdraws its public image reference without discarding its live snapshot. Concerts have no restore operation; hide/show never publishes a working draft. Publication affects new server reads; anonymous tabs with an already
-prefetched page may need to reload, as the editor states. Local browser checks
-explicitly exercise that cached snapshot and then a fresh request.
+be recalled. Hiding a concert withdraws its public image reference without discarding its live
+snapshot. Concerts have no restore operation; hide/show never publishes a working
+draft. Publication affects new server reads; anonymous tabs with an already
+prefetched page may need to reload, as the editor states. Browser publication
+checks cover previously prefetched navigation and fresh reads; amended media
+checks cover retained imagery, private library metadata and visibility-based
+delivery.
 
 ## Deterministic local verification
 
