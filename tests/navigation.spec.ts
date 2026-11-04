@@ -15,6 +15,7 @@ const requestTimePaths = new Set([
   "/konserter/",
   "/konserter/julkonsert-2026/",
   "/om-oss/",
+  "/kontakta-oss/",
   "/sok-till-koren/",
 ]);
 

@@ -87,6 +87,7 @@ try {
       "tests/integration/auth-boundary.test.ts",
       "tests/integration/concert-boundary.test.ts",
       "tests/integration/recruitment-boundary.test.ts",
+      "tests/integration/contacts-boundary.test.ts",
     ],
     env,
   );

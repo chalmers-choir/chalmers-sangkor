@@ -1,0 +1,32 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { ownerContacts } from "@/lib/contacts/server";
+import { AdminAccessError } from "@/lib/auth/server";
+import { ContactsPage } from "@/components/ContactsPage";
+export const metadata: Metadata = {
+  title: "Förhandsvisning av kontakter",
+  robots: { index: false, follow: false },
+};
+export default async function ContactsPreview() {
+  const state = await ownerContacts(await headers()).catch((error) => {
+    if (error instanceof AdminAccessError) redirect("/admin/login/");
+    throw error;
+  });
+  return (
+    <>
+      <aside className="preview-notice">
+        <strong>Förhandsvisning · Kontakter</strong>
+        <p>
+          Sparat utkast, version {state.version}. Bara kontakterna
+          förhandsvisas.
+        </p>
+        <Link href="/admin/contacts/" prefetch={false}>
+          Tillbaka till redigeringen
+        </Link>
+      </aside>
+      <ContactsPage contacts={state.working} />
+    </>
+  );
+}

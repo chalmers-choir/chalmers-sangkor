@@ -1,3 +1,5 @@
+import { contactsContract, contactsId } from "../src/lib/contacts/contract";
+import { originalContacts } from "../src/content/contacts-import";
 import {
   recruitmentContract,
   recruitmentId,
@@ -11,6 +13,12 @@ import { concertContract, concertId } from "../src/lib/concerts/contract";
 import { originalConcert } from "../src/content/concert-import";
 const { db, close } = createDatabase(process.env.DATABASE_URL!);
 try {
+  await publicationStore(db, "contacts", contactsContract).import(
+    contactsId,
+    originalContacts,
+    true,
+    ["/", "/kontakta-oss/"],
+  );
   await publicationStore(db, "recruitment", recruitmentContract).import(
     recruitmentId,
     originalRecruitment,
