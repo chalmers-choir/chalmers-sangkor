@@ -1,3 +1,5 @@
+import { validateImageReference } from "@/lib/media/reference";
+import type { FocalPoint } from "@/lib/media/contract";
 import { performanceSummary } from "./time";
 import type { PublicationContract } from "@/lib/publication/store";
 import { PublicationError } from "@/lib/publication/store";
@@ -13,6 +15,8 @@ export type ConcertContent = {
   imageCredit: string;
   featureAlt: string;
   detailAlt: string;
+  featureFocal?: FocalPoint;
+  detailFocal?: FocalPoint;
   label: string;
   headline: string;
   bodyHeading: string;
@@ -79,6 +83,25 @@ export const concertContract: PublicationContract<ConcertContent> = {
         422,
       );
     }
+    for (const key of ["featureFocal", "detailFocal"] as const) {
+      const focal =
+        raw[key] === undefined ? { x: 50, y: 50 } : object(raw[key]);
+      if (
+        typeof focal.x !== "number" ||
+        typeof focal.y !== "number" ||
+        !Number.isFinite(focal.x) ||
+        !Number.isFinite(focal.y) ||
+        focal.x < 0 ||
+        focal.x > 100 ||
+        focal.y < 0 ||
+        focal.y > 100
+      )
+        throw new PublicationError(
+          "Bildens fokus måste ligga mellan 0 och 100 procent.",
+          422,
+        );
+      content[key] = { x: focal.x, y: focal.y };
+    }
     content.paragraphs = list(raw.paragraphs).map(text);
     content.performances = list(raw.performances).map((show) => {
       const date = text(object(show).date);
@@ -109,13 +132,8 @@ export const concertContract: PublicationContract<ConcertContent> = {
     });
     return content;
   },
-  async validateReferences(content) {
-    // Ticket 03 replaces this explicit legacy-image reference with immutable media versions.
-    if (content.image !== "/images/christmas-concert.webp")
-      throw new PublicationError(
-        "Bilden saknas i det tillåtna bildbiblioteket.",
-        422,
-      );
+  async validateReferences(content, tx) {
+    await validateImageReference(content.image, tx);
   },
 };
 export function concertPresentation(content: ConcertContent) {

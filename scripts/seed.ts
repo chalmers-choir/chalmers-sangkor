@@ -4,8 +4,10 @@ import { createDatabase } from "../src/db/client";
 import { publicationStore } from "../src/lib/publication/store";
 import { concertContract, concertId } from "../src/lib/concerts/contract";
 import { originalConcert } from "../src/content/concert-import";
+import { importConcertImage } from "./import-concert-image";
 const { db, close } = createDatabase(process.env.DATABASE_URL!);
 try {
+  await importConcertImage(db);
   await publicationStore(db, "concert", concertContract).import(
     concertId,
     originalConcert,

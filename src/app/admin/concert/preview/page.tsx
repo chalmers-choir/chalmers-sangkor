@@ -26,7 +26,7 @@ export default async function ConcertPreview() {
           Tillbaka till redigeringen
         </Link>
       </aside>
-      <ConcertDetail content={state.working} />
+      <ConcertDetail content={state.working} preview />
     </>
   );
 }

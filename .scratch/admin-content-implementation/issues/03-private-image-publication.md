@@ -4,7 +4,7 @@
 
 **Blocked by:** 02.
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 - [ ] Use private Vercel Blob, server-authorized direct browser uploads, type/size limits and verified completion before a library entry becomes usable. Do not proxy original uploads through ordinary application handlers or store uploads on deployment disk.
 - [ ] Store stable media identity, immutable object versions, private object location, type/dimensions and editorial metadata. Retain originals and use placement focal points with existing image proportions.

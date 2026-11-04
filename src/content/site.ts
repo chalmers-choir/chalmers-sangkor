@@ -24,7 +24,7 @@ export const concert = {
   ticketUrl: "https://nortic.se/ticket/event/88426",
   venue: "Vasaaulan",
   address: "Universitetsplatsen 1, Göteborg",
-  image: "/images/christmas-concert.webp",
+  image: "/media/796c8ea8-9d3d-4e69-8c91-81e01525e001/",
   imageCredit: "CFFC, Hannah Oliv",
   description:
     "Välkända julsånger, nya upptäckter och tre körer som fyller Vasaaulan med sång. Välkommen in i värmen under adventshelgen.",

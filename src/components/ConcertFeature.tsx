@@ -16,6 +16,10 @@ export function ConcertFeature({ content }: { content: ConcertContent }) {
           <Image
             src={concert.image}
             alt={concert.featureAlt}
+            unoptimized
+            style={{
+              objectPosition: `${concert.featureFocal?.x ?? 50}% ${concert.featureFocal?.y ?? 50}%`,
+            }}
             fill
             sizes="(max-width: 800px) 100vw, 50vw"
           />

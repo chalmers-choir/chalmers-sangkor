@@ -1,6 +1,12 @@
 "use client";
 import { stockholmInput, stockholmDate } from "@/lib/concerts/time";
 import { useState, useTransition } from "react";
+import Image from "next/image";
+import {
+  imageAddress,
+  imageVersion,
+  type LibraryImage,
+} from "@/lib/media/contract";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ConcertContent } from "@/lib/concerts/contract";
@@ -39,7 +45,7 @@ const groups: {
     ],
   },
   {
-    title: "Befintlig bild",
+    title: "Bildtexter i denna konsert",
     fields: [
       ["imageCredit", "Fotograf / bildkälla"],
       ["featureAlt", "Bildbeskrivning i konsertkortet"],
@@ -47,7 +53,13 @@ const groups: {
     ],
   },
 ];
-export function ConcertEditor({ initial }: { initial: State }) {
+export function ConcertEditor({
+  initial,
+  images,
+}: {
+  initial: State;
+  images: LibraryImage[];
+}) {
   const [state, setState] = useState(initial);
   const [draft, setDraft] = useState(initial.working);
   const [message, setMessage] = useState("");
@@ -121,6 +133,88 @@ export function ConcertEditor({ initial }: { initial: State }) {
           act("save");
         }}
       >
+        <fieldset disabled={pending}>
+          <legend>Konsertens bild</legend>
+          <p className="admin-help">
+            Välj en kontrollerad bild. Bildtexterna nedan hör till denna konsert
+            och återställs tillsammans med publiceringen.{" "}
+            <Link href="/admin/images/" prefetch={false}>
+              Öppna bildbiblioteket →
+            </Link>
+          </p>
+          <label htmlFor="concert-image">Bild ur biblioteket</label>
+          <select
+            id="concert-image"
+            value={imageVersion(draft.image) ?? ""}
+            onChange={(event) => {
+              const image = images.find(
+                (entry) => entry.id === event.target.value,
+              );
+              if (image)
+                setDraft({
+                  ...draft,
+                  image: imageAddress(image.id),
+                  imageCredit: image.credit,
+                  featureAlt: image.alt,
+                  detailAlt: image.alt,
+                });
+            }}
+            required
+          >
+            <option value="" disabled>
+              Välj en bild
+            </option>
+            {images.map((image) => (
+              <option key={image.id} value={image.id}>
+                {image.alt} · {image.credit}
+              </option>
+            ))}
+          </select>
+          {imageVersion(draft.image) && (
+            <Image
+              className="media-selection"
+              src={imageAddress(imageVersion(draft.image)!, true)}
+              alt={draft.detailAlt}
+              width={600}
+              height={400}
+              unoptimized
+              style={{
+                objectPosition: `${draft.detailFocal?.x ?? 50}% ${draft.detailFocal?.y ?? 50}%`,
+              }}
+            />
+          )}
+          {(["featureFocal", "detailFocal"] as const).map((key) => (
+            <div key={key}>
+              <h3>
+                {key === "featureFocal"
+                  ? "Fokus i konsertkortet"
+                  : "Fokus på konsertsidan"}
+              </h3>
+              {(["x", "y"] as const).map((axis) => (
+                <div key={axis}>
+                  <label htmlFor={`${key}-${axis}`}>
+                    {axis === "x" ? "Vågrätt" : "Lodrätt"} fokus ·{" "}
+                    {draft[key]?.[axis] ?? 50} %
+                  </label>
+                  <input
+                    id={`${key}-${axis}`}
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={draft[key]?.[axis] ?? 50}
+                    onChange={(event) =>
+                      field(key, {
+                        x: draft[key]?.x ?? 50,
+                        y: draft[key]?.y ?? 50,
+                        [axis]: Number(event.target.value),
+                      })
+                    }
+                  />
+                </div>
+              ))}
+            </div>
+          ))}
+        </fieldset>
         {groups.map((group) => (
           <fieldset key={group.title} disabled={pending}>
             <legend>{group.title}</legend>

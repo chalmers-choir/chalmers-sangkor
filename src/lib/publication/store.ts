@@ -67,7 +67,7 @@ export function publicationStore<T>(
     async save(id: string, expected: number, input: unknown) {
       const working = contract.parse(input);
       return db.transaction(async (tx) => {
-        // Future immutable media references must be locked/recorded here as well as activation.
+        // Reference validation locks immutable media for the whole draft transaction.
         await contract.validateReferences(working, tx);
         const [row] = await tx
           .update(units)

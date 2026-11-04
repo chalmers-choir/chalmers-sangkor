@@ -38,6 +38,10 @@ export default async function AdminPage() {
               <Link href="/admin/concert/" prefetch={false}>
                 Redigera konsert →
               </Link>
+            ) : name === "Bilder" ? (
+              <Link href="/admin/images/" prefetch={false}>
+                Öppna bildbiblioteket →
+              </Link>
             ) : (
               <p>Redigering kommer snart.</p>
             )}

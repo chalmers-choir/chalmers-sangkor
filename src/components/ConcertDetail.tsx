@@ -1,3 +1,4 @@
+import { imageAddress, imageVersion } from "@/lib/media/contract";
 import { SharedPhoto } from "@/components/SharedPhoto";
 import { PageTransition } from "@/components/PageTransition";
 import Image from "next/image";
@@ -9,7 +10,13 @@ import {
 import { PageIntro } from "@/components/PageIntro";
 import { ActionLink } from "@/components/ActionLink";
 
-export function ConcertDetail({ content }: { content: ConcertContent }) {
+export function ConcertDetail({
+  content,
+  preview = false,
+}: {
+  content: ConcertContent;
+  preview?: boolean;
+}) {
   const concert = concertPresentation(content);
   return (
     <PageTransition pageKey="konserter/julkonsert-2026">
@@ -27,8 +34,16 @@ export function ConcertDetail({ content }: { content: ConcertContent }) {
           <SharedPhoto name="christmas-concert-photo">
             <figure className="event-photo">
               <Image
-                src={concert.image}
+                src={
+                  preview && imageVersion(concert.image)
+                    ? imageAddress(imageVersion(concert.image)!, true)
+                    : concert.image
+                }
                 alt={concert.detailAlt}
+                unoptimized
+                style={{
+                  objectPosition: `${concert.detailFocal?.x ?? 50}% ${concert.detailFocal?.y ?? 50}%`,
+                }}
                 width={1024}
                 height={683}
                 sizes="(max-width: 800px) 100vw, 65vw"

@@ -1,0 +1,105 @@
+# Private image operations
+
+The owner opens **Images** to upload a JPEG, PNG or WebP (maximum 12 MiB),
+enter its image description and credit, then selects a checked image on a
+concert. The browser sends original bytes directly to private Vercel Blob.
+Application handlers only issue authorized tokens and receive completion events.
+A library image becomes selectable after the server retrieves its expected
+private object and decodes all pixels: claimed MIME alone is insufficient.
+Only still images up to 40 megapixels and 12,000 px per side are accepted.
+
+Each library identity has a separate immutable version ID and unique object key.
+The original is retained. Concert snapshots copy alt text, credit and independent
+feature/detail focal points, so changing library defaults cannot rewrite live or
+restorable editorial metadata. Current, previous and working snapshots keep their
+version references; this ticket exposes no deletion or replacement command.
+
+## Configure and import
+
+Use separate **private** Blob stores/tokens for preview and production. Set the
+server-only `BLOB_READ_WRITE_TOKEN`; never expose it with `NEXT_PUBLIC_`. The
+installed SDK verifies provider callback signatures independently of browser
+sessions. Normal token issuance requires both a valid owner session and explicit
+website permission, including inside `onBeforeGenerateToken`. SDK callbacks must
+be reachable through any preview deployment protection. Configure a callback
+base URL through the SDK's `VERCEL_BLOB_CALLBACK_URL` only when its normal Vercel
+URL selection is inappropriate.
+
+After reviewed migrations, explicitly run `bun run db:seed` with the target
+`DATABASE_URL` and private Blob token. This imports the existing concert original
+from `scripts/media-import/christmas-concert.webp`, preserving the recorded
+**CFFC, Hannah Oliv** credit. The photo is no longer in `public/`; the import
+source and test fixtures are excluded from Next server file tracing. Import is a
+workstation/administrative operation, never a normal build or deployment effect.
+Existing concert/performance data and edited snapshots are preserved. The import
+upgrades only legacy photo addresses across working/current/previous snapshots,
+bumps their optimistic version and retains all copy and per-snapshot credits.
+Repeating it preserves subsequent edits, including library defaults.
+
+If upload transfer finishes but callback persistence fails, the UI reports a
+pending check, not a successful usable image. **Check the original again** runs
+an owner-authorized recovery: retrieve the server-recorded key, decode and check
+the stored bytes, then complete the same pending version transactionally. It
+accepts neither an arbitrary object URL nor an unsigned provider callback.
+Retrying verified callbacks and owner recovery is idempotent under concurrent
+requests. Failed/uncompleted uploads remain unavailable; cleanup of unused or
+orphaned objects belongs to the subsequent retention/deletion workflow.
+
+## Deliberate delivery policy
+
+`/api/admin/media/<version>/` requires owner permission on every request.
+`/media/<version>/` permits bytes only while an actual `image` reference exists in
+a **current** published snapshot. It does not accept storage keys or private
+object URLs. Authorization precedes conditional ETag responses, including 304.
+Both routes send `Cache-Control: private, no-store, max-age=0`, `nosniff` and
+noindex headers. There is deliberately no shared image cache: a new request after
+reference withdrawal returns 404. Previously displayed/downloaded bytes cannot
+be recalled. Publication affects new server reads; anonymous tabs with an already
+prefetched page may need to reload, as the editor states. Local browser checks
+explicitly exercise that cached snapshot and then a fresh request.
+
+## Deterministic local verification
+
+No Neon or production Blob credentials are required by `bun run test:server`.
+It creates its own disposable PostgreSQL and test storage directory, applies
+migrations/import twice, builds with database/auth/storage credentials removed,
+then runs real auth/services/HTTP and desktop/mobile browser editing. Only the
+external SDK's `get`/`put` exports are replaced by `tests/media/blob-preload.cjs`.
+The installed client SDK still issues signed test tokens and verifies callback
+HMACs with an explicitly disposable token. Application code has no request or
+environment switch for accepting unsigned callbacks.
+
+For a manual local editor, first create a disposable database and migrate it:
+
+```sh
+bun run local:up
+bun --env-file=.local/runtime.env run db:migrate
+bun run local:media seed
+# Create a disposable owner using the documented owner command.
+bun run local:media dev
+```
+
+The launcher clearly identifies simulated storage. Its fixtures live in a temp
+directory keyed to the local database's ownership token. The library/selector and
+private/public image delivery work with the curated imported original. Browser
+upload to the real Blob network requires credentials and a reachable callback;
+this fixture mode does not claim to verify that transport. Stop the task's server
+before `bun run local:down`. Remove only that database's named temp fixture
+directory when discarding local data; automated test-server teardown removes its
+entire owned test directory.
+
+## Deferred hosted pre-launch checklist
+
+The user deferred hosted execution; the local results do **not** establish launch
+readiness. Before launch, use an isolated Vercel preview database and private Blob
+store to verify:
+
+- Real direct browser upload, provider signature/callback reachability and DB
+  completion; both normal completion and owner recovery after a callback failure.
+- Anonymous/non-owner token denial; oversized, corrupt and disallowed file denial.
+- Anonymous private-object denial, anonymous draft-image denial, owner preview.
+- Publish/public delivery, restore original image/credit/focal points and withdraw
+  a current reference, including conditional requests and response cache headers.
+- Existing/prefetched browser behavior, and retained originals after a restore.
+
+No production deployment, store provisioning or domain switch was performed.

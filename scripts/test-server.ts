@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -19,6 +19,8 @@ async function startServer(env: NodeJS.ProcessEnv) {
   server = Bun.spawn(
     [
       "node",
+      "--require",
+      "./tests/media/blob-preload.cjs",
       "node_modules/next/dist/bin/next",
       "start",
       "--hostname",
@@ -56,21 +58,36 @@ try {
         return [line.slice(0, at), line.slice(at + 1)];
       }),
   );
+  await mkdir(join(directory, "blobs"));
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     ...local,
     NEXT_DIST_DIR: ".next-build",
+    NODE_OPTIONS: `--require=${join(process.cwd(), "tests/media/blob-preload.cjs")}`,
+    TEST_BLOB_DIRECTORY: join(directory, "blobs"),
+    BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_disposable_000000000000000000000000",
+    VERCEL_BLOB_CALLBACK_URL: local.BETTER_AUTH_URL,
   };
   await run(["bun", "run", "db:migrate"], env);
   await run(["bun", "run", "db:migrate"], env);
-  await run(["bun", "run", "db:seed"], env);
-  await run(["bun", "run", "db:seed"], env);
+  await run(
+    ["bun", "--preload", "./tests/media/blob-preload.cjs", "scripts/seed.ts"],
+    env,
+  );
+  await run(
+    ["bun", "--preload", "./tests/media/blob-preload.cjs", "scripts/seed.ts"],
+    env,
+  );
   await run(
     [
       "bun",
       "test",
+      "--preload",
+      "./tests/media/blob-preload.cjs",
       "tests/integration/owner-command.test.ts",
       "tests/integration/publication.test.ts",
+      "tests/integration/media.test.ts",
+      "tests/integration/media-import.test.ts",
     ],
     env,
   );
@@ -78,14 +95,20 @@ try {
   delete buildEnv.DATABASE_URL;
   delete buildEnv.BETTER_AUTH_SECRET;
   delete buildEnv.BETTER_AUTH_URL;
+  delete buildEnv.BLOB_READ_WRITE_TOKEN;
+  delete buildEnv.TEST_BLOB_DIRECTORY;
+  delete buildEnv.NODE_OPTIONS;
   await run(["bun", "run", "build"], buildEnv);
   await startServer(env);
   await run(
     [
       "bun",
       "test",
+      "--preload",
+      "./tests/media/blob-preload.cjs",
       "tests/integration/auth-boundary.test.ts",
       "tests/integration/concert-boundary.test.ts",
+      "tests/integration/media-boundary.test.ts",
     ],
     env,
   );
