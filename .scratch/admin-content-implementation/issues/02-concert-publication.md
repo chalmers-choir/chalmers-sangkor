@@ -4,7 +4,9 @@
 
 **Blocked by:** 01.
 
-**Status:** ready-for-agent
+**Status:** in-progress
+
+Claimed by `codex/admin-concert-publication`; approved seams: import CLI, protected/public HTTP and publication service behavior, actual desktop/mobile browser editing. Real isolated Docker PostgreSQL required.
 
 - [ ] Include concert copy, venue/address, ticket link, displayed prices and its multiple timezone-aware performances as one publication unit; retain the existing image until media support lands.
 - [ ] Extend the existing concert/performance foundation through reviewed migrations, preserving relationships/data. Explicitly import existing concert copy, including relevant detail-page copy.

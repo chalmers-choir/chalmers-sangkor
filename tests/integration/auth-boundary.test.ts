@@ -92,6 +92,36 @@ test("authenticated identities without website permission are denied", async () 
     });
     const cookie = await login(identity);
     expect((await boundary(cookie)).status).toBe(403);
+    expect(
+      (
+        await fetch(`${base}/api/admin/concert/`, {
+          headers: { Cookie: cookie },
+        })
+      ).status,
+    ).toBe(403);
+    for (const operation of ["save", "publish", "restore", "refresh"]) {
+      expect(
+        (
+          await fetch(`${base}/api/admin/concert/`, {
+            method: "POST",
+            headers: {
+              Cookie: cookie,
+              Origin: base,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ operation, expected: 1 }),
+          })
+        ).status,
+      ).toBe(403);
+    }
+    expect(
+      (
+        await fetch(`${base}/admin/concert/preview/`, {
+          headers: { Cookie: cookie },
+          redirect: "manual",
+        })
+      ).status,
+    ).toBe(307);
     const page = await fetch(`${base}/admin/`, {
       headers: { Cookie: cookie },
       redirect: "manual",

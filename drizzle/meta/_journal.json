@@ -15,6 +15,20 @@
       "when": 1793821872322,
       "tag": "0001_owner-auth",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793822848445,
+      "tag": "0002_safe_gravity",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793823217579,
+      "tag": "0003_premium_kylun",
+      "breakpoints": true
     }
   ]
 }

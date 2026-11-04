@@ -1,5 +1,49 @@
-// Authentication has no content seed. The controlled owner command is explicit
-// and separate; concert import starts in ticket 02, never during build/start.
-console.log(
-  "No content seed in the authentication slice. Existing content is preserved. Use the controlled owner command separately; concert import follows in ticket 02.",
-);
+import { eq } from "drizzle-orm";
+import { concerts, performances } from "../src/db/schema";
+import { createDatabase } from "../src/db/client";
+import { publicationStore } from "../src/lib/publication/store";
+import { concertContract, concertId } from "../src/lib/concerts/contract";
+import { originalConcert } from "../src/content/concert-import";
+const { db, close } = createDatabase(process.env.DATABASE_URL!);
+try {
+  await publicationStore(db, "concert", concertContract).import(
+    concertId,
+    originalConcert,
+    true,
+    ["/", "/konserter/", "/konserter/julkonsert-2026/"],
+  );
+  await db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(concerts)
+      .values({
+        slug: originalConcert.slug,
+        title: originalConcert.title,
+        description: originalConcert.description,
+        venue: originalConcert.venue,
+        address: originalConcert.address,
+        ticketUrl: originalConcert.ticketUrl,
+        imagePath: originalConcert.image,
+        imageCredit: originalConcert.imageCredit,
+        status: "published",
+        publicationUnitId: concertId,
+      })
+      .onConflictDoNothing()
+      .returning({ id: concerts.id });
+    if (created)
+      await tx.insert(performances).values(
+        originalConcert.performances.map((show) => ({
+          concertId: created.id,
+          startsAt: new Date(show.date),
+        })),
+      );
+    await tx
+      .update(concerts)
+      .set({ publicationUnitId: concertId })
+      .where(eq(concerts.slug, originalConcert.slug));
+  });
+  console.log(
+    "Imported the original concert if absent; existing edits preserved.",
+  );
+} finally {
+  await close();
+}

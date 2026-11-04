@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  integer,
+  jsonb,
   check,
   index,
   uniqueIndex,
@@ -16,10 +18,13 @@ export const publicationStatus = pgEnum("publication_status", [
   "published",
 ]);
 
-// Foundation for the future admin. Public pages currently use src/content/site.ts.
+// Retained relational foundation; versioned publication snapshots own editorial state.
 export const concerts = pgTable("concerts", {
   id: uuid("id").defaultRandom().primaryKey(),
   slug: text("slug").notNull().unique(),
+  publicationUnitId: text("publication_unit_id")
+    .unique()
+    .references(() => publicationUnits.id, { onDelete: "restrict" }),
   title: text("title").notNull(),
   description: text("description").notNull(),
   venue: text("venue").notNull(),
@@ -153,3 +158,17 @@ export const websiteAdministrator = pgTable(
     ),
   ],
 );
+
+// Each row is one independently published unit. JSON snapshots move together.
+export const publicationUnits = pgTable("publication_unit", {
+  id: text("id").primaryKey(),
+  kind: text("kind").notNull(),
+  working: jsonb("working").notNull(),
+  current: jsonb("current"),
+  previous: jsonb("previous"),
+  version: integer("version").notNull().default(1),
+  refreshRevision: integer("refresh_revision"),
+  paths: jsonb("paths").$type<string[]>().notNull(),
+  savedAt: timestamp("saved_at", { withTimezone: true }).notNull().defaultNow(),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+});

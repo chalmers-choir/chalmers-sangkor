@@ -1,0 +1,97 @@
+import { SharedPhoto } from "@/components/SharedPhoto";
+import { PageTransition } from "@/components/PageTransition";
+import Image from "next/image";
+import { MapPin, Ticket, CalendarDays } from "lucide-react";
+import {
+  concertPresentation,
+  type ConcertContent,
+} from "@/lib/concerts/contract";
+import { PageIntro } from "@/components/PageIntro";
+import { ActionLink } from "@/components/ActionLink";
+
+export function ConcertDetail({ content }: { content: ConcertContent }) {
+  const concert = concertPresentation(content);
+  return (
+    <PageTransition pageKey="konserter/julkonsert-2026">
+      <PageIntro
+        label={concert.label}
+        title={concert.headline}
+        description={concert.description}
+      >
+        <ActionLink href={concert.ticketUrl} external className="button-light">
+          Köp biljetter
+        </ActionLink>
+      </PageIntro>
+      <section className="container section event-layout">
+        <div>
+          <SharedPhoto name="christmas-concert-photo">
+            <figure className="event-photo">
+              <Image
+                src={concert.image}
+                alt={concert.detailAlt}
+                width={1024}
+                height={683}
+                sizes="(max-width: 800px) 100vw, 65vw"
+                priority
+              />
+              <figcaption>Foto: {concert.imageCredit}</figcaption>
+            </figure>
+          </SharedPhoto>
+          <div className="reading-copy">
+            <h2>{concert.bodyHeading}</h2>
+            {concert.paragraphs.map((paragraph, index) => (
+              <p key={index}>{paragraph}</p>
+            ))}
+          </div>
+        </div>
+        <aside
+          className="event-details"
+          aria-label="Praktisk konsertinformation"
+        >
+          <h2>{concert.detailsHeading}</h2>
+          <div>
+            <h3>
+              <CalendarDays size={19} aria-hidden="true" />
+              Välj föreställning
+            </h3>
+            {concert.performances.map((show) => (
+              <p className="performance" key={show.date}>
+                <time dateTime={show.date}>{show.day}</time>
+                <strong>{show.time}</strong>
+              </p>
+            ))}
+          </div>
+          <div>
+            <h3>
+              <MapPin size={19} aria-hidden="true" />
+              Hitta hit
+            </h3>
+            <p>
+              {concert.venue}
+              <br />
+              {concert.address}
+            </p>
+          </div>
+          <div>
+            <h3>
+              <Ticket size={19} aria-hidden="true" />
+              Biljetter
+            </h3>
+            <dl>
+              {concert.prices.map((price) => (
+                <div key={price.label}>
+                  <dt>{price.label}</dt>
+                  <dd>{price.price}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="small-copy">{concert.paymentNote}</p>
+          </div>
+          <ActionLink href={concert.ticketUrl} external>
+            {concert.ticketLabel}
+          </ActionLink>
+        </aside>
+      </section>
+    </PageTransition>
+  );
+}

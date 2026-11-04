@@ -10,6 +10,12 @@ declare global {
   }
 }
 
+const requestTimePaths = new Set([
+  "/",
+  "/konserter/",
+  "/konserter/julkonsert-2026/",
+]);
+
 const destinations = [
   { path: "/konserter/", heading: "Vi ses framför scenen.", menu: "Konserter" },
   { path: "/om-oss/", heading: "En kör att höra till.", menu: "Om kören" },
@@ -37,7 +43,9 @@ async function prepareDestinations(page: Page, source = "/") {
   };
   page.on("requestfinished", record);
   await page.goto(source);
-  for (const path of [...destinations.map((destination) => destination.path)]) {
+  for (const path of destinations
+    .map((destination) => destination.path)
+    .filter((path) => !requestTimePaths.has(path))) {
     await expect
       .poll(() => prepared.has(path), {
         message: `Server payload for ${path} must finish prefetching`,
@@ -78,6 +86,9 @@ async function blockUncachedNavigation(page: Page) {
   // or document can arrive. Images are allowed: they do not gate the content.
   await page.route("**/*", (route) => {
     const request = route.request();
+    // Full Link prefetch may prepare a live concert in the background while a static page navigates.
+    if (requestTimePaths.has(new URL(request.url()).pathname))
+      return route.continue();
     const path = new URL(request.url()).pathname;
     if (request.isNavigationRequest() || request.headers()["rsc"] === "1") {
       blocked.push(path);
@@ -89,14 +100,17 @@ async function blockUncachedNavigation(page: Page) {
 }
 
 for (const destination of destinations) {
-  test(`prepared navigation to ${destination.path}`, async ({
+  test(`${requestTimePaths.has(destination.path) ? "live concert" : "prepared"} navigation to ${destination.path}`, async ({
     page,
   }, testInfo) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await observeTransitions(page);
     await prepareDestinations(page);
-    const blocked = await blockUncachedNavigation(page);
+    // Request-time concert routes must be allowed to read the current publication.
+    const blocked = requestTimePaths.has(destination.path)
+      ? []
+      : await blockUncachedNavigation(page);
     if (destination.menu) {
       const mobile = testInfo.project.name === "mobile";
       if (mobile)
@@ -190,14 +204,12 @@ test("choir detail transition, in-app return, and browser history", async ({
 
 test("home return and mobile browser canvas", async ({ page }) => {
   await prepareDestinations(page, "/kontakta-oss/");
-  const blocked = await blockUncachedNavigation(page);
   await page
     .getByRole("link", { name: "Chalmers Sångkör, startsida", exact: true })
     .click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Röster som för oss samman." }),
   ).toBeVisible();
-  expect(blocked).toEqual([]);
   const canvas = await page.evaluate(() => ({
     html: getComputedStyle(document.documentElement).backgroundColor,
     body: getComputedStyle(document.body).backgroundColor,
@@ -227,12 +239,10 @@ test("reduced motion keeps the destination immediately usable", async ({
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await prepareDestinations(page);
-  const blocked = await blockUncachedNavigation(page);
   await page.locator('main a[href="/konserter/"]').first().click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Vi ses framför scenen." }),
   ).toBeVisible();
-  expect(blocked).toEqual([]);
   const motion = await page.evaluate(() => ({
     preferred: matchMedia("(prefers-reduced-motion: reduce)").matches,
     duration: getComputedStyle(

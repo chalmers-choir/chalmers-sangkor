@@ -4,7 +4,8 @@ export default defineConfig({
   testDir: "./tests",
   testMatch: "**/*.spec.ts",
   fullyParallel: true,
-  workers: process.env.CI ? 2 : 4,
+  // The first editorial slice intentionally has one shared concert fixture.
+  workers: 1,
   reporter: process.env.CI ? "github" : "list",
   use: {
     baseURL: process.env.BETTER_AUTH_URL ?? "http://127.0.0.1:3012",

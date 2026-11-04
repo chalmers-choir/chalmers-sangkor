@@ -38,6 +38,7 @@ export function ActionLink({
   ) : (
     <Link
       href={href}
+      prefetch={true}
       className={classes}
       transitionTypes={direction ? [`nav-${direction}`] : undefined}
     >

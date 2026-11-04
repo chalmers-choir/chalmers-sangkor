@@ -1,39 +1,43 @@
 import { SharedPhoto } from "@/components/SharedPhoto";
 import Image from "next/image";
 import { MapPin, CalendarDays } from "lucide-react";
-import { concert } from "@/content/site";
+import {
+  concertPresentation,
+  type ConcertContent,
+} from "@/lib/concerts/contract";
 import { ActionLink } from "@/components/ActionLink";
 
-export function ConcertFeature() {
+export function ConcertFeature({ content }: { content: ConcertContent }) {
+  const concert = concertPresentation(content);
   return (
     <article className="concert-feature">
       <SharedPhoto name="christmas-concert-photo">
         <div className="concert-feature-image">
           <Image
             src={concert.image}
-            alt="Chalmers Sångkör fyller scenen under en julkonsert."
+            alt={concert.featureAlt}
             fill
             sizes="(max-width: 800px) 100vw, 50vw"
           />
           <span className="photo-credit">Foto: {concert.imageCredit}</span>
           <span className="date-stamp">
-            <strong>27–28</strong>
-            <span>november 2026</span>
+            <strong>{concert.stampDays}</strong>
+            <span>{concert.stampMonth}</span>
           </span>
         </div>
       </SharedPhoto>
       <div className="concert-feature-copy">
-        <span className="context-label">Julkonsert 2026</span>
+        <span className="context-label">{concert.label}</span>
         <h3>{concert.shortTitle}</h3>
         <p>{concert.description}</p>
         <div className="concert-meta">
           <span>
             <MapPin size={18} aria-hidden="true" />
-            {concert.venue}, Göteborg
+            {concert.venue}, {concert.address.split(",").at(-1)?.trim()}
           </span>
           <span>
             <CalendarDays size={18} aria-hidden="true" />
-            Tre föreställningar under adventshelgen
+            {concert.featureSummary}
           </span>
         </div>
         <div className="action-row">
