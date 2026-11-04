@@ -78,8 +78,8 @@ export function ConcertEditor({ initial }: { initial: State }) {
       </Link>
       <h1>Redigera konsert</h1>
       <p className="admin-help">
-        Konsertens adress är /konserter/{state.working.slug}/. Text,
-        föreställningar och priser publiceras tillsammans.
+        Spara och förhandsvisa konsertens utkast med text, föreställningar och
+        priser.
       </p>
       <div className="publication-status" aria-live="polite">
         <p>
