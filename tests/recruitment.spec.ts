@@ -61,7 +61,9 @@ test("owner edits, previews, publishes and restores the joint recruitment round"
   const closedPopup = page.waitForEvent("popup");
   await page.getByRole("link", { name: "Förhandsvisa sparat utkast" }).click();
   const closedPreview = await closedPopup;
-  await expect(closedPreview.getByText("Anmäl ditt intresse.", { exact: true })).toBeVisible();
+  await expect(
+    closedPreview.getByText("Anmäl ditt intresse.", { exact: true }),
+  ).toBeVisible();
   await expect(
     closedPreview.getByRole("link", { name: "Anmäl intresse" }),
   ).toHaveAttribute("href", "https://example.com/interest");

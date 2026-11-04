@@ -1,5 +1,8 @@
 import { expect, test } from "bun:test";
-import { recruitmentContract } from "../../src/lib/recruitment/contract";
+import {
+  recruitmentContract,
+  validateRecruitmentPublication,
+} from "../../src/lib/recruitment/contract";
 import { originalRecruitment } from "../../src/content/recruitment-import";
 
 test("joint recruitment accepts curated content and rejects unsafe application destinations", () => {
@@ -27,4 +30,19 @@ test("both recruitment modes retain their own text and allow an unconfigured dra
   expect(content.applicationText).toBe("Apply now");
   expect(content.interestText).toBe("");
   expect(content.interestUrl).toBe("https://example.org/interest");
+});
+
+test("publication requires the selected text and link", () => {
+  const draft = recruitmentContract.parse({
+    ...originalRecruitment,
+    status: "open",
+    applicationText: "",
+    applicationUrl: "https://example.com/apply",
+    interestText: "",
+    interestUrl: "",
+  });
+  expect(() => validateRecruitmentPublication(draft)).toThrow();
+  expect(() =>
+    validateRecruitmentPublication({ ...draft, applicationText: "Apply" }),
+  ).not.toThrow();
 });
