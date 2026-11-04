@@ -1,3 +1,8 @@
+import {
+  recruitmentContract,
+  recruitmentId,
+} from "../src/lib/recruitment/contract";
+import { originalRecruitment } from "../src/content/recruitment-import";
 import { eq } from "drizzle-orm";
 import { concerts, performances } from "../src/db/schema";
 import { createDatabase } from "../src/db/client";
@@ -6,6 +11,12 @@ import { concertContract, concertId } from "../src/lib/concerts/contract";
 import { originalConcert } from "../src/content/concert-import";
 const { db, close } = createDatabase(process.env.DATABASE_URL!);
 try {
+  await publicationStore(db, "recruitment", recruitmentContract).import(
+    recruitmentId,
+    originalRecruitment,
+    true,
+    ["/", "/om-oss/", "/sok-till-koren/"],
+  );
   await publicationStore(db, "concert", concertContract).import(
     concertId,
     originalConcert,

@@ -1,7 +1,8 @@
+import type { RecruitmentContent } from "@/lib/recruitment/contract";
 import Image from "next/image";
 import { ActionLink } from "@/components/ActionLink";
 
-export function JoinBanner() {
+export function JoinBanner({ content }: { content: RecruitmentContent }) {
   return (
     <section className="join-banner">
       <div className="join-banner-image">
@@ -22,6 +23,16 @@ export function JoinBanner() {
         <p>
           Student eller inte. Van körsångare eller nyfiken på nästa steg. Hos
           oss möts vi i musiken.
+        </p>
+        <p>
+          <strong>
+            {content.semester} ·{" "}
+            {content.status === "open"
+              ? "Ansökan är öppen"
+              : "Ansökan är stängd"}
+          </strong>
+          <br />
+          {content.description}
         </p>
         <ActionLink href="/sok-till-koren/" className="button-light">
           Sjung med oss

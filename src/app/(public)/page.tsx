@@ -1,3 +1,4 @@
+import { readPublishedRecruitment } from "@/lib/recruitment/server";
 import { readPublishedConcert } from "@/lib/concerts/server";
 import { PageTransition } from "@/components/PageTransition";
 import type { Metadata } from "next";
@@ -13,7 +14,10 @@ import { HeroMotion } from "@/components/HeroMotion";
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
-  const concert = await readPublishedConcert();
+  const [concert, recruitment] = await Promise.all([
+    readPublishedConcert(),
+    readPublishedRecruitment(),
+  ]);
   return (
     <PageTransition pageKey=".">
       <section className="hero">
@@ -88,7 +92,7 @@ export default async function Home() {
         </div>
       </section>
       <div className="container banner-container">
-        <JoinBanner />
+        {recruitment && <JoinBanner content={recruitment} />}
       </div>
       <section className="booking-strip container">
         <h2>Låt sången bli en del av ditt evenemang.</h2>
