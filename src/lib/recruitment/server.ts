@@ -2,7 +2,11 @@ import "server-only";
 import { connection } from "next/server";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
-import { recruitmentContract, recruitmentId } from "./contract";
+import {
+  recruitmentContract,
+  recruitmentId,
+  validateRecruitmentPublication,
+} from "./contract";
 function store() {
   return publicationStore(
     authServices().db,
@@ -38,8 +42,15 @@ export async function mutateRecruitment(
       state: await publication.save(recruitmentId, expected, content),
       message: "Utkast sparat.",
     };
-  if (operation === "publish")
+  if (operation === "publish") {
+    const state = await publication.read(recruitmentId);
+    if (state.version !== expected)
+      throw new PublicationError(
+        "Innehållet har ändrats. Läs in den senaste versionen.",
+      );
+    validateRecruitmentPublication(state.working);
     await publication.publish(recruitmentId, expected);
+  }
   if (operation === "restore")
     await publication.restore(recruitmentId, expected);
   try {

@@ -53,17 +53,27 @@ export function ContactsPage({ contacts }: { contacts: Contacts }) {
         <div className="contact-grid">
           {contacts.map((contact) => (
             <article className="contact-person" key={contact.purpose}>
-              <span className="context-label">{contact.role}</span>
+              <span className="context-label">
+                {contact.purpose === "booking"
+                  ? "Boka ett framträdande"
+                  : "Konserter & biljetter"}
+              </span>
               <h3>{contact.name}</h3>
-              <p>{contact.title}</p>
+              <p>
+                {contact.purpose === "booking"
+                  ? "Gigmästare"
+                  : "Konsertmästare"}
+              </p>
               <a href={`mailto:${encodeURIComponent(contact.email)}`}>
                 <Mail size={18} aria-hidden="true" />
                 <span>{contact.email}</span>
               </a>
-              <a href={`tel:${contact.phone.replace(/[^+0-9]/g, "")}`}>
-                <Phone size={18} aria-hidden="true" />
-                {contact.phone}
-              </a>
+              {contact.phone && (
+                <a href={`tel:${contact.phone.replace(/[^+0-9]/g, "")}`}>
+                  <Phone size={18} aria-hidden="true" />
+                  {contact.phone}
+                </a>
+              )}
             </article>
           ))}
         </div>

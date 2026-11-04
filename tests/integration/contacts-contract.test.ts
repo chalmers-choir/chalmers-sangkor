@@ -32,3 +32,11 @@ test("booking follows purpose after reordering and rejects ambiguous or unsafe c
     ]),
   ).toThrow();
 });
+
+test("contacts accept an optional phone", () => {
+  expect(
+    contactsContract.parse(
+      originalContacts.map((c) => ({ ...c, phone: "" })),
+    )[0].phone,
+  ).toBe("");
+});
