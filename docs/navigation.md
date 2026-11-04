@@ -1,8 +1,8 @@
 # Navigation and motion
 
-The public site stays a static export. Every route is generated at build time;
+The public site uses a production Next.js server. Public routes remain prerendered;
 no database or request-time rendering is introduced. Next.js links prefetch full
-static pages. `NavigationPrefetch` warms all nine public paths immediately
+public pages. `NavigationPrefetch` warms all nine public paths immediately
 after hydration, including the current page and links in the closed mobile menu. It skips this background
 work in development and on Save-Data or 2G connections. Normal links continue to
 work if a visitor clicks before prefetch completes or a browser lacks native
@@ -40,9 +40,9 @@ by the browser and operating system.
 ## Regression checks
 
 Run `bun run build`, install Playwright Chromium with `bunx playwright install
-chromium`, then `bun run test:navigation`. The tests serve `out/` on port 3012,
+chromium`, then `bun run test:navigation`. `bun run test:server` starts an isolated production server on an allocated port,
 not the development server. They check desktop and mobile navigation with new
 documents and route payloads blocked after the initial prefetch, along
 with native animation events, history, reduced motion, and the mobile canvas.
 A failure means the content was not ready, not simply that a stopwatch threshold
-was missed. The original closed-menu test failed against the previous export.
+was missed. The original closed-menu test failed against the previous static export.

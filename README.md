@@ -5,43 +5,106 @@ identity, and blue (KK), green (MK), and yellow (DK) subchoir accents. Built wit
 Next.js App Router, React, shadcn/ui, Tailwind CSS, Motion, and an adapted React
 Bits BlurText animation.
 
-The public site is **fully statically exported**. It needs neither a running
-Postgres server nor secrets to build or serve. There is no admin, authentication,
-application intake, payment processing, or database-backed content yet. Ticket
-purchases go to the existing Nortic event; booking uses email.
+The site runs as one server-backed Next.js application. Public content remains
+curated in code while the owner authentication foundation is available at
+`/admin/`. Ticket purchases go to Nortic and booking uses email.
 
 ## Run locally
 
-Requires Bun 1.4.3+ and Node.js 22.14+. Docker Compose is optional until you work
-on the database.
+Requires Bun 1.4.3+, Node.js 22.14+ and Docker for disposable PostgreSQL.
+Every checkout gets its own randomly named container and automatically allocated
+database/application ports. Existing Compose databases and volumes are untouched.
 
 ```sh
 bun install --frozen-lockfile
-bun run dev
+bun run local:up
+bun --env-file=.local/runtime.env run db:migrate
+bun --env-file=.local/runtime.env run db:seed
+bun --env-file=.local/runtime.env run owner create you@example.com
+bun --env-file=.local/runtime.env run dev
 ```
 
-Open http://localhost:3000. To use another port: `bun run dev --port 3011`.
+`local:up` prints the application port and writes a permission-restricted,
+ignored `.local/runtime.env`. Open its `BETTER_AUTH_URL` and add `/admin/` for
+login. The owner command prompts twice for a hidden password (12–128 characters).
+No real owner is created by install, build, start, migration or seed.
+
+```sh
+bun run local:status
+bun run local:down
+```
+
+Cleanup verifies the exact container's ownership label/token before removal.
+Only that container is deleted; its database is in temporary memory, with no
+persistent volume. Data is discarded on cleanup. Never use Docker prune for
+this workflow. `compose.yaml` and legacy `db:up`/`db:down` remain available for
+existing persistent databases, but are not used by disposable development/tests.
+Multiple worktrees can run `local:up` concurrently. A second `up` in the same
+checkout refuses to overwrite its environment; stop the app before cleanup.
+
+The explicit `db:seed` command is currently a safe no-op: this auth slice has no
+content import. The concert/publication ticket adds its repeatable curated
+import. Repeated seed runs preserve all existing content and credentials.
 
 ## Production and checks
 
 ```sh
 bun run check
-bun run build
-bun run check:static
-bun run preview
+bun run test:lifecycle
+bun run test:server
 ```
 
-Upload the generated `out/` directory to a static host. Use a root/custom domain,
-serve directory index files for trailing-slash routes, and configure the host to
-serve `404.html` for missing URLs. `next start` does not serve a static export.
-The domain has not been switched and the WordPress site is unchanged.
+`test:server` creates fresh disposable Docker PostgreSQL, migrates twice, runs
+the seed twice, creates only an `example.test` owner through the real CLI, builds
+without database/auth environment variables, starts the production server and
+runs HTTP authorization/recovery checks, public link/landmark checks, and
+Playwright desktop/mobile workflows. It stops its server and removes only its
+own container in `finally`. A failed check leaves traces in `test-results/`.
+It uses `.next-build` so a running development server's `.next` stays intact.
+Install a browser once with `bunx playwright install chromium` if needed.
 
-The build uses local fonts and photos; it does not fetch WordPress or Google
-Fonts. Stop the development server before running a production build.
+For manual production-server checks using your disposable database:
 
-`check:static` inspects every exported page for local asset/link failures, missing
-anchors, Swedish language, and heading/landmark structure. CI runs the checks,
-production export, desktop/mobile navigation tests, and database migration/connection smoke check.
+```sh
+bun run build
+bun --env-file=.local/runtime.env run start
+bun --env-file=.local/runtime.env run check:server
+```
+
+Deploy the server build to Vercel, with a separate Neon database and explicit
+`BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` and `DATABASE_URL`. This is not a static
+export; `out/` is no longer produced. Normal builds neither seed nor connect to
+the database and use local fonts/photos. No production deployment or domain
+switch has occurred. Hosted login/media/publication proof remains a later gate.
+
+## Owner setup and recovery
+
+Public registration is disabled. Identity records and the single website-owner
+permission are separate; signing in alone never grants website administration.
+Implicit account linking is disabled. OIDC is future work.
+
+```sh
+bun --env-file=.local/runtime.env run owner reset-password you@example.com
+```
+
+Recovery requires the exact existing owner's email, prompts for a hidden new
+password, uses Better Auth's password hashing, updates transactionally and
+revokes all existing sessions. A second owner creation is refused. Unknown
+emails do not acquire permission or change credentials. Store deployment secrets
+outside Git. Use a fresh random `BETTER_AUTH_SECRET` of at least 32 characters
+and an HTTPS `BETTER_AUTH_URL` in hosted environments. Never pass a password as
+an argument or environment variable. For controlled automation only,
+`--password-stdin` accepts one password line from a protected pipe; passwords
+are never printed by the command. Email recovery is deferred until mail delivery
+is configured.
+
+Every admin endpoint must call `requireWebsiteOwner` beside the protected
+operation. Layout redirects and privacy headers do not authorize data access.
+Sessions are validated against PostgreSQL, not a cookie cache. Owner sessions
+expire after eight hours; recovery and logout invalidate the server session.
+Admin/auth responses are private/no-store and noindex, admin routes are absent
+from public navigation, sitemap and prefetch, and robots excludes admin/API.
+The login form uses POST even before hydration or with JavaScript unavailable.
 
 ### TypeScript 7
 
@@ -51,43 +114,32 @@ installs TypeScript 7 as `@typescript/native` and aliases `typescript` to the
 TypeScript 6 compatibility API needed by ESLint and Next.js integrations. The
 compatibility package does not replace the native `tsc` command.
 
-## Optional local database
+## Database migrations
 
 ```sh
-cp .env.example .env
-bun run db:up
-bun run db:migrate
-bun run db:check
+bun --env-file=.local/runtime.env run db:generate --name=describe-your-change
+bun --env-file=.local/runtime.env run db:migrate
+bun --env-file=.local/runtime.env run db:check
 ```
 
-PostgreSQL 18 runs in Docker on **127.0.0.1:55439**. Data survives restarts in a
-named Docker volume. `bun run db:down` stops the service and retains its data.
-If you change the port, update `POSTGRES_PORT` and `DATABASE_URL` together in
-`.env`. Example credentials are for local development only.
-
-```sh
-bun run db:generate --name=describe-your-change
-bun run db:migrate
-bun run db:studio
-```
-
-The Drizzle foundation contains concerts and their performance times, with a
-foreign key, unique slugs, publication status, and timezone-aware timestamps.
-`src/db/client.ts` creates a connection only when called; importing content or
-building the static website never connects to Postgres. Future server modules
-must keep it server-side. Local `.env` files are ignored; only `.env.example` is
-tracked. Use environment variables and appropriate TLS for a future hosted DB.
+Review generated SQL before applying it. The existing concert/performance
+foundation is preserved. Auth adds user/session/account/verification tables and
+a separate singleton owner permission. No migration creates a user. Use a
+separate administrative connection for reviewed Neon migrations and a runtime
+connection for the application. Backups/restore and final hosted verification
+are covered by the final handoff ticket.
 
 ## Content and structure
 
-- `src/app/`: home, concert listing/detail, recruitment, booking/contacts, about,
+- `src/app/(public)/`: home, concert listing/detail, recruitment, booking/contacts, about,
   three choir histories, sitemap, robots, and 404.
 - `src/content/site.ts`: curated public copy, links, event details, contacts,
   recruitment state, and subchoir information. Edit here and rebuild to publish.
 - `src/components/`: shared site sections, responsive navigation, accessible FAQ,
   shadcn primitives, Motion interactions, and React Bits text animation.
 - `src/app/globals.css`: responsive design and KK/MK/DK color tokens.
-- `src/db/`, `drizzle/`: future database integration and the initial migration.
+- `src/app/admin/`, `src/lib/auth/`: owner login and protected administration.
+- `src/db/`, `drizzle/`: PostgreSQL foundation and reviewed auth migrations.
 - `docs/source-inventory.json`: public URLs, image references and links captured
   from the live WordPress site on 3 November 2026.
 - `docs/asset-sources.json`: origin of each reused choir image/logo.
@@ -124,7 +176,7 @@ components were generated with the official CLI. Design notes: `docs/design.md`.
 ## Navigation and mobile browser styling
 
 Native React View Transitions animate route changes and matching choir/concert
-photos. All nine static destinations are prefetched immediately after hydration,
+photos. All nine public destinations are prefetched immediately after hydration,
 including the current page and closed mobile menu, with a Save-Data/slow-connection opt-out. Reduced-motion and
 unsupported browsers retain normal navigation. A black browser canvas and
 safe-area padding extend the header/footer into mobile edges.
@@ -135,5 +187,5 @@ bunx playwright install chromium
 bun run test:navigation
 ```
 
-The navigation tests run against the production static export. Details and the
+The navigation tests run against the production server build. Details and the
 navigation map are in `docs/navigation.md`.

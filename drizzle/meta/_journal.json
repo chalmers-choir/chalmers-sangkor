@@ -8,6 +8,13 @@
       "when": 1793746548340,
       "tag": "0000_create-concert-foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793821872322,
+      "tag": "0001_owner-auth",
+      "breakpoints": true
     }
   ]
 }

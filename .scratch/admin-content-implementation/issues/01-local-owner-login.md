@@ -4,7 +4,9 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** claimed
+
+Claimed by `codex/admin-owner-login`; approved seams: lifecycle/owner CLI, HTTP authentication/admin boundaries, desktop/mobile browser workflow. Real disposable Docker PostgreSQL required.
 
 - [ ] Replace static-export runtime assumptions enough to run and test this slice; keep existing public routes working.
 - [ ] Review/apply Drizzle auth and permission migrations. Use Better Auth email/password, disable public registration, and separate identity from administration permission for future explicit OIDC linking; do not implement OIDC.

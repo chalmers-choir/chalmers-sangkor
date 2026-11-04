@@ -1,0 +1,89 @@
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const directory = await mkdtemp(join(tmpdir(), "choir-server-test-"));
+const script = join(process.cwd(), "scripts/local-db.ts");
+let server: ReturnType<typeof Bun.spawn> | undefined;
+async function run(args: string[], env = process.env) {
+  const child = Bun.spawn(args, {
+    env,
+    stdin: "inherit",
+    stdout: "inherit",
+    stderr: "inherit",
+  });
+  if ((await child.exited) !== 0)
+    throw new Error(`Check failed: ${args.slice(0, 3).join(" ")}`);
+}
+try {
+  await run(["bun", script, "up", directory]);
+  const local = Object.fromEntries(
+    (await readFile(join(directory, "runtime.env"), "utf8"))
+      .trim()
+      .split("\n")
+      .map((line) => {
+        const at = line.indexOf("=");
+        return [line.slice(0, at), line.slice(at + 1)];
+      }),
+  );
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    ...local,
+    NEXT_DIST_DIR: ".next-build",
+  };
+  await run(["bun", "run", "db:migrate"], env);
+  await run(["bun", "run", "db:migrate"], env);
+  await run(["bun", "run", "db:seed"], env);
+  await run(["bun", "run", "db:seed"], env);
+  await run(["bun", "test", "tests/integration/owner-command.test.ts"], env);
+  const buildEnv = { ...env };
+  delete buildEnv.DATABASE_URL;
+  delete buildEnv.BETTER_AUTH_SECRET;
+  delete buildEnv.BETTER_AUTH_URL;
+  await run(["bun", "run", "build"], buildEnv);
+  server = Bun.spawn(
+    [
+      "node",
+      "node_modules/next/dist/bin/next",
+      "start",
+      "--hostname",
+      "127.0.0.1",
+    ],
+    {
+      env,
+      stdout: "inherit",
+      stderr: "inherit",
+    },
+  );
+  let ready = false;
+  for (let attempt = 0; attempt < 80; attempt++) {
+    if (server.exitCode !== null)
+      throw new Error("Production server exited before readiness.");
+    try {
+      if ((await fetch(env.BETTER_AUTH_URL!)).ok) {
+        ready = true;
+        break;
+      }
+    } catch {}
+    await Bun.sleep(250);
+  }
+  if (!ready) throw new Error("Production server did not become ready.");
+  await run(["bun", "test", "tests/integration/auth-boundary.test.ts"], env);
+  await run(["bun", "run", "check:server"], env);
+  await run(["node", "node_modules/@playwright/test/cli.js", "test"], {
+    ...env,
+    TEST_EXTERNAL_SERVER: "1",
+  });
+} catch (error) {
+  console.error(
+    error instanceof Error ? error.message : "Server checks failed.",
+  );
+  process.exitCode = 1;
+} finally {
+  if (server) {
+    server.kill("SIGTERM");
+    await server.exited;
+  }
+  await run(["bun", script, "down", directory]);
+  await rm(directory, { recursive: true, force: true });
+}
