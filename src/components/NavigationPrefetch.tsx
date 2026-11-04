@@ -16,9 +16,8 @@ export function NavigationPrefetch() {
     if (connection?.saveData || connection?.effectiveType?.includes("2g"))
       return;
 
-    // The site has only nine static pages. Warm every destination immediately
-    // after hydration, including the initial page for instant return visits.
-    // Keep Next.js's default strategy: it loads the exported static segments.
+    // Warm the bounded public route inventory after hydration. Admin routes
+    // never join this inventory, and this component only mounts publicly.
     for (const path of publicPaths) {
       router.prefetch(path);
     }

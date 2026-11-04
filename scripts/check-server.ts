@@ -1,13 +1,14 @@
-import { readdir } from "node:fs/promises";
-import { join } from "node:path";
+import { publicPaths } from "../src/content/site";
 
-const root = join(process.cwd(), "out");
+const base = process.env.BETTER_AUTH_URL ?? "http://127.0.0.1:3012";
 const errors: string[] = [];
-const files = await readdir(root, { recursive: true });
-const pages = files.filter((file) => file.endsWith(".html"));
+const pages = publicPaths;
+const checked = new Set<string>();
 
 for (const page of pages) {
-  const html = await Bun.file(join(root, page)).text();
+  const response = await fetch(new URL(page, base));
+  if (!response.ok) errors.push(`${page}: HTTP ${response.status}`);
+  const html = await response.text();
   let headings = 0;
   let mains = 0;
   let swedish = false;
@@ -55,17 +56,18 @@ for (const page of pages) {
     }
     if (!target.startsWith("/") || target.startsWith("//")) continue;
     const path = decodeURIComponent(target.split(/[?#]/)[0]);
-    const destination = join(
-      root,
-      path.endsWith("/") ? `${path}index.html` : path,
-    );
-    if (!(await Bun.file(destination).exists()))
-      errors.push(`${page}: missing local target ${target}`);
+    if (checked.has(path)) continue;
+    checked.add(path);
+    const destination = await fetch(new URL(path, base));
+    if (!destination.ok)
+      errors.push(
+        `${page}: missing local target ${target} (${destination.status})`,
+      );
   }
 }
 if (errors.length) throw new Error(errors.join("\n"));
 if (pages.length < 9)
-  throw new Error("Expected the full public site to be exported.");
+  throw new Error("Expected the full public site to be served.");
 console.log(
-  `Verified ${pages.length} exported pages: landmarks, language, links, anchors, scripts, fonts and images.`,
+  `Verified ${pages.length} server-rendered public pages: landmarks, language, links, anchors, scripts, fonts and images.`,
 );

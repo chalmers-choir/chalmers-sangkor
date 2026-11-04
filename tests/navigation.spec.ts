@@ -32,23 +32,15 @@ const destinations = [
 async function prepareDestinations(page: Page, source = "/") {
   const prepared = new Set<string>();
   const record = (request: import("@playwright/test").Request) => {
-    const path = new URL(request.url()).pathname;
-    if (
-      (path.includes("__PAGE__") || path.endsWith("/index.txt")) &&
-      path.endsWith(".txt")
-    ) {
-      prepared.add(path.slice(0, path.lastIndexOf("/") + 1));
-    }
+    const url = new URL(request.url());
+    if (request.headers()["rsc"] === "1") prepared.add(url.pathname);
   };
   page.on("requestfinished", record);
   await page.goto(source);
-  for (const path of [
-    "/",
-    ...destinations.map((destination) => destination.path),
-  ]) {
+  for (const path of [...destinations.map((destination) => destination.path)]) {
     await expect
       .poll(() => prepared.has(path), {
-        message: `Static payload for ${path} must finish prefetching`,
+        message: `Server payload for ${path} must finish prefetching`,
       })
       .toBe(true);
   }
@@ -87,7 +79,7 @@ async function blockUncachedNavigation(page: Page) {
   await page.route("**/*", (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
-    if (request.isNavigationRequest() || path.endsWith(".txt")) {
+    if (request.isNavigationRequest() || request.headers()["rsc"] === "1") {
       blocked.push(path);
       return route.abort();
     }

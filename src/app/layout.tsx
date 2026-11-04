@@ -1,8 +1,5 @@
-import { NavigationPrefetch } from "@/components/NavigationPrefetch";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { SiteHeader } from "@/components/SiteHeader";
-import { SiteFooter } from "@/components/SiteFooter";
 import { site } from "@/content/site";
 import "./globals.css";
 
@@ -70,10 +67,7 @@ export default function RootLayout({
         <noscript>
           <style>{`.blur-text span { opacity: 1 !important; filter: none !important; transform: none !important; }`}</style>
         </noscript>
-        <NavigationPrefetch />
-        <SiteHeader />
-        <main id="main">{children}</main>
-        <SiteFooter />
+        {children}
       </body>
     </html>
   );
