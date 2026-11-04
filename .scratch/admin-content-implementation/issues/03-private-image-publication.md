@@ -1,12 +1,30 @@
-# 03: Upload a private image and publish it on a concert
+# 03: Upload private images and preserve publication-controlled delivery
 
-**What to build:** Upload to the reusable Images library, set alt text/credit, select the image on a concert, preview it privately and publish it through an application delivery address.
+**What to build:** Upload to the reusable Images library, edit its alt text and any known credit, preview checked images privately and preserve delivery of the existing concert photo through an application address. Concert image selection and placement controls are deferred by the owner amendment below.
 
 **Blocked by:** 02.
 
-**Status:** claimed
+**Status:** resolved
 
-- [ ] Use private Vercel Blob, server-authorized direct browser uploads, type/size limits and verified completion before a library entry becomes usable. Do not proxy original uploads through ordinary application handlers or store uploads on deployment disk.
-- [ ] Store stable media identity, immutable object versions, private object location, type/dimensions and editorial metadata. Retain originals and use placement focal points with existing image proportions.
-- [ ] Prove anonymous draft-image denial, owner preview, public delivery only for published references and deliberate public/private cache behavior. Keep private object locations out of public responses.
-- [ ] Import the existing concert photo and recorded attribution explicitly. Local automated checks must not require Neon or production Blob credentials; exercise policy and upload protocol boundaries with controlled test storage responses, reserving real hosted upload proof for ticket 11.
+- [x] Use private Vercel Blob, server-authorized direct browser uploads, type/size limits and verified completion before a library entry becomes usable. Do not proxy original uploads through ordinary application handlers or store uploads on deployment disk.
+- [x] Store stable media identity, immutable object versions, private object location, decoded type/dimensions and library metadata. Retain originals and existing concert image/credit/focal data with the existing image proportions; expose no concert image or placement controls.
+- [x] Prove anonymous draft-image denial, owner preview, public delivery only for current visible published references and deliberate cache behavior, including conditional requests and hide/show. Keep private object locations out of public responses.
+- [x] Import the existing concert photo and recorded attribution explicitly and repeatably without overwriting edited snapshots. Local automated checks require neither Neon nor production Blob credentials; exercise policy and upload protocol boundaries with controlled external SDK storage responses. Real hosted upload proof remains deferred to the pre-launch checklist.
+
+## Owner review amendment
+
+The authorized [owner review corrections](../review-changes.md) supersede the original concert-selection, image-text, credit and focal-control requirements. Keep these controls out of the concert editor and preserve its existing photo and snapshot metadata; newly created concerts work without an image. Concert restore is removed from both the UI and direct API. Publishing and independent hide/show remain supported, and hiding a concert withdraws its public image reference without discarding its saved live content. Ticket 04 owns subsequent reusable-image replacement/deletion and reference-retention workflows; it must not reintroduce deferred concert controls.
+
+## Answer / evidence
+
+The private library issues owner-authorized direct-upload tokens bound to server-created immutable keys. Browser session/website permission checks remain separate from the installed Blob SDK's signed provider-callback verification. Completion retrieves only the expected private key, checks byte limits and fully decodes the actual still-image type/dimensions before making the version available. Concurrent completion retries are transactional and idempotent; an authorized owner can retry a failed stored-original check. Library alt text is required, unknown credits may remain blank, and metadata saves reject stale revisions.
+
+Stable media IDs and immutable version IDs retain originals. Owner delivery is private; public delivery requires a current visible snapshot's image reference before fetching bytes or returning 304. Both routes deliberately use private/no-store responses, nosniff and noindex headers. Draft/previous/hidden references grant no public access, and responses expose application version addresses rather than private object locations. Existing concert snapshots retain their photo metadata while the amended editor/API prevent changing it. New concerts need no image, and concert restore is rejected.
+
+The explicit photo import moves the original out of public deployment assets, preserves **CFFC, Hannah Oliv**, upgrades legacy addresses across working/current/previous snapshots and preserves edited copy and per-snapshot credits on repeated imports. The source original and test fixtures are excluded from Next server file tracing; builds neither seed nor require database/auth/Blob credentials.
+
+Implementation pointers: `a52e300` introduced the media slice and migration 0004; `b2dcc24` preserved the optional-credit/recovery checks; `9b6b947` and `383326d` applied and verified the owner amendment, integrated at `9730e06`. The amended [ticket 05 evidence](05-concert-collection.md) records a clean production build, 17 service/contract/import tests, 15 HTTP/auth/installed-SDK callback tests, checks of all 9 public pages and all 34 desktop/mobile production browser tests. Focused follow-up service/HTTP checks cover hidden → publish → show without publishing a separate working draft. Next MCP/browser checks were also completed there. This reconciliation inspected the current media services, handlers, import and amended tests rather than repeating that completed suite.
+
+Media-specific evidence is in `tests/integration/media.test.ts`, `media-import.test.ts`, `media-boundary.test.ts` and `tests/media.spec.ts`: decoded completion and retries, malformed/oversize denial, transient recovery, stale metadata, blank unknown credits, preserved legacy imports, anonymous/forged/non-owner denial, signed/unsigned callback handling, private preview, current-reference delivery and hide/show/304 authorization. The amended browser test edits library metadata on desktop/mobile, proves draft-image denial, confirms the deferred controls are absent and previews the retained concert photo/credit. The desktop/mobile library and mobile retained-photo preview screenshots from the successful ticket 05 run were visually inspected under `.local/screenshots/` in its worktree; fields, images and attribution remain readable without mobile horizontal overflow.
+
+Only external SDK storage get/put responses are controlled locally; the installed callback verifier uses a disposable test token. These checks do not prove Vercel network transport, real provider callbacks or private-store configuration. Hosted execution remains explicitly deferred; retain the checklist in [private image operations](../../../docs/private-media.md) for before launch and do not claim launch readiness. Final integration code review remains a separate backlog requirement. This documentation reconciliation changed no application source, started no new services and left the root review application/database untouched.
