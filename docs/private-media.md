@@ -1,7 +1,7 @@
 # Private image operations
 
 The owner opens **Images** to upload a JPEG, PNG or WebP (maximum 12 MiB),
-enter its image description and credit, then selects a checked image on a
+enter its image description and any known credit, then selects a checked image on a
 concert. The browser sends original bytes directly to private Vercel Blob.
 Application handlers only issue authorized tokens and receive completion events.
 A library image becomes selectable after the server retrieves its expected
@@ -9,6 +9,7 @@ private object and decodes all pixels: claimed MIME alone is insufficient.
 Only still images up to 40 megapixels and 12,000 px per side are accepted.
 
 Each library identity has a separate immutable version ID and unique object key.
+Unknown credits remain blank; public captions appear only for recorded credits.
 The original is retained. Concert snapshots copy alt text, credit and independent
 feature/detail focal points, so changing library defaults cannot rewrite live or
 restorable editorial metadata. Current, previous and working snapshots keep their

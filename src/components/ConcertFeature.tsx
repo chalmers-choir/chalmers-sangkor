@@ -23,7 +23,9 @@ export function ConcertFeature({ content }: { content: ConcertContent }) {
             fill
             sizes="(max-width: 800px) 100vw, 50vw"
           />
-          <span className="photo-credit">Foto: {concert.imageCredit}</span>
+          {concert.imageCredit && (
+            <span className="photo-credit">Foto: {concert.imageCredit}</span>
+          )}
           <span className="date-stamp">
             <strong>{concert.stampDays}</strong>
             <span>{concert.stampMonth}</span>

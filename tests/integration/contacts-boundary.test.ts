@@ -52,11 +52,14 @@ test("contacts protect drafts, reject conflicts and preserve other units", async
   draft[1].name = "Testbokare";
   expect((await action("save", initial.version, draft)).status).toBe(200);
   const saved = await read();
-  const seed = Bun.spawn(["bun", "scripts/seed.ts"], {
-    env: process.env,
-    stdout: "ignore",
-    stderr: "inherit",
-  });
+  const seed = Bun.spawn(
+    ["bun", "--preload", "./tests/media/blob-preload.cjs", "scripts/seed.ts"],
+    {
+      env: process.env,
+      stdout: "ignore",
+      stderr: "inherit",
+    },
+  );
   expect(await seed.exited).toBe(0);
   expect(await read()).toEqual(saved);
   expect(await (await fetch(base + "/kontakta-oss/")).text()).not.toContain(

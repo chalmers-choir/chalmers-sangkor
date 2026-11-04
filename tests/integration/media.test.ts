@@ -196,3 +196,59 @@ test("draft bytes are owner-only and current publication grants delivery; restor
     await connection.close();
   }
 });
+
+test("a transient storage failure can be recovered without a duplicate entry; unknown credits stay blank and stale metadata saves fail", async () => {
+  const connection = createDatabase(process.env.DATABASE_URL!);
+  const bytes = await readFile("scripts/media-import/christmas-concert.webp");
+  let unavailable = true;
+  const library = mediaStore(connection.db, {
+    async get() {
+      if (unavailable) throw new Error("Temporary storage outage");
+      return {
+        statusCode: 200,
+        stream: new Blob([new Uint8Array(bytes)]).stream(),
+        blob: { contentType: "image/webp", etag: '"recovered"' },
+      };
+    },
+  });
+  const pending = await library.prepare({
+    alt: "Photographer unknown",
+    credit: "",
+    contentType: "image/webp",
+    size: bytes.length,
+  });
+  try {
+    await expect(
+      library.complete(pending.id, pending.pathname),
+    ).rejects.toThrow("outage");
+    expect(
+      (await library.list()).some((image) => image.id === pending.id),
+    ).toBe(false);
+    unavailable = false;
+    await library.complete(pending.id, pending.pathname);
+    const first = (await library.list()).find(
+      (image) => image.id === pending.id,
+    )!;
+    expect(first.credit).toBe("");
+    const edited = await library.metadata(first.id, first.revision, {
+      alt: "New default description",
+      credit: "",
+    });
+    expect(edited.credit).toBe("");
+    await expect(
+      library.metadata(first.id, first.revision, {
+        alt: "Stale edit",
+        credit: "Invented attribution",
+      }),
+    ).rejects.toThrow("ändrats");
+    await library.complete(pending.id, pending.pathname);
+    expect(
+      (await library.list()).find((image) => image.id === pending.id),
+    ).toEqual(edited);
+  } finally {
+    await connection.db
+      .delete(mediaVersions)
+      .where(inArray(mediaVersions.id, [pending.id]));
+    await connection.close();
+  }
+});

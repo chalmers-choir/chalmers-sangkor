@@ -27,7 +27,7 @@ test("owner selects a private library photo, previews focal placement and publis
     .filter({ has: page.locator(`#alt-${selected.id}`) });
   await card.getByLabel("Bildbeskrivning", { exact: true }).fill(description);
   await card
-    .getByLabel("Fotograf / bildkälla", { exact: true })
+    .getByLabel("Fotograf / bildkälla (om känt)", { exact: true })
     .fill("Browserfotograf");
   await card.getByRole("button", { name: "Spara bilduppgifter" }).click();
   await expect(card.getByRole("status")).toContainText(

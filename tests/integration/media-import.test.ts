@@ -16,28 +16,26 @@ test("explicit image import upgrades every legacy snapshot while preserving edit
     image: "/images/christmas-concert.webp",
   };
   try {
-    await connection.db
-      .insert(publicationUnits)
-      .values({
-        id,
-        kind: "concert",
-        paths: ["/"],
-        working: {
-          ...legacy,
-          title: "Edited draft",
-          imageCredit: "Draft attribution",
-        },
-        current: {
-          ...legacy,
-          title: "Edited live",
-          imageCredit: "Recorded attribution",
-        },
-        previous: {
-          ...legacy,
-          title: "Restorable copy",
-          imageCredit: "Previous attribution",
-        },
-      });
+    await connection.db.insert(publicationUnits).values({
+      id,
+      kind: "concert",
+      paths: ["/"],
+      working: {
+        ...legacy,
+        title: "Edited draft",
+        imageCredit: "Draft attribution",
+      },
+      current: {
+        ...legacy,
+        title: "Edited live",
+        imageCredit: "Recorded attribution",
+      },
+      previous: {
+        ...legacy,
+        title: "Restorable copy",
+        imageCredit: "Previous attribution",
+      },
+    });
     await importConcertImage(connection.db);
     const store = publicationStore(connection.db, "concert", concertContract);
     const state = await store.read(id);

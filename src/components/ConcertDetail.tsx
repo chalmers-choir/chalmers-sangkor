@@ -49,7 +49,9 @@ export function ConcertDetail({
                 sizes="(max-width: 800px) 100vw, 65vw"
                 priority
               />
-              <figcaption>Foto: {concert.imageCredit}</figcaption>
+              {concert.imageCredit && (
+                <figcaption>Foto: {concert.imageCredit}</figcaption>
+              )}
             </figure>
           </SharedPhoto>
           <div className="reading-copy">

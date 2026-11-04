@@ -1,0 +1,11 @@
+# Private media checkpoint — review break
+
+4 November 2026. User requested a review break; ticket 03 remains claimed and unresolved.
+
+- Branch: `codex/admin-private-media`. Implementation commit `a52e300`; merged integration `af85423` in `c98eab1`. The following checkpoint commit preserves optional/unknown credit handling and fixture integration fixes. No merge into integration has been made.
+- Implemented private Blob direct-upload authorization, installed SDK callback verification, decoded limits/dimensions, immutable media versions, private owner/public current-reference delivery, library metadata, concert selection/focal placement/preview/publication/restore, and repeatable explicit original-photo import. See `docs/private-media.md`.
+- Type/lint/format checks passed before latest small fixture/unknown-credit follow-ups. Latest integrated production build passed with DB/auth/Blob credentials removed. Nine real-Postgres service/import/owner tests and fourteen HTTP auth/media/concert/recruitment/contact tests passed. Public server check passed.
+- Desktop/mobile media browser workflows passed against the development server. Latest production browser run reached ten passing tests (including desktop media) before Chromium terminated during unrelated prepared navigation to the Manskören history page, with GPU/display-link errors. It did not complete remaining/mobile production checks. No reruns were made after the pause request.
+- Outstanding: rerun final repository checks and remaining production browser suite; finish post-merge Next MCP/browser error verification; inspect final screenshots and perform final review before resolving ticket 03. Keep the hosted real upload/callback/delivery checklist deferred and do not claim launch readiness.
+- Screenshots: `.local/screenshots/{desktop,mobile}-{image-library,media-preview,media-editor}.png`. Browser failure trace remains under `test-results/navigation-prepared-naviga-2fd2b-om-oss-manskorens-historia--desktop/trace.zip`.
+- This task's development and production test servers, scoped browser, disposable databases and owned temporary media fixtures were stopped/removed for the break. Build outputs and screenshots remain. Root review resources at app port 65245 / database port 32795 were untouched.

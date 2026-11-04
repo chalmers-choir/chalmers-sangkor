@@ -47,7 +47,7 @@ const groups: {
   {
     title: "Bildtexter i denna konsert",
     fields: [
-      ["imageCredit", "Fotograf / bildkälla"],
+      ["imageCredit", "Fotograf / bildkälla (om känt)"],
       ["featureAlt", "Bildbeskrivning i konsertkortet"],
       ["detailAlt", "Bildbeskrivning på konsertsidan"],
     ],
@@ -234,7 +234,7 @@ export function ConcertEditor({
                     id={key}
                     value={draft[key] as string}
                     onChange={(event) => field(key, event.target.value)}
-                    required
+                    required={key !== "imageCredit"}
                   />
                 )}
               </div>

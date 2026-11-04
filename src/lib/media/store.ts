@@ -5,10 +5,15 @@ import type { PublicationDatabase } from "@/lib/publication/store";
 import { PublicationError } from "@/lib/publication/store";
 import { imageTypes, maximumImageBytes, type LibraryImage } from "./contract";
 import type { ImageStorage } from "./storage";
-function editorial(value: unknown) {
-  if (typeof value !== "string" || !value.trim() || value.length > 1000)
+function editorial(value: unknown, required = true) {
+  if (!required && value === undefined) return "";
+  if (
+    typeof value !== "string" ||
+    (required && !value.trim()) ||
+    value.length > 1000
+  )
     throw new PublicationError(
-      "Ange bildbeskrivning och fotograf (högst 1 000 tecken).",
+      "Ange bildbeskrivning och kontrollera bildtexterna (högst 1 000 tecken).",
       422,
     );
   return value.trim();
@@ -36,7 +41,7 @@ export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
       identity?: { id: string; mediaId: string },
     ) {
       const alt = editorial(input.alt),
-        credit = editorial(input.credit);
+        credit = editorial(input.credit, false);
       const contentType = input.contentType;
       if (
         !imageTypes.includes(contentType as (typeof imageTypes)[number]) ||
@@ -179,7 +184,7 @@ export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
         .update(mediaVersions)
         .set({
           alt: editorial(input.alt),
-          credit: editorial(input.credit),
+          credit: editorial(input.credit, false),
           revision: expected + 1,
         })
         .where(

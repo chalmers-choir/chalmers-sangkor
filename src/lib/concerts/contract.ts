@@ -37,7 +37,6 @@ const fields = [
   "address",
   "ticketUrl",
   "image",
-  "imageCredit",
   "featureAlt",
   "detailAlt",
   "label",
@@ -71,6 +70,15 @@ export const concertContract: PublicationContract<ConcertContent> = {
     const content = Object.fromEntries(
       fields.map((key) => [key, text(raw[key])]),
     ) as unknown as ConcertContent;
+    if (
+      raw.imageCredit !== undefined &&
+      (typeof raw.imageCredit !== "string" || raw.imageCredit.length > 1000)
+    )
+      throw new PublicationError(
+        "Bildkällan får vara högst 1 000 tecken.",
+        422,
+      );
+    content.imageCredit = (raw.imageCredit as string | undefined)?.trim() ?? "";
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(content.slug))
       throw new PublicationError("Ogiltig adress.", 422);
     try {

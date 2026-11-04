@@ -117,13 +117,12 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
             maxLength={1000}
             required
           />
-          <label htmlFor="image-credit">Fotograf / bildkälla</label>
+          <label htmlFor="image-credit">Fotograf / bildkälla (om känt)</label>
           <input
             id="image-credit"
             value={credit}
             onChange={(event) => setCredit(event.target.value)}
             maxLength={1000}
-            required
           />
           <button className="admin-button" disabled={pending}>
             Ladda upp och kontrollera
@@ -242,12 +241,13 @@ function ImageMetadata({
         required
         maxLength={1000}
       />
-      <label htmlFor={`credit-${image.id}`}>Fotograf / bildkälla</label>
+      <label htmlFor={`credit-${image.id}`}>
+        Fotograf / bildkälla (om känt)
+      </label>
       <input
         id={`credit-${image.id}`}
         value={credit}
         onChange={(event) => setCredit(event.target.value)}
-        required
         maxLength={1000}
       />
       <button className="admin-button admin-secondary" disabled={pending}>
