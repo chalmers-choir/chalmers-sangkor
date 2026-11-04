@@ -14,6 +14,8 @@ const requestTimePaths = new Set([
   "/",
   "/konserter/",
   "/konserter/julkonsert-2026/",
+  "/om-oss/",
+  "/sok-till-koren/",
 ]);
 
 const destinations = [
@@ -100,14 +102,14 @@ async function blockUncachedNavigation(page: Page) {
 }
 
 for (const destination of destinations) {
-  test(`${requestTimePaths.has(destination.path) ? "live concert" : "prepared"} navigation to ${destination.path}`, async ({
+  test(`${requestTimePaths.has(destination.path) ? "live content" : "prepared"} navigation to ${destination.path}`, async ({
     page,
   }, testInfo) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await observeTransitions(page);
     await prepareDestinations(page);
-    // Request-time concert routes must be allowed to read the current publication.
+    // Request-time content routes must be allowed to read the current publication.
     const blocked = requestTimePaths.has(destination.path)
       ? []
       : await blockUncachedNavigation(page);

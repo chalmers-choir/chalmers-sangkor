@@ -39,7 +39,8 @@
   font-weight: 600;
   margin-bottom: 8px;
 }
-.admin-form input {
+.admin-form input,
+.admin-form select {
   width: 100%;
   min-height: 48px;
   border: 1px solid #74777d;
@@ -49,7 +50,8 @@
   background: white;
   color: black;
 }
-.admin-form input:focus-visible {
+.admin-form input:focus-visible,
+.admin-form select:focus-visible {
   outline: 3px solid #476fc4;
   outline-offset: 3px;
 }
@@ -191,6 +193,7 @@
   max-width: 1080px;
 }
 .admin-panel input,
+.admin-panel select,
 .admin-panel textarea {
   max-width: 100%;
 }
