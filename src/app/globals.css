@@ -1168,6 +1168,9 @@
   .concert-feature {
     grid-template-columns: 1fr;
   }
+  .concert-feature-copy {
+    position: relative;
+  }
   .concert-feature-image {
     min-height: 370px;
   }

@@ -15,20 +15,6 @@ export function ConcertFeature({ content }: { content: ConcertContent }) {
     <article
       className={`concert-feature${concert.image ? "" : " concert-without-image"}`}
     >
-      {concert.performingChoirs.length > 0 && (
-        <div
-          className="concert-choir-dots"
-          role="img"
-          aria-label={`Medverkande körer: ${concert.performingChoirs.map((choir) => choirNames[choir]).join(", ")}`}
-        >
-          {concert.performingChoirs.map((choir) => (
-            <span
-              key={choir}
-              className={`concert-choir-dot concert-choir-dot-${choir}`}
-            />
-          ))}
-        </div>
-      )}
       {concert.image && (
         <SharedPhoto name={`concert-${concert.slug}-photo`}>
           <div className="concert-feature-image">
@@ -52,6 +38,20 @@ export function ConcertFeature({ content }: { content: ConcertContent }) {
         </SharedPhoto>
       )}
       <div className="concert-feature-copy">
+        {concert.performingChoirs.length > 0 && (
+          <div
+            className="concert-choir-dots"
+            role="img"
+            aria-label={`Medverkande körer: ${concert.performingChoirs.map((choir) => choirNames[choir]).join(", ")}`}
+          >
+            {concert.performingChoirs.map((choir) => (
+              <span
+                key={choir}
+                className={`concert-choir-dot concert-choir-dot-${choir}`}
+              />
+            ))}
+          </div>
+        )}
         <span className="context-label">Konsert</span>
         <h3>{concert.title}</h3>
         {!concert.image && (
