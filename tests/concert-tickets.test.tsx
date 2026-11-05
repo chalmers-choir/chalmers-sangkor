@@ -34,6 +34,10 @@ test("historical concerts never render ticket prices or booking information", ()
       }}
     />,
   );
+  expect(html).not.toContain("Praktisk information");
+  expect(html).not.toContain("Välj föreställning");
+  expect(html).not.toContain("Hitta hit");
+  expect(html).toContain("Om konserten");
   expect(html).not.toContain("200 kr");
   expect(html).not.toContain("Swish");
   expect(html).not.toContain("https://example.com");
@@ -41,6 +45,7 @@ test("historical concerts never render ticket prices or booking information", ()
 
 test("upcoming admission is shown only when supplied", () => {
   const unknown = renderToStaticMarkup(<ConcertDetail content={concert} />);
+  expect(unknown).toContain("Praktisk information");
   expect(unknown).not.toContain("Fri entré");
   expect(unknown).not.toContain(">Biljetter</h3>");
   const free = renderToStaticMarkup(

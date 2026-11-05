@@ -162,6 +162,8 @@ export async function mutateConcert(
         });
       }
     }
+    if (working.image && "featureFocal" in input)
+      Object.assign(working, { featureFocal: input.featureFocal });
     return {
       state: await publication.save(id, expected, working),
       message: "Utkast sparat.",

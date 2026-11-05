@@ -293,7 +293,10 @@ export function ConcertEditor({
                 <select
                   id="concert-image"
                   value={editing.image}
-                  onChange={(event) => editField("image", event.target.value)}
+                  onChange={(event) => {
+                    editField("image", event.target.value);
+                    editField("featureFocal", undefined);
+                  }}
                 >
                   <option value="">Ingen bild</option>
                   {images
@@ -305,14 +308,61 @@ export function ConcertEditor({
                     ))}
                 </select>
                 {editing.image && (
-                  <Image
-                    unoptimized
-                    width={800}
-                    height={400}
-                    className="concert-image-preview"
-                    src={editing.image.replace("/media/", "/api/admin/media/")}
-                    alt=""
-                  />
+                  <>
+                    <p className="admin-help">
+                      Förhandsvisning av bildutsnittet på konsertkortet
+                    </p>
+                    <Image
+                      unoptimized
+                      width={800}
+                      height={520}
+                      className="concert-image-preview"
+                      src={editing.image.replace(
+                        "/media/",
+                        "/api/admin/media/",
+                      )}
+                      alt=""
+                      style={{
+                        objectPosition: `${editing.featureFocal?.x ?? 50}% ${editing.featureFocal?.y ?? 50}%`,
+                      }}
+                    />
+                    <label htmlFor="concert-focal-x">
+                      Bildutsnitt i sidled
+                    </label>
+                    <input
+                      id="concert-focal-x"
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={editing.featureFocal?.x ?? 50}
+                      onChange={(event) =>
+                        editField("featureFocal", {
+                          x: Number(event.target.value),
+                          y: editing.featureFocal?.y ?? 50,
+                        })
+                      }
+                    />
+                    <label htmlFor="concert-focal-y">
+                      Bildutsnitt i höjdled
+                    </label>
+                    <input
+                      id="concert-focal-y"
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={editing.featureFocal?.y ?? 50}
+                      onChange={(event) =>
+                        editField("featureFocal", {
+                          x: editing.featureFocal?.x ?? 50,
+                          y: Number(event.target.value),
+                        })
+                      }
+                    />
+                    <p className="admin-help">
+                      Utsnittet kan variera med skärmstorleken. Bilden på
+                      konsertsidan påverkas inte.
+                    </p>
+                  </>
                 )}
                 <p className="admin-help">
                   <Link href="/admin/images/">Öppna bildbanken</Link>

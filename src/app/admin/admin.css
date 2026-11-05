@@ -775,9 +775,11 @@
 .concert-image-preview {
   display: block;
   width: 100%;
-  max-height: 220px;
+  max-width: 450px;
+  aspect-ratio: 1.5;
+  height: auto;
   object-fit: cover;
-  margin-top: 16px;
+  margin-block: 12px 16px;
   border-radius: 6px;
 }
 

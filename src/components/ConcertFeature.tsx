@@ -10,10 +10,25 @@ import { TicketLink } from "@/components/TicketLink";
 
 export function ConcertFeature({ content }: { content: ConcertContent }) {
   const concert = concertPresentation(content);
+  const choirNames = { mk: "Manskören", dk: "Damkören", kk: "Kammarkören" };
   return (
     <article
       className={`concert-feature${concert.image ? "" : " concert-without-image"}`}
     >
+      {concert.performingChoirs.length > 0 && (
+        <div
+          className="concert-choir-dots"
+          role="img"
+          aria-label={`Medverkande körer: ${concert.performingChoirs.map((choir) => choirNames[choir]).join(", ")}`}
+        >
+          {concert.performingChoirs.map((choir) => (
+            <span
+              key={choir}
+              className={`concert-choir-dot concert-choir-dot-${choir}`}
+            />
+          ))}
+        </div>
+      )}
       {concert.image && (
         <SharedPhoto name={`concert-${concert.slug}-photo`}>
           <div className="concert-feature-image">

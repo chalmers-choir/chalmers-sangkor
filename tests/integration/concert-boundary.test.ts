@@ -131,6 +131,7 @@ test("authorized concert writes reject stale versions, invalid URLs and timezone
       prices: [{ label: "Alla", price: "Gratis" }],
       performingChoirs: ["mk"],
       image: `/media/${image.id}/`,
+      featureFocal: { x: 25, y: 80 },
       imageCredit: "forged",
       featureAlt: "forged",
     },
@@ -138,6 +139,7 @@ test("authorized concert writes reject stale versions, invalid URLs and timezone
   );
   expect(imageState.working.imageCredit).toBe(image.credit);
   expect(imageState.working.featureAlt).toBe(image.alt);
+  expect(imageState.working.featureFocal).toEqual({ x: 25, y: 80 });
   expect(imageState.working.performingChoirs).toEqual(["mk"]);
   imageState = await act("publish", imageState.version, undefined, id);
   expect(imageState.hidden).toBe(true);

@@ -30,7 +30,7 @@ export default async function ConcertsPage() {
           <p>Inga kommande konserter är publicerade just nu.</p>
         )}
       </section>
-      <section className="container section concert-list">
+      <section className="container section concert-list concert-archive">
         <h2>Tidigare konserter</h2>
         {archive.map((concert) => (
           <ConcertFeature key={concert.slug} content={concert} />

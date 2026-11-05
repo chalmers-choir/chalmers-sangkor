@@ -31,7 +31,9 @@ export function ConcertDetail({
           <TicketLink href={concert.ticketUrl} light />
         )}
       </PageIntro>
-      <section className="container section event-layout">
+      <section
+        className={`container section event-layout${isPast ? " event-layout-past" : ""}`}
+      >
         <div>
           {concert.image && (
             <SharedPhoto name={`concert-${concert.slug}-photo`}>
@@ -67,36 +69,36 @@ export function ConcertDetail({
               ))}
           </div>
         </div>
-        <aside
-          className="event-details"
-          aria-label="Praktisk konsertinformation"
-        >
-          <h2>Praktisk information</h2>
-          <div>
-            <h3>
-              <CalendarDays size={19} aria-hidden="true" />
-              Välj föreställning
-            </h3>
-            {concert.performances.map((show) => (
-              <p className="performance" key={show.date}>
-                <time dateTime={show.date}>{show.day}</time>
-                <strong>{show.time}</strong>
+        {!isPast && (
+          <aside
+            className="event-details"
+            aria-label="Praktisk konsertinformation"
+          >
+            <h2>Praktisk information</h2>
+            <div>
+              <h3>
+                <CalendarDays size={19} aria-hidden="true" />
+                Välj föreställning
+              </h3>
+              {concert.performances.map((show) => (
+                <p className="performance" key={show.date}>
+                  <time dateTime={show.date}>{show.day}</time>
+                  <strong>{show.time}</strong>
+                </p>
+              ))}
+            </div>
+            <div>
+              <h3>
+                <MapPin size={19} aria-hidden="true" />
+                Hitta hit
+              </h3>
+              <p>
+                {concert.venue}
+                <br />
+                {concert.address}
               </p>
-            ))}
-          </div>
-          <div>
-            <h3>
-              <MapPin size={19} aria-hidden="true" />
-              Hitta hit
-            </h3>
-            <p>
-              {concert.venue}
-              <br />
-              {concert.address}
-            </p>
-          </div>
-          {!isPast &&
-            (concert.isFree ||
+            </div>
+            {(concert.isFree ||
               concert.prices.length > 0 ||
               concert.paymentNote) && (
               <div>
@@ -120,10 +122,9 @@ export function ConcertDetail({
                 )}
               </div>
             )}
-          {!isPast && concert.ticketUrl && (
-            <TicketLink href={concert.ticketUrl} />
-          )}
-        </aside>
+            {concert.ticketUrl && <TicketLink href={concert.ticketUrl} />}
+          </aside>
+        )}
       </section>
     </PageTransition>
   );
