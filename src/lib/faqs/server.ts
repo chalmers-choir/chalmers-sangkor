@@ -1,5 +1,5 @@
 import "server-only";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import { faqsContract, faqsId } from "./contract";
@@ -7,7 +7,9 @@ function store() {
   return publicationStore(authServices().db, "faqs", faqsContract);
 }
 export async function readPublishedFaqs() {
-  await connection();
+  "use cache";
+  cacheLife("days");
+  cacheTag("publications");
   return store().published(faqsId);
 }
 export async function ownerFaqs(headers: Headers) {

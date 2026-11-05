@@ -2,7 +2,15 @@ import { site } from "@/content/site";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ConcertDetail } from "@/components/ConcertDetail";
-import { readPublishedConcert } from "@/lib/concerts/server";
+import {
+  readPublishedConcert,
+  readPublishedConcerts,
+} from "@/lib/concerts/server";
+import { warmPublicImages } from "@/lib/media/warm-public";
+export async function generateStaticParams() {
+  await warmPublicImages();
+  return (await readPublishedConcerts()).map(({ slug }) => ({ slug }));
+}
 export async function generateMetadata({
   params,
 }: {

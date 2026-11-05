@@ -1,9 +1,6 @@
 import { readPublishedRecruitment } from "@/lib/recruitment/server";
-import { readPublishedConcerts } from "@/lib/concerts/server";
-import {
-  concertCollections,
-  concertPresentation,
-} from "@/lib/concerts/contract";
+import { readConcertCollections } from "@/lib/concerts/server";
+import { concertPresentation } from "@/lib/concerts/contract";
 import { PageTransition } from "@/components/PageTransition";
 import Image from "next/image";
 import Link from "next/link";
@@ -24,12 +21,12 @@ export async function HomePage({
   content: FrontPageContent;
   preview?: boolean;
 }) {
-  const [concerts, recruitment, contacts] = await Promise.all([
-    readPublishedConcerts(),
+  const [collections, recruitment, contacts] = await Promise.all([
+    readConcertCollections(),
     readPublishedRecruitment(),
     readPublishedContacts(),
   ]);
-  const { featured: concert, upcoming } = concertCollections(concerts);
+  const { featured: concert, upcoming } = collections;
   const sections = {
     concerts: (
       <section className="section container" aria-labelledby="concert-heading">

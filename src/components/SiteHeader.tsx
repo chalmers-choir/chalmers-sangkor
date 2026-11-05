@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { startTransition, useState } from "react";
+import { Suspense, startTransition, useState } from "react";
 import { Menu, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,12 +16,58 @@ import {
 } from "@/components/ui/sheet";
 import { navigation } from "@/content/site";
 
-export function SiteHeader() {
+function NavLink({
+  href,
+  children,
+  className,
+  onNavigate,
+}: {
+  href: string;
+  children: React.ReactNode;
+  className?: string;
+  onNavigate?: () => void;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <Link href={href} className={className} onNavigate={onNavigate}>
+          {children}
+        </Link>
+      }
+    >
+      <ActiveLink href={href} className={className} onNavigate={onNavigate}>
+        {children}
+      </ActiveLink>
+    </Suspense>
+  );
+}
+function ActiveLink({
+  href,
+  children,
+  className,
+  onNavigate,
+}: {
+  href: string;
+  children: React.ReactNode;
+  className?: string;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
+  return (
+    <Link
+      href={href}
+      className={className}
+      onNavigate={onNavigate}
+      aria-current={
+        pathname.startsWith(href.replace(/\/$/, "")) ? "page" : undefined
+      }
+    >
+      {children}
+    </Link>
+  );
+}
+export function SiteHeader() {
   const [open, setOpen] = useState(false);
-  function isActive(href: string) {
-    return pathname.startsWith(href.replace(/\/$/, ""));
-  }
   return (
     <header className="site-header">
       <div className="container header-inner">
@@ -45,15 +91,14 @@ export function SiteHeader() {
         </Link>
         <nav className="desktop-nav" aria-label="Huvudnavigation">
           {navigation.map((item, index) => (
-            <Link
+            <NavLink
               key={item.href}
               href={item.href}
               className={index === 3 ? "nav-join" : ""}
-              aria-current={isActive(item.href) ? "page" : undefined}
             >
               {item.label}
               {index === 3 && <ArrowUpRight size={16} aria-hidden="true" />}
-            </Link>
+            </NavLink>
           ))}
         </nav>
         <Sheet open={open} onOpenChange={setOpen}>
@@ -78,15 +123,14 @@ export function SiteHeader() {
             </SheetHeader>
             <nav aria-label="Mobilnavigation" className="mobile-nav">
               {navigation.map((item) => (
-                <Link
+                <NavLink
                   key={item.href}
                   href={item.href}
                   onNavigate={() => startTransition(() => setOpen(false))}
-                  aria-current={isActive(item.href) ? "page" : undefined}
                 >
                   {item.label}
                   <ArrowUpRight aria-hidden="true" />
-                </Link>
+                </NavLink>
               ))}
             </nav>
             <div className="mobile-colors" aria-hidden="true">

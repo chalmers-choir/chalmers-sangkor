@@ -1,5 +1,5 @@
 import "server-only";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
 import { library } from "@/lib/media/server";
 import { imageVersion } from "@/lib/media/contract";
@@ -9,7 +9,9 @@ function store() {
   return publicationStore(authServices().db, "front-page", frontPageContract);
 }
 export async function readPublishedFrontPage() {
-  await connection();
+  "use cache";
+  cacheLife("days");
+  cacheTag("publications");
   return store().published(frontPageId);
 }
 export async function ownerFrontPage(headers: Headers) {

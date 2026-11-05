@@ -198,13 +198,11 @@ test("owner direct uploads bind immutable keys and real SDK signatures before co
       ["/", "/konserter/"],
     );
     let state = await store.read(fixture);
-    expect(
-      (
-        await fetch(base + `/media/${prepared.id}/`, {
-          headers: { "If-None-Match": etag },
-        })
-      ).status,
-    ).toBe(304);
+    const cached = await fetch(base + `/media/${prepared.id}/`, {
+      headers: { "If-None-Match": etag },
+    });
+    expect(cached.status).toBe(304);
+    expect(cached.headers.get("cache-control")).toBe("private, no-cache");
     const hidden = await post(
       "/api/admin/concert/",
       { operation: "hide", id: fixture, expected: state.version },

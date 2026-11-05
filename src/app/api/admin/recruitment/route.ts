@@ -1,4 +1,4 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { ownerRecruitment, mutateRecruitment } from "@/lib/recruitment/server";
 import { PublicationError } from "@/lib/publication/store";
 import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
@@ -38,6 +38,7 @@ export async function POST(request: Request) {
         input.expected,
         input.content,
         async (paths) => {
+          revalidateTag("publications", { expire: 0 });
           for (const path of paths) revalidatePath(path);
         },
       ),

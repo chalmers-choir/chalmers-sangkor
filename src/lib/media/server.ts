@@ -101,6 +101,7 @@ export async function deliverImage(
     // Recheck current references on every request, including conditional requests.
     // No shared cache: revoked references stop delivery immediately on the next request.
     headers.set("ETag", result.blob.etag);
+    if (!preview) headers.set("Cache-Control", "private, no-cache");
     headers.set("Content-Type", result.contentType);
     headers.set("Content-Disposition", "inline");
     if (result.statusCode !== 200 && result.statusCode !== 304)

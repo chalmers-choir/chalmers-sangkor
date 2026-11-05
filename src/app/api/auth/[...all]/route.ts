@@ -1,5 +1,4 @@
 import { authServices } from "@/lib/auth/server";
-export const dynamic = "force-dynamic";
 function handle(request: Request) {
   // Public URLs retain trailing slashes; Better Auth's endpoint router does not.
   const url = new URL(request.url);

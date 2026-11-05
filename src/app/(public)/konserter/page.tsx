@@ -1,5 +1,4 @@
-import { readPublishedConcerts } from "@/lib/concerts/server";
-import { concertCollections } from "@/lib/concerts/contract";
+import { readConcertCollections } from "@/lib/concerts/server";
 import { PageTransition } from "@/components/PageTransition";
 import type { Metadata } from "next";
 import { PageIntro } from "@/components/PageIntro";
@@ -14,9 +13,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/konserter/" },
 };
 export default async function ConcertsPage() {
-  const { upcoming, archive } = concertCollections(
-    await readPublishedConcerts(),
-  );
+  const { upcoming, archive } = await readConcertCollections();
   return (
     <PageTransition pageKey="konserter">
       <PageIntro

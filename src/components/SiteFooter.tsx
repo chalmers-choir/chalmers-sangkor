@@ -2,8 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { navigation, site } from "@/content/site";
+import { cacheLife } from "next/cache";
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  "use cache";
+  cacheLife("days");
   return (
     <footer className="site-footer">
       <div className="container">

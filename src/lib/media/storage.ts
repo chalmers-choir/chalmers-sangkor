@@ -5,7 +5,7 @@ const { get, put, del } = createRequire(import.meta.url)(
 // This is the entire storage boundary; tests replace the external SDK, never authorization.
 export const privateStorage = {
   get(pathname: string, ifNoneMatch?: string) {
-    return get(pathname, { access: "private", ifNoneMatch, useCache: false });
+    return get(pathname, { access: "private", ifNoneMatch, useCache: true });
   },
   del(pathname: string) {
     return del(pathname);
