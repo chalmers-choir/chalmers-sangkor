@@ -1,5 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
+import { Dialog } from "@base-ui/react/dialog";
+import { Pencil, X } from "lucide-react";
 import Link from "@/app/admin/AdminLink";
 import { useRouter } from "next/navigation";
 import type { ownerRecruitment } from "@/lib/recruitment/server";
@@ -8,6 +10,8 @@ type State = Awaited<ReturnType<typeof ownerRecruitment>>;
 export function RecruitmentEditor({ initial }: { initial: State }) {
   const [state, setState] = useState(initial);
   const [draft, setDraft] = useState(initial.working);
+  const [editing, setEditing] = useState(initial.working);
+  const [dialog, setDialog] = useState<"semester" | "content" | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
@@ -64,10 +68,6 @@ export function RecruitmentEditor({ initial }: { initial: State }) {
         </div>
       </div>
       <h1>Redigera rekrytering</h1>
-      <p className="admin-help">
-        En gemensam ansökningsomgång för Manskören, Damkören och Kammarkören.
-        Informationen visas på startsidan och sidan Sök till kören.
-      </p>
       {state.refreshPending && (
         <p role="status">Uppdatering av publika sidor väntar.</p>
       )}
@@ -78,68 +78,180 @@ export function RecruitmentEditor({ initial }: { initial: State }) {
           act("save");
         }}
       >
-        <fieldset disabled={pending}>
-          <legend>Ansökningsomgång</legend>
-          <div>
-            <label htmlFor="semester">Period eller termin</label>
-            <input
-              id="semester"
-              required
-              value={draft.semester}
-              onChange={(e) => setDraft({ ...draft, semester: e.target.value })}
-            />
-          </div>
-          <div>
-            <label htmlFor="status">Ansökningens status</label>
-            <select
-              id="status"
-              value={draft.status}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  status: e.target.value as "open" | "closed",
-                })
-              }
+        <label className="admin-switch">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={draft.status === "open"}
+            disabled={pending}
+            onChange={(event) =>
+              setDraft({
+                ...draft,
+                status: event.target.checked ? "open" : "closed",
+              })
+            }
+          />
+          Ansökan är {draft.status === "open" ? "öppen" : "stängd"}
+        </label>
+        <section
+          className="recruitment-admin-preview"
+          aria-label="Förhandsvisning av rekrytering"
+        >
+          <div className="recruitment-preview-row">
+            <span className="recruitment-preview-semester">
+              {draft.semester}
+            </span>
+            <button
+              type="button"
+              className="concert-edit-trigger"
+              disabled={pending}
+              onClick={() => {
+                setEditing(draft);
+                setDialog("semester");
+              }}
+              aria-label="Redigera period eller termin"
             >
-              <option value="open">Öppen</option>
-              <option value="closed">Stängd</option>
-            </select>
+              <Pencil size={18} aria-hidden="true" /> Redigera period
+            </button>
           </div>
-          {(
-            [
-              ["applicationText", "Information när ansökan är öppen", "text"],
-              ["applicationUrl", "Ansökningslänk (https)", "url"],
-              ["interestText", "Information när ansökan är stängd", "text"],
-              ["interestUrl", "Länk till intresseformulär (https)", "url"],
-            ] as const
-          ).map(([key, label, type]) => (
-            <div key={key}>
-              <label htmlFor={key}>{label}</label>
-              {type === "text" ? (
-                <textarea
-                  id={key}
-                  rows={5}
-                  value={draft[key]}
-                  onChange={(e) =>
-                    setDraft({ ...draft, [key]: e.target.value })
-                  }
-                />
-              ) : (
-                <input
-                  id={key}
-                  type="url"
-                  value={draft[key]}
-                  onChange={(e) =>
-                    setDraft({ ...draft, [key]: e.target.value })
-                  }
-                />
-              )}
-            </div>
-          ))}
-          <p className="admin-help">
-            Text och länk för vald status krävs vid publicering.
+          <h2>Nästa kapitel kan bli ditt.</h2>
+          <p className="recruitment-status">
+            <span aria-hidden="true" />
+            Ansökan är {draft.status === "open" ? "öppen" : "stängd"}
           </p>
-        </fieldset>
+          <p>
+            {draft.status === "open"
+              ? draft.applicationText
+              : draft.interestText}
+          </p>
+          {(draft.status === "open"
+            ? draft.applicationUrl
+            : draft.interestUrl) && (
+            <span className="recruitment-preview-button">
+              {draft.status === "open" ? "Ansök till kören" : "Anmäl intresse"}
+            </span>
+          )}
+          <div>
+            <button
+              type="button"
+              className="concert-edit-trigger recruitment-preview-edit"
+              disabled={pending}
+              onClick={() => {
+                setEditing(draft);
+                setDialog("content");
+              }}
+            >
+              <Pencil size={18} aria-hidden="true" /> Redigera{" "}
+              {draft.status === "open" ? "öppen" : "stängd"} ansökan
+            </button>
+          </div>
+        </section>
+        <Dialog.Root
+          open={dialog !== null}
+          onOpenChange={(open) => {
+            if (!open) setDialog(null);
+          }}
+        >
+          <Dialog.Portal>
+            <Dialog.Backdrop className="concert-dialog-backdrop" />
+            <Dialog.Popup className="concert-dialog concert-edit-dialog">
+              <div className="concert-dialog-heading">
+                <Dialog.Title>
+                  {dialog === "semester"
+                    ? "Redigera period eller termin"
+                    : `Redigera ${draft.status === "open" ? "öppen" : "stängd"} ansökan`}
+                </Dialog.Title>
+                <Dialog.Close
+                  className="concert-dialog-close"
+                  aria-label="Stäng"
+                >
+                  <X aria-hidden="true" />
+                </Dialog.Close>
+              </div>
+              <form
+                className="admin-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setDraft(editing);
+                  setDialog(null);
+                }}
+              >
+                {dialog === "semester" ? (
+                  <div>
+                    <label htmlFor="semester">Period eller termin</label>
+                    <input
+                      id="semester"
+                      required
+                      value={editing.semester}
+                      onChange={(event) =>
+                        setEditing({ ...editing, semester: event.target.value })
+                      }
+                    />
+                  </div>
+                ) : (
+                  <>
+                    <div>
+                      <label htmlFor="recruitment-text">Information</label>
+                      <textarea
+                        id="recruitment-text"
+                        rows={5}
+                        value={
+                          draft.status === "open"
+                            ? editing.applicationText
+                            : editing.interestText
+                        }
+                        onChange={(event) =>
+                          setEditing({
+                            ...editing,
+                            [draft.status === "open"
+                              ? "applicationText"
+                              : "interestText"]: event.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="recruitment-url">
+                        {draft.status === "open"
+                          ? "Ansökningslänk (https)"
+                          : "Länk till intresseformulär (https)"}
+                      </label>
+                      <input
+                        id="recruitment-url"
+                        type="url"
+                        value={
+                          draft.status === "open"
+                            ? editing.applicationUrl
+                            : editing.interestUrl
+                        }
+                        onChange={(event) =>
+                          setEditing({
+                            ...editing,
+                            [draft.status === "open"
+                              ? "applicationUrl"
+                              : "interestUrl"]: event.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                    <p className="admin-help">
+                      Text och länk för vald status krävs vid publicering.
+                    </p>
+                  </>
+                )}
+                <div className="editor-actions">
+                  <button className="admin-button" type="submit">
+                    Klar
+                  </button>
+                  <Dialog.Close className="admin-button admin-secondary">
+                    Avbryt
+                  </Dialog.Close>
+                </div>
+              </form>
+            </Dialog.Popup>
+          </Dialog.Portal>
+        </Dialog.Root>
         {error && (
           <p role="alert">
             {error} <a href="/admin/recruitment/">Läs in senaste versionen</a>

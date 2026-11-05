@@ -235,16 +235,18 @@ export function ContactsEditor({
           act("save");
         }}
       >
-        {draft.map((contact, index) => (
-          <ContactCard
-            key={contact.purpose}
-            contact={contact}
-            images={images}
-            onChange={(value) =>
-              setDraft(draft.map((item, i) => (i === index ? value : item)))
-            }
-          />
-        ))}
+        <div className="contact-admin-grid">
+          {draft.map((contact, index) => (
+            <ContactCard
+              key={contact.purpose}
+              contact={contact}
+              images={images}
+              onChange={(value) =>
+                setDraft(draft.map((item, i) => (i === index ? value : item)))
+              }
+            />
+          ))}
+        </div>
         {error && (
           <p role="alert">
             {error} <a href="/admin/contacts/">Läs in senaste versionen</a>

@@ -9,7 +9,7 @@ import { ActionLink } from "@/components/ActionLink";
 import { ChoirCards } from "@/components/ChoirCards";
 import { ConcertFeature } from "@/components/ConcertFeature";
 import { JoinBanner } from "@/components/JoinBanner";
-import { HeroMotion } from "@/components/HeroMotion";
+import { HomeHero } from "@/components/HomeHero";
 
 import type { FrontPageContent } from "@/lib/front-page/contract";
 import { readPublishedContacts } from "@/lib/contacts/server";
@@ -121,44 +121,25 @@ export async function HomePage({
   };
   return (
     <PageTransition pageKey=".">
-      <section className="hero">
-        <div className="container hero-grid">
-          <div className="hero-copy">
-            <HeroMotion title={content.title} />
-            <p>{content.description}</p>
-            <div className="action-row">
-              <ActionLink href={content.primary.href} className="button-light">
-                {content.primary.label}
-              </ActionLink>
-              <Link href={content.secondary.href} className="hero-text-link">
-                {content.secondary.label}
-                <ArrowUpRight size={18} aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-          <div className="hero-visual">
-            <div className="hero-image">
-              <PublishedImage
-                src={
-                  preview
-                    ? content.image.replace("/media/", "/api/admin/media/")
-                    : content.image
-                }
-                alt={content.alt}
-                style={{
-                  objectPosition: `${content.focal.x}% ${content.focal.y}%`,
-                }}
-                fill
-                loading="eager"
-                sizes="(max-width: 800px) 100vw, 55vw"
-              />
-            </div>
-            {content.credit && (
-              <p className="hero-image-caption">Foto: {content.credit}</p>
-            )}
-          </div>
-        </div>
-      </section>
+      <HomeHero
+        content={content}
+        image={
+          <PublishedImage
+            src={
+              preview
+                ? content.image.replace("/media/", "/api/admin/media/")
+                : content.image
+            }
+            alt={content.alt}
+            style={{
+              objectPosition: `${content.focal.x}% ${content.focal.y}%`,
+            }}
+            fill
+            loading="eager"
+            sizes="(max-width: 800px) 100vw, 55vw"
+          />
+        }
+      />
 
       {content.sections
         .filter((section) => section.visible)

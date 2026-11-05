@@ -43,12 +43,28 @@ export function BannerEditor({ initial }: { initial: State }) {
   }
   return (
     <section className="admin-panel">
-      <Link href="/admin/">← Administration</Link>
+      <div className="faq-panel-top">
+        <Link href="/admin/">← Administration</Link>
+        <div className="faq-status-tags" aria-live="polite">
+          <span className={dirty ? "faq-tag-warning" : "faq-tag-success"}>
+            {dirty ? "Osparade ändringar" : "Utkast sparat"}
+          </span>
+          <span
+            className={
+              state.current && !unpublished
+                ? "faq-tag-success"
+                : "faq-tag-warning"
+            }
+          >
+            {!state.current
+              ? "Inte publicerad"
+              : unpublished
+                ? "Opublicerade ändringar"
+                : "Publicerad"}
+          </span>
+        </div>
+      </div>
       <h1>Tillfällig banner</h1>
-      <p>
-        Visa ett tillfälligt meddelande högst upp på webbplatsen. Spara utkastet
-        och publicera för att ändringen ska visas.
-      </p>
       <form
         className="admin-form"
         onSubmit={(e) => {
@@ -56,43 +72,52 @@ export function BannerEditor({ initial }: { initial: State }) {
           act("save");
         }}
       >
-        <label>
+        <label className="admin-switch">
           <input
             type="checkbox"
+            role="switch"
             checked={draft.enabled}
             onChange={(e) => setDraft({ ...draft, enabled: e.target.checked })}
-          />{" "}
+          />
           Visa bannern
         </label>
-        <label htmlFor="banner-text">Text</label>
-        <input
-          id="banner-text"
-          maxLength={300}
-          value={draft.text}
-          onChange={(e) => setDraft({ ...draft, text: e.target.value })}
-          required={draft.enabled}
-        />
-        <label htmlFor="banner-url">Länk (valfri)</label>
-        <input
-          id="banner-url"
-          maxLength={2048}
-          value={draft.url}
-          onChange={(e) => setDraft({ ...draft, url: e.target.value })}
-          placeholder="/konserter/ eller https://..."
-        />
-        <label htmlFor="banner-color">Bakgrundsfärg</label>
-        <input
-          id="banner-color"
-          type="color"
-          value={draft.color}
-          onChange={(e) => setDraft({ ...draft, color: e.target.value })}
-        />
-        <label>
+        <div>
+          <label htmlFor="banner-text">Text</label>
+          <input
+            id="banner-text"
+            maxLength={300}
+            value={draft.text}
+            onChange={(e) => setDraft({ ...draft, text: e.target.value })}
+            required={draft.enabled}
+          />
+        </div>
+        <div>
+          <label htmlFor="banner-url">Länk (valfri)</label>
+          <input
+            id="banner-url"
+            maxLength={2048}
+            value={draft.url}
+            onChange={(e) => setDraft({ ...draft, url: e.target.value })}
+            placeholder="/konserter/ eller https://..."
+          />
+        </div>
+        <div>
+          <label htmlFor="banner-color">Bakgrundsfärg</label>
+          <input
+            id="banner-color"
+            type="color"
+            className="admin-color-picker"
+            value={draft.color}
+            onChange={(e) => setDraft({ ...draft, color: e.target.value })}
+          />
+        </div>
+        <label className="admin-switch">
           <input
             type="checkbox"
+            role="switch"
             checked={draft.scroll}
             onChange={(e) => setDraft({ ...draft, scroll: e.target.checked })}
-          />{" "}
+          />
           Upprepa och rulla texten
         </label>
         {draft.text && (
@@ -101,15 +126,9 @@ export function BannerEditor({ initial }: { initial: State }) {
             <TemporaryBanner banner={{ ...draft, enabled: true, url: "" }} />
           </>
         )}
-        <p aria-live="polite">
-          {dirty ? "Osparade ändringar" : "Utkast sparat"} ·{" "}
-          {!state.current
-            ? "Inte publicerad"
-            : unpublished
-              ? "Opublicerade ändringar"
-              : "Publicerad"}
-        </p>
-        {message && <p role="status">{message}</p>}
+        {message && message !== "Utkast sparat." && (
+          <p role="status">{message}</p>
+        )}
         {error && (
           <p role="alert">
             {error} <a href="/admin/banner/">Läs in senaste versionen</a>
