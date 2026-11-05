@@ -149,7 +149,7 @@ export async function HomePage({
                   objectPosition: `${content.focal.x}% ${content.focal.y}%`,
                 }}
                 fill
-                priority
+                loading="eager"
                 sizes="(max-width: 800px) 100vw, 55vw"
               />
             </div>

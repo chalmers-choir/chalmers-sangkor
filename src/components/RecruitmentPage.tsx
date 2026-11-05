@@ -35,7 +35,7 @@ export async function RecruitmentPage({
             alt="En repetition med körsångare och noter i en ljus lokal."
             fill
             sizes="(max-width: 800px) 100vw, 50vw"
-            priority
+            loading="eager"
           />
         </div>
         <div className="recruitment-copy">

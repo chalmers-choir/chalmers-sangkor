@@ -57,7 +57,7 @@ export function ChoirDetail({
               alt={choir.alt}
               width={1500}
               height={1000}
-              priority
+              loading="eager"
               sizes="(max-width: 800px) 100vw, 50vw"
             />
             {choir.credit && <figcaption>Foto: {choir.credit}</figcaption>}

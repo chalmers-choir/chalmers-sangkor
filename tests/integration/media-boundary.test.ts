@@ -198,11 +198,18 @@ test("owner direct uploads bind immutable keys and real SDK signatures before co
       ["/", "/konserter/"],
     );
     let state = await store.read(fixture);
+    const published = await fetch(base + `/media/${prepared.id}/`);
+    expect(published.status).toBe(200);
+    expect(published.headers.get("cache-control")).toBe(
+      "public, max-age=120, s-maxage=60, must-revalidate",
+    );
     const cached = await fetch(base + `/media/${prepared.id}/`, {
       headers: { "If-None-Match": etag },
     });
     expect(cached.status).toBe(304);
-    expect(cached.headers.get("cache-control")).toBe("private, no-cache");
+    expect(cached.headers.get("cache-control")).toBe(
+      "public, max-age=120, s-maxage=60, must-revalidate",
+    );
     const hidden = await post(
       "/api/admin/concert/",
       { operation: "hide", id: fixture, expected: state.version },
@@ -210,13 +217,11 @@ test("owner direct uploads bind immutable keys and real SDK signatures before co
     );
     expect(hidden.status).toBe(200);
     state = (await hidden.json()).state;
-    expect(
-      (
-        await fetch(base + `/media/${prepared.id}/`, {
-          headers: { "If-None-Match": etag },
-        })
-      ).status,
-    ).toBe(404);
+    const withdrawn = await fetch(base + `/media/${prepared.id}/`, {
+      headers: { "If-None-Match": etag },
+    });
+    expect(withdrawn.status).toBe(404);
+    expect(withdrawn.headers.get("cache-control")).toContain("no-store");
     const shown = await post(
       "/api/admin/concert/",
       { operation: "show", id: fixture, expected: state.version },

@@ -54,7 +54,7 @@ export function ConcertDetail({
                   width={1024}
                   height={683}
                   sizes="(max-width: 800px) 100vw, 65vw"
-                  priority
+                  loading="eager"
                 />
                 {concert.imageCredit && (
                   <figcaption>Foto: {concert.imageCredit}</figcaption>

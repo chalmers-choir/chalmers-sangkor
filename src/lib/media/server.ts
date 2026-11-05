@@ -98,14 +98,17 @@ export async function deliverImage(
       request.headers.get("if-none-match") ?? undefined,
     );
     if (!result) return new Response(null, { status: 404, headers });
-    // Recheck current references on every request, including conditional requests.
-    // No shared cache: revoked references stop delivery immediately on the next request.
+    // On a cache miss, check current references before serving bytes or a 304.
     headers.set("ETag", result.blob.etag);
-    if (!preview) headers.set("Cache-Control", "private, no-cache");
     headers.set("Content-Type", result.contentType);
     headers.set("Content-Disposition", "inline");
     if (result.statusCode !== 200 && result.statusCode !== 304)
       return new Response(null, { status: 502, headers });
+    if (!preview)
+      headers.set(
+        "Cache-Control",
+        "public, max-age=120, s-maxage=60, must-revalidate",
+      );
     return new Response(result.statusCode === 304 ? null : result.stream, {
       status: result.statusCode,
       headers,
