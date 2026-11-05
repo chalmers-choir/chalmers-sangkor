@@ -9,3 +9,4 @@ playwright-report/
 .next/
 .next-build/
 node_modules/
+.playwright-cli/

@@ -52,3 +52,5 @@ next-env.d.ts
 /.local/
 
 /.local-media/
+
+/.playwright-cli/
