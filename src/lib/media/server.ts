@@ -57,6 +57,7 @@ export async function uploadRequest(request: Request) {
       if (
         pending.pathname !== pathname ||
         pending.ready ||
+        pending.deletionPending ||
         pending.expiresAt.getTime() <= Date.now()
       )
         throw new PublicationError(

@@ -90,6 +90,7 @@ try {
       "tests/integration/contacts-contract.test.ts",
       "tests/integration/recruitment-contract.test.ts",
       "tests/integration/media.test.ts",
+      "tests/integration/media-lifecycle.test.ts",
       "tests/integration/media-import.test.ts",
     ],
     env,

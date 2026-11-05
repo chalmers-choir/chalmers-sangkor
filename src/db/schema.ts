@@ -205,6 +205,8 @@ export const mediaVersions = pgTable("media_version", {
   credit: text("credit").notNull(),
   revision: integer("revision").notNull().default(1),
   ready: boolean("ready").notNull().default(false),
+  deletionPending: boolean("deletion_pending").notNull().default(false),
+  cleanupComplete: boolean("cleanup_complete").notNull().default(false),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()

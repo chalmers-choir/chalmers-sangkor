@@ -11,7 +11,18 @@ export function imageVersion(address: string) {
     )?.[1] ?? null
   );
 }
+export type ImageUsage = {
+  unitId: string;
+  label: string;
+  snapshot: "working" | "current" | "previous";
+};
+export function imageChoiceLabel(image: LibraryImage) {
+  return `${image.alt} · filversion ${image.fileVersion ?? 1}${image.credit ? ` · ${image.credit}` : ""}`;
+}
 export type LibraryImage = {
+  fileVersion?: number;
+  usage?: ImageUsage[];
+  deletionPending?: boolean;
   id: string;
   mediaId: string;
   alt: string;

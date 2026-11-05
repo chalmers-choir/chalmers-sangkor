@@ -130,7 +130,7 @@ test("authenticated identities without website permission are denied", async () 
         (await fetch(base + path, { headers: { Cookie: cookie } })).status,
       ).toBe(403);
     }
-    for (const operation of ["prepare", "metadata", "recover"]) {
+    for (const operation of ["prepare", "metadata", "recover", "remove"]) {
       expect(
         (
           await fetch(base + "/api/admin/media/", {
