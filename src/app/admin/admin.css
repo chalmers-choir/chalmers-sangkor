@@ -181,12 +181,86 @@
   flex-wrap: wrap;
   gap: 12px;
 }
-.faq-order-actions {
-  gap: 8px;
+.faq-editor-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
 }
-.faq-order-actions .admin-button {
-  min-height: 44px;
-  padding: 8px 12px;
+.faq-editor-header {
+  display: flex;
+  align-items: center;
+}
+.faq-editor-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  padding: 16px 20px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.faq-editor-toggle span {
+  overflow-wrap: anywhere;
+}
+.faq-editor-toggle svg {
+  flex: none;
+  transition: transform 150ms ease;
+}
+.faq-editor-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.faq-card-actions {
+  display: flex;
+  padding-right: 12px;
+}
+.faq-card-actions button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.faq-card-actions button:hover:not(:disabled),
+.faq-editor-toggle:hover {
+  background: var(--secondary);
+}
+.faq-card-actions button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.faq-card-actions svg,
+.faq-editor-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+.faq-editor-card button:focus-visible {
+  outline: 3px solid #476fc4;
+  outline-offset: -3px;
+}
+.admin-form .faq-editor-card fieldset {
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+}
+.admin-form .faq-editor-card fieldset[hidden] {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .faq-editor-toggle svg {
+    transition: none;
+  }
 }
 .publication-status,
 .preview-notice {

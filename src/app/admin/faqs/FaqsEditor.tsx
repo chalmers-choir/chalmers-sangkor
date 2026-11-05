@@ -1,6 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import Link from "next/link";
+import { ArrowDown, ArrowUp, ChevronDown, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { ownerFaqs } from "@/lib/faqs/server";
 import { rehearsalFaqId } from "@/lib/faqs/contract";
@@ -9,6 +10,7 @@ type State = Awaited<ReturnType<typeof ownerFaqs>>;
 export function FaqsEditor({ initial }: { initial: State }) {
   const [state, setState] = useState(initial);
   const [draft, setDraft] = useState(initial.working);
+  const [openIds, setOpenIds] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
@@ -73,103 +75,133 @@ export function FaqsEditor({ initial }: { initial: State }) {
         }}
       >
         {draft.map((faq, index) => (
-          <fieldset key={faq.id} disabled={pending}>
-            <legend>Fråga {index + 1}</legend>
-            <label htmlFor={`question-${faq.id}`}>Fråga</label>
-            <input
-              id={`question-${faq.id}`}
-              required
-              maxLength={500}
-              value={faq.question}
-              onChange={(e) =>
-                setDraft(
-                  draft.map((f) =>
-                    f.id === faq.id ? { ...f, question: e.target.value } : f,
-                  ),
-                )
-              }
-            />
-            {faq.id === rehearsalFaqId ? (
-              <>
-                <label htmlFor={`answer-${faq.id}`}>
-                  Inledning till svaret (valfritt)
-                </label>
-                <textarea
-                  id={`answer-${faq.id}`}
-                  maxLength={5000}
-                  value={faq.answer}
-                  onChange={(e) =>
-                    setDraft(
-                      draft.map((f) =>
-                        f.id === faq.id ? { ...f, answer: e.target.value } : f,
-                      ),
-                    )
-                  }
-                />
-                <p>
-                  Efter inledningen visas körernas publicerade repetitionstider.
-                  De uppdateras när en kör publiceras.{" "}
-                  <Link href="/admin/choirs/">Redigera körer →</Link>
-                </p>
-              </>
-            ) : (
-              <>
-                <label htmlFor={`answer-${faq.id}`}>Svar</label>
-                <textarea
-                  id={`answer-${faq.id}`}
-                  required
-                  maxLength={5000}
-                  value={faq.answer}
-                  onChange={(e) =>
-                    setDraft(
-                      draft.map((f) =>
-                        f.id === faq.id ? { ...f, answer: e.target.value } : f,
-                      ),
-                    )
-                  }
-                />
-              </>
-            )}
-            <div className="editor-actions faq-order-actions">
+          <div className="faq-editor-card" key={faq.id}>
+            <div className="faq-editor-header">
               <button
-                className="admin-button admin-secondary"
+                className="faq-editor-toggle"
                 type="button"
-                disabled={index === 0}
-                onClick={() => move(index, -1)}
-                aria-label={`Flytta fråga ${index + 1} uppåt`}
+                aria-expanded={openIds.includes(faq.id)}
+                aria-controls={`faq-fields-${faq.id}`}
+                onClick={() =>
+                  setOpenIds((ids) =>
+                    ids.includes(faq.id)
+                      ? ids.filter((id) => id !== faq.id)
+                      : [...ids, faq.id],
+                  )
+                }
               >
-                Flytta upp
+                <span>{faq.question || "Ny fråga"}</span>
+                <ChevronDown aria-hidden="true" />
               </button>
-              <button
-                className="admin-button admin-secondary"
-                type="button"
-                disabled={index === draft.length - 1}
-                onClick={() => move(index, 1)}
-                aria-label={`Flytta fråga ${index + 1} nedåt`}
-              >
-                Flytta ned
-              </button>
-              <button
-                className="admin-button admin-secondary"
-                type="button"
-                onClick={() => setDraft(draft.filter((f) => f.id !== faq.id))}
-                aria-label={`Ta bort fråga ${index + 1}`}
-              >
-                Ta bort
-              </button>
+              <div className="faq-card-actions">
+                <button
+                  type="button"
+                  disabled={pending || index === 0}
+                  onClick={() => move(index, -1)}
+                  aria-label={`Flytta fråga ${index + 1} uppåt`}
+                >
+                  <ArrowUp aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  disabled={pending || index === draft.length - 1}
+                  onClick={() => move(index, 1)}
+                  aria-label={`Flytta fråga ${index + 1} nedåt`}
+                >
+                  <ArrowDown aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => setDraft(draft.filter((f) => f.id !== faq.id))}
+                  aria-label={`Ta bort fråga ${index + 1}`}
+                >
+                  <Trash2 aria-hidden="true" />
+                </button>
+              </div>
             </div>
-          </fieldset>
+            <fieldset
+              id={`faq-fields-${faq.id}`}
+              disabled={pending}
+              hidden={!openIds.includes(faq.id)}
+              onInvalid={(event) => {
+                event.currentTarget.hidden = false;
+                setOpenIds((ids) =>
+                  ids.includes(faq.id) ? ids : [...ids, faq.id],
+                );
+              }}
+            >
+              <label htmlFor={`question-${faq.id}`}>Fråga</label>
+              <input
+                id={`question-${faq.id}`}
+                required
+                maxLength={500}
+                value={faq.question}
+                onChange={(e) =>
+                  setDraft(
+                    draft.map((f) =>
+                      f.id === faq.id ? { ...f, question: e.target.value } : f,
+                    ),
+                  )
+                }
+              />
+              {faq.id === rehearsalFaqId ? (
+                <>
+                  <label htmlFor={`answer-${faq.id}`}>
+                    Inledning till svaret (valfritt)
+                  </label>
+                  <textarea
+                    id={`answer-${faq.id}`}
+                    maxLength={5000}
+                    value={faq.answer}
+                    onChange={(e) =>
+                      setDraft(
+                        draft.map((f) =>
+                          f.id === faq.id
+                            ? { ...f, answer: e.target.value }
+                            : f,
+                        ),
+                      )
+                    }
+                  />
+                  <p>
+                    Efter inledningen visas körernas publicerade
+                    repetitionstider. De uppdateras när en kör publiceras.{" "}
+                    <Link href="/admin/choirs/">Redigera körer →</Link>
+                  </p>
+                </>
+              ) : (
+                <>
+                  <label htmlFor={`answer-${faq.id}`}>Svar</label>
+                  <textarea
+                    id={`answer-${faq.id}`}
+                    required
+                    maxLength={5000}
+                    value={faq.answer}
+                    onChange={(e) =>
+                      setDraft(
+                        draft.map((f) =>
+                          f.id === faq.id
+                            ? { ...f, answer: e.target.value }
+                            : f,
+                        ),
+                      )
+                    }
+                  />
+                </>
+              )}
+            </fieldset>
+          </div>
         ))}
         <button
           className="admin-button admin-secondary"
           type="button"
           disabled={pending || draft.length >= 100}
-          onClick={() =>
-            setDraft([
-              ...draft,
-              { id: crypto.randomUUID(), question: "", answer: "" },
-            ])
-          }
+          onClick={() => {
+            const id = crypto.randomUUID();
+            setDraft([...draft, { id, question: "", answer: "" }]);
+            setOpenIds((ids) => [...ids, id]);
+          }}
         >
           Lägg till fråga
         </button>
