@@ -1,5 +1,5 @@
 import "server-only";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
 import { library } from "@/lib/media/server";
 import { imageVersion } from "@/lib/media/contract";
@@ -10,7 +10,9 @@ function store() {
   return publicationStore(authServices().db, "choir", choirContract);
 }
 export async function readPublishedChoirs() {
-  await connection();
+  "use cache";
+  cacheLife("days");
+  cacheTag("publications");
   const contents = await Promise.all(
     choirIds.map((id) => store().published(`choir:${id}`)),
   );

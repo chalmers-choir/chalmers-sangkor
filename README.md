@@ -80,7 +80,7 @@ bun run test:server
 
 `test:server` creates fresh disposable Docker PostgreSQL, migrates twice, runs
 the seed twice, creates only an `example.test` owner through the real CLI, builds
-without database/auth environment variables, starts the production server and
+with the disposable database and fixture storage, starts the production server and
 runs transactional publication/concurrency/recovery and HTTP authorization checks,
 public link/landmark checks, and Playwright desktop/mobile workflows. Browser
 workflows run serially against shared fixtures.

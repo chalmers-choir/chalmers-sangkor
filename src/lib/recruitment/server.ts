@@ -1,5 +1,5 @@
 import "server-only";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import {
@@ -15,7 +15,9 @@ function store() {
   );
 }
 export async function readPublishedRecruitment() {
-  await connection();
+  "use cache";
+  cacheLife("days");
+  cacheTag("publications");
   return store().published(recruitmentId);
 }
 export async function ownerRecruitment(headers: Headers) {

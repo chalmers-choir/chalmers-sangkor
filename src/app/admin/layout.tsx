@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { LogoutButton } from "./LogoutButton";
 import "./admin.css";
+export const instant = false;
 export const metadata: Metadata = {
   title: "Administration",
   robots: { index: false, follow: false, nocache: true },

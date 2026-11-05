@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { publicationUnits } from "@/db/schema";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
 import { library } from "@/lib/media/server";
 import { imageVersion } from "@/lib/media/contract";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
@@ -16,12 +16,16 @@ function store() {
   return publicationStore(authServices().db, "concert", concertContract);
 }
 export async function readPublishedConcerts() {
-  await connection();
+  "use cache";
+  cacheLife("days");
+  cacheTag("publications");
   return store().publishedList();
 }
 export async function readPublishedConcert(slug?: string) {
+  "use cache";
+  cacheLife("days");
+  cacheTag("publications");
   if (!slug) return concertCollections(await readPublishedConcerts()).featured;
-  await connection();
   const [row] = await authServices()
     .db.select({ current: publicationUnits.current })
     .from(publicationUnits)
@@ -34,6 +38,12 @@ export async function readPublishedConcert(slug?: string) {
     )
     .limit(1);
   return row?.current ? concertContract.parse(row.current) : null;
+}
+export async function readConcertCollections() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("publications");
+  return concertCollections(await readPublishedConcerts());
 }
 export async function ownerConcerts(headers: Headers) {
   await requireWebsiteOwner(headers);

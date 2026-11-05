@@ -7,6 +7,7 @@ import { AdminAccessError } from "@/lib/auth/server";
 import { HomePage } from "@/components/HomePage";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+export const instant = false;
 export const metadata: Metadata = {
   title: "Förhandsvisning av startsidan",
   robots: { index: false, follow: false, nocache: true },

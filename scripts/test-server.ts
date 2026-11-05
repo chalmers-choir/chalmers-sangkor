@@ -62,6 +62,7 @@ try {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     ...local,
+    EXPOSE_TESTING_API: "1",
     NEXT_DIST_DIR: ".next-build",
     NODE_OPTIONS: `--require=${join(process.cwd(), "tests/media/blob-preload.cjs")}`,
     TEST_BLOB_DIRECTORY: join(directory, "blobs"),
@@ -96,14 +97,7 @@ try {
     ],
     env,
   );
-  const buildEnv = { ...env };
-  delete buildEnv.DATABASE_URL;
-  delete buildEnv.BETTER_AUTH_SECRET;
-  delete buildEnv.BETTER_AUTH_URL;
-  delete buildEnv.BLOB_READ_WRITE_TOKEN;
-  delete buildEnv.TEST_BLOB_DIRECTORY;
-  delete buildEnv.NODE_OPTIONS;
-  await run(["bun", "run", "build"], buildEnv);
+  await run(["bun", "run", "build"], env);
   await startServer(env);
   await run(
     [

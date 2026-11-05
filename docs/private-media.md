@@ -82,9 +82,12 @@ serialize on the retained row; metadata revision checks remain independent.
 `/media/<version>/` permits bytes only while an actual `image` reference exists in
 a **current, visible** published snapshot. It does not accept storage keys or private
 object URLs. Authorization precedes conditional ETag responses, including 304.
-Both routes send `Cache-Control: private, no-store, max-age=0`, `nosniff` and
-noindex headers. There is deliberately no shared image cache: a new request after
-reference withdrawal returns 404. Previously displayed/downloaded bytes cannot
+Owner previews send `Cache-Control: private, no-store, max-age=0`. Public images
+allow private browser caching with mandatory ETag revalidation on every use.
+Both routes send `nosniff` and noindex headers. Immutable private Blob versions
+are warmed into the provider's CDN during a database-backed build; the CDN is
+only accessed after the application checks the current reference. A new request
+after reference withdrawal returns 404. Previously displayed/downloaded bytes cannot
 be recalled. Hiding a concert withdraws its public image reference without discarding its live
 snapshot. Concerts have no restore operation; hide/show never publishes a working
 draft. Publication affects new server reads; anonymous tabs with an already

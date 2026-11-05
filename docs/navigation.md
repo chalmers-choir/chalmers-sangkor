@@ -1,15 +1,14 @@
 # Navigation and motion
 
-The public site uses a production Next.js server. Home, concert listing and
-concert detail read the current published snapshot per request; other public
-pages remain prerendered. `NavigationPrefetch` warms the bounded public inventory
-with the documented router API. Static pages are prepared in full; dynamic
-concert routes may need a server request on navigation. Actual concert action
+The public site uses Cache Components to prerender published content from the
+database. `NavigationPrefetch` warms the bounded public inventory with the
+documented router API. Newly published concert routes can still need a server
+request on their first visit. Actual concert action
 links use supported `prefetch={true}` to prepare their full route when visible.
 Background inventory warming skips development, Save-Data and 2G connections.
 Normal links work before prefetch completes and without native view transitions.
 
-Publishing through a Server Action invalidates the affected paths and the
+Publishing through an editor action or API invalidates published data and affected paths and the
 owner's prepared client routes. This does not broadcast to other browsers.
 Already-open anonymous pages can remain unchanged until navigation or reload;
 the publication regression test explicitly verifies this behavior. Drafts are

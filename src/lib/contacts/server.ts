@@ -1,5 +1,5 @@
 import "server-only";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
 import { library } from "@/lib/media/server";
 import { imageVersion } from "@/lib/media/contract";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
@@ -9,7 +9,9 @@ function store() {
   return publicationStore(authServices().db, "contacts", contactsContract);
 }
 export async function readPublishedContacts() {
-  await connection();
+  "use cache";
+  cacheLife("days");
+  cacheTag("publications");
   return store().published(contactsId);
 }
 export async function ownerContacts(headers: Headers) {
