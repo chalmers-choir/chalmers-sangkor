@@ -1,6 +1,7 @@
 import { site } from "@/content/site";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { ConcertDetail } from "@/components/ConcertDetail";
 import { readPublishedConcert } from "@/lib/concerts/server";
 export async function generateMetadata({
@@ -17,7 +18,19 @@ export async function generateMetadata({
       }
     : {};
 }
-export default async function ConcertPage({
+export default function ConcertPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  return (
+    <Suspense fallback={null}>
+      <ConcertPageContent params={params} />
+    </Suspense>
+  );
+}
+
+async function ConcertPageContent({
   params,
 }: {
   params: Promise<{ slug: string }>;

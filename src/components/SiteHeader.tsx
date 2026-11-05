@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { startTransition, useState } from "react";
+import { startTransition, Suspense, useState } from "react";
 import { Menu, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,7 +17,19 @@ import {
 import { navigation } from "@/content/site";
 
 export function SiteHeader() {
+  return (
+    <Suspense fallback={<SiteHeaderBody pathname="" />}>
+      <SiteHeaderPathAware />
+    </Suspense>
+  );
+}
+
+function SiteHeaderPathAware() {
   const pathname = usePathname();
+  return <SiteHeaderBody pathname={pathname} />;
+}
+
+function SiteHeaderBody({ pathname }: { pathname: string }) {
   const [open, setOpen] = useState(false);
   function isActive(href: string) {
     return pathname.startsWith(href.replace(/\/$/, ""));

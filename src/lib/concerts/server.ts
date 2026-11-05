@@ -25,6 +25,12 @@ async function publishedConcerts() {
 }
 export async function readPublishedConcert(slug?: string) {
   if (!slug) return concertCollections(await readPublishedConcerts()).featured;
+  return publishedConcertBySlug(slug);
+}
+async function publishedConcertBySlug(slug: string) {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(publishedContentTag, publicationTag("concerts"));
   return (
     (await readPublishedConcerts()).find((concert) => concert.slug === slug) ??
     null
