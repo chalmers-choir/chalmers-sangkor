@@ -10,12 +10,12 @@ import {
 export function FaqAccordion({
   faqs,
 }: {
-  faqs: { question: string; answer: string }[];
+  faqs: { id: string; question: string; answer: string }[];
 }) {
   return (
     <Accordion className="faq-list">
-      {faqs.map((faq, index) => (
-        <AccordionItem key={faq.question} value={`question-${index}`}>
+      {faqs.map((faq) => (
+        <AccordionItem key={faq.id} value={faq.id}>
           <AccordionTrigger>{faq.question}</AccordionTrigger>
           <AccordionContent>
             <p>{faq.answer}</p>

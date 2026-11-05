@@ -50,6 +50,10 @@ export default async function AdminPage() {
               <Link href="/admin/contacts/" prefetch={false}>
                 Redigera kontakter →
               </Link>
+            ) : name === "Vanliga frågor" ? (
+              <Link href="/admin/faqs/" prefetch={false}>
+                Redigera vanliga frågor →
+              </Link>
             ) : name === "Bilder" ? (
               <Link href="/admin/images/" prefetch={false}>
                 Öppna bildbiblioteket →

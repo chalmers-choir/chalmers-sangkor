@@ -181,6 +181,13 @@
   flex-wrap: wrap;
   gap: 12px;
 }
+.faq-order-actions {
+  gap: 8px;
+}
+.faq-order-actions .admin-button {
+  min-height: 44px;
+  padding: 8px 12px;
+}
 .publication-status,
 .preview-notice {
   padding: 24px;
