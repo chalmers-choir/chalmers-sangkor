@@ -1,9 +1,17 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, or, sql, type SQLWrapper } from "drizzle-orm";
 import sharp from "sharp";
 import { media, mediaVersions, publicationUnits } from "@/db/schema";
-import type { PublicationDatabase } from "@/lib/publication/store";
+import type {
+  PublicationDatabase,
+  PublicationTransaction,
+} from "@/lib/publication/store";
 import { PublicationError } from "@/lib/publication/store";
-import { imageTypes, maximumImageBytes, type LibraryImage } from "./contract";
+import {
+  imageTypes,
+  maximumImageBytes,
+  type ImageUsage,
+  type LibraryImage,
+} from "./contract";
 import type { ImageStorage } from "./storage";
 function editorial(value: unknown, required = true) {
   if (!required && value === undefined) return "";
@@ -19,6 +27,7 @@ function editorial(value: unknown, required = true) {
   return value.trim();
 }
 const exposed = {
+  deletionPending: mediaVersions.deletionPending,
   id: mediaVersions.id,
   mediaId: mediaVersions.mediaId,
   alt: mediaVersions.alt,
@@ -29,6 +38,39 @@ const exposed = {
   contentType: mediaVersions.contentType,
   size: mediaVersions.size,
 };
+async function imageUsage(
+  db: PublicationDatabase | PublicationTransaction,
+  id: string,
+): Promise<ImageUsage[]> {
+  const address = `/media/${id}/`;
+  const matches = (column: SQLWrapper) =>
+    sql<boolean>`jsonb_path_exists(${column}, '$.**.image ? (@ == $address)', jsonb_build_object('address', ${address}::text))`;
+  const rows = await db
+    .select({
+      id: publicationUnits.id,
+      kind: publicationUnits.kind,
+      label: sql<string>`coalesce(${publicationUnits.working}->>'name', ${publicationUnits.working}->>'title', ${publicationUnits.id})`,
+      working: matches(publicationUnits.working),
+      current: matches(publicationUnits.current),
+      previous: matches(publicationUnits.previous),
+    })
+    .from(publicationUnits)
+    .where(
+      or(
+        matches(publicationUnits.working),
+        matches(publicationUnits.current),
+        sql`${publicationUnits.kind} <> 'concert' and ${matches(publicationUnits.previous)}`,
+      ),
+    );
+  return rows.flatMap((row) =>
+    (["working", "current", "previous"] as const)
+      .filter(
+        (snapshot) =>
+          row[snapshot] && (snapshot !== "previous" || row.kind !== "concert"),
+      )
+      .map((snapshot) => ({ unitId: row.id, label: row.label, snapshot })),
+  );
+}
 export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
   return {
     async prepare(
@@ -37,6 +79,7 @@ export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
         credit: unknown;
         contentType: unknown;
         size: unknown;
+        replaces?: unknown;
       },
       identity?: { id: string; mediaId: string },
     ) {
@@ -53,8 +96,8 @@ export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
           "Välj JPEG, PNG eller WebP, högst 12 MB.",
           422,
         );
-      const id = identity?.id ?? crypto.randomUUID(),
-        mediaId = identity?.mediaId ?? crypto.randomUUID();
+      const id = identity?.id ?? crypto.randomUUID();
+      let mediaId = identity?.mediaId ?? crypto.randomUUID();
       const extension = {
         "image/jpeg": "jpg",
         "image/png": "png",
@@ -62,6 +105,24 @@ export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
       }[contentType as (typeof imageTypes)[number]];
       const pathname = `images/${id}.${extension}`;
       await db.transaction(async (tx) => {
+        if (input.replaces !== undefined) {
+          if (
+            typeof input.replaces !== "string" ||
+            !/^[a-f0-9-]{36}$/.test(input.replaces)
+          )
+            throw new PublicationError("Välj en befintlig bildversion.", 422);
+          const [original] = await tx
+            .select()
+            .from(mediaVersions)
+            .where(eq(mediaVersions.id, input.replaces))
+            .for("share");
+          if (!original?.ready || original.deletionPending)
+            throw new PublicationError(
+              "Bildversionen kan inte ersättas. Läs in biblioteket igen.",
+              409,
+            );
+          mediaId = original.mediaId;
+        }
         await tx.insert(media).values({ id: mediaId }).onConflictDoNothing();
         await tx
           .insert(mediaVersions)
@@ -105,6 +166,25 @@ export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
             "Uppladdningen stämmer inte med beställningen.",
             422,
           );
+        if (row.deletionPending) {
+          // A valid provider callback may arrive after a token expired or a prior cleanup.
+          // Keep the tombstone so a late upload can only trigger another cleanup.
+          if (row.expiresAt.getTime() <= Date.now()) {
+            let cleanupComplete = false;
+            try {
+              if (!storage.del) throw new Error("Storage cleanup unavailable");
+              await storage.del(row.pathname);
+              cleanupComplete = true;
+            } catch {
+              /* Owner can retry the retained cleanup entry. */
+            }
+            await tx
+              .update(mediaVersions)
+              .set({ cleanupComplete })
+              .where(eq(mediaVersions.id, id));
+          }
+          return;
+        }
         if (row.ready) return;
         const result = await storage.get(row.pathname);
         if (!result || result.statusCode !== 200 || !result.stream)
@@ -169,11 +249,25 @@ export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
       });
     },
     async list(): Promise<LibraryImage[]> {
-      return db
+      const rows = await db
         .select(exposed)
         .from(mediaVersions)
-        .where(eq(mediaVersions.ready, true))
+        .where(
+          or(
+            eq(mediaVersions.ready, true),
+            and(
+              eq(mediaVersions.deletionPending, true),
+              eq(mediaVersions.cleanupComplete, false),
+            ),
+          ),
+        )
         .orderBy(mediaVersions.createdAt);
+      return Promise.all(
+        rows.map(async (row) => ({
+          ...row,
+          usage: await imageUsage(db, row.id),
+        })),
+      );
     },
     async metadata(
       id: string,
@@ -195,7 +289,72 @@ export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
         throw new PublicationError(
           "Bilden har ändrats. Läs in bildbiblioteket igen.",
         );
-      return row;
+      return { ...row, usage: await imageUsage(db, id) };
+    },
+    async remove(id: string) {
+      if (!/^[a-f0-9-]{36}$/.test(id))
+        throw new PublicationError("Bilden saknas.", 404);
+      const original = await db.transaction(async (tx) => {
+        const [row] = await tx
+          .select()
+          .from(mediaVersions)
+          .where(eq(mediaVersions.id, id))
+          .for("update");
+        if (!row) throw new PublicationError("Bilden saknas.", 404);
+        // Publication/save/import holds a share lock on this same version.
+        // Once the tombstone commits, no new reference or callback can revive it.
+        if ((await imageUsage(tx, id)).length)
+          throw new PublicationError(
+            "Bilden används i ett utkast, en publicering eller en återställningsbar tidigare publicering. Byt bild där först.",
+            409,
+          );
+        if (
+          !row.ready &&
+          !row.deletionPending &&
+          row.expiresAt.getTime() > Date.now()
+        )
+          throw new PublicationError(
+            "Uppladdningen pågår. Vänta tills den har löpt ut.",
+            409,
+          );
+        await tx
+          .update(mediaVersions)
+          .set({ ready: false, deletionPending: true, cleanupComplete: false })
+          .where(eq(mediaVersions.id, id));
+        return { pathname: row.pathname, expiresAt: row.expiresAt };
+      });
+      // Issued client tokens cannot be revoked. Do not delete the object while a
+      // token could still begin a new upload; completion callbacks retain a tombstone.
+      if (original.expiresAt.getTime() > Date.now())
+        return {
+          removed: false,
+          cleanupPending: true,
+          retryAt: original.expiresAt.toISOString(),
+        };
+      return db.transaction(async (tx) => {
+        // Serialize provider cleanup with late completion callbacks as well as
+        // owner retries, so a failed later cleanup cannot be hidden by an older success.
+        const [row] = await tx
+          .select()
+          .from(mediaVersions)
+          .where(eq(mediaVersions.id, id))
+          .for("update");
+        if (!row?.deletionPending)
+          throw new PublicationError("Bilden kan inte tas bort.", 409);
+        let cleanupComplete = false;
+        try {
+          if (!storage.del) throw new Error("Storage cleanup unavailable");
+          await storage.del(row.pathname);
+          cleanupComplete = true;
+        } catch {
+          /* Retain the server-owned key for an authorized retry. */
+        }
+        await tx
+          .update(mediaVersions)
+          .set({ cleanupComplete })
+          .where(eq(mediaVersions.id, id));
+        return { removed: cleanupComplete, cleanupPending: !cleanupComplete };
+      });
     },
     async delivery(id: string, preview: boolean, ifNoneMatch?: string) {
       if (!/^[a-f0-9-]{36}$/.test(id)) return null;

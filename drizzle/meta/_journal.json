@@ -43,6 +43,13 @@
       "when": 1793828206875,
       "tag": "0005_concert_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793865282477,
+      "tag": "0006_media_retention",
+      "breakpoints": true
     }
   ]
 }

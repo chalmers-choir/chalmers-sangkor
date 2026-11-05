@@ -1,11 +1,14 @@
 import { createRequire } from "node:module";
-const { get, put } = createRequire(import.meta.url)(
+const { get, put, del } = createRequire(import.meta.url)(
   "@vercel/blob",
 ) as typeof import("@vercel/blob");
 // This is the entire storage boundary; tests replace the external SDK, never authorization.
 export const privateStorage = {
   get(pathname: string, ifNoneMatch?: string) {
     return get(pathname, { access: "private", ifNoneMatch, useCache: false });
+  },
+  del(pathname: string) {
+    return del(pathname);
   },
   put(pathname: string, bytes: Buffer, contentType: string) {
     return put(pathname, bytes, {
@@ -17,6 +20,7 @@ export const privateStorage = {
   },
 };
 export type ImageStorage = {
+  del?(pathname: string): Promise<void>;
   get(
     pathname: string,
     ifNoneMatch?: string,

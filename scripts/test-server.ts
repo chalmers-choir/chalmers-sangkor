@@ -90,6 +90,7 @@ try {
       "tests/integration/contacts-contract.test.ts",
       "tests/integration/recruitment-contract.test.ts",
       "tests/integration/media.test.ts",
+      "tests/integration/media-lifecycle.test.ts",
       "tests/integration/media-import.test.ts",
     ],
     env,
@@ -124,18 +125,25 @@ try {
   await server!.exited;
   await startServer(env);
   await run(["bun", "run", "check:server"], env);
-  await run(
-    [
-      "node",
-      "node_modules/@playwright/test/cli.js",
-      "test",
-      "--max-failures=1",
-    ],
-    {
-      ...env,
-      TEST_EXTERNAL_SERVER: "1",
-    },
-  );
+  for (const project of ["desktop", "mobile"]) {
+    // Each project uses real owner logins. Restart the same app/database between
+    // projects to preserve production rate limits without sharing browser sessions.
+    if (project === "mobile") {
+      server!.kill("SIGTERM");
+      await server!.exited;
+      await startServer(env);
+    }
+    await run(
+      [
+        "node",
+        "node_modules/@playwright/test/cli.js",
+        "test",
+        "--max-failures=1",
+        `--project=${project}`,
+      ],
+      { ...env, TEST_EXTERNAL_SERVER: "1" },
+    );
+  }
 } catch (error) {
   console.error(
     error instanceof Error ? error.message : "Server checks failed.",

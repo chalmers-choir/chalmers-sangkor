@@ -1,4 +1,13 @@
 import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { createDatabase } from "../src/db/client";
+import { mediaVersions } from "../src/db/schema";
+import { eq } from "drizzle-orm";
+const { put } = createRequire(resolve(process.cwd(), "package.json"))(
+  "@vercel/blob",
+) as typeof import("@vercel/blob");
 test("owner edits library metadata while concert controls stay deferred and existing image survives", async ({
   page,
   browser,
@@ -76,4 +85,106 @@ test("owner edits library metadata while concert controls stay deferred and exis
   } finally {
     await anonymous.close();
   }
+});
+
+test("owner chooses replacement deliberately, sees usage protection and confirms cleanup", async ({
+  page,
+}, info) => {
+  await page.goto("/admin/login/");
+  await page.getByLabel("E-postadress").fill("owner@example.test");
+  await page
+    .getByLabel("Lösenord", { exact: true })
+    .fill("Disposable owner password 42!");
+  await page.getByRole("button", { name: "Logga in", exact: true }).click();
+  await page.getByRole("link", { name: "Öppna bildbiblioteket →" }).click();
+  const protectedCard = page
+    .locator("form.media-card")
+    .filter({ has: page.getByText("Kan inte tas bort. Används i:") })
+    .first();
+  await expect(
+    protectedCard.getByRole("button", { name: "Ta bort oanvänd version" }),
+  ).toHaveCount(0);
+  await protectedCard
+    .getByRole("button", { name: "Ladda upp ny version" })
+    .click();
+  await expect(page.getByLabel("Spara som", { exact: true })).not.toHaveValue(
+    "",
+  );
+  await expect(
+    page.getByText("En ny version ändrar inga placeringar.", { exact: false }),
+  ).toBeVisible();
+  const replaces = await page
+    .getByLabel("Spara som", { exact: true })
+    .inputValue();
+  const bytes = await readFile("scripts/media-import/christmas-concert.webp");
+  const prepared = await (
+    await page.request.post("/api/admin/media/", {
+      headers: { Origin: process.env.BETTER_AUTH_URL! },
+      data: {
+        operation: "prepare",
+        replaces,
+        alt: `Oanvänd version ${info.project.name}`,
+        credit: "",
+        contentType: "image/webp",
+        size: bytes.length,
+      },
+    })
+  ).json();
+  await put(prepared.pathname, bytes, {
+    access: "private",
+    contentType: "image/webp",
+    addRandomSuffix: false,
+  });
+  expect(
+    (
+      await page.request.post("/api/admin/media/", {
+        headers: { Origin: process.env.BETTER_AUTH_URL! },
+        data: { operation: "recover", id: prepared.id },
+      })
+    ).status(),
+  ).toBe(200);
+  // Setup an elapsed reservation to exercise immediate permanent cleanup in a real browser.
+  const database = createDatabase(process.env.DATABASE_URL!);
+  try {
+    await database.db
+      .update(mediaVersions)
+      .set({ expiresAt: new Date("2000-01-01") })
+      .where(eq(mediaVersions.id, prepared.id));
+  } finally {
+    await database.close();
+  }
+  await page.reload();
+  const card = page
+    .locator("form.media-card")
+    .filter({ has: page.locator(`#alt-${prepared.id}`) });
+  await expect(
+    card.getByText("Oanvänd version.", { exact: false }),
+  ).toBeVisible();
+  await card.getByRole("button", { name: "Ta bort oanvänd version" }).click();
+  await expect(
+    card.getByText("Ta bort just denna version och dess original permanent?", {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: `.local/screenshots/${info.project.name}-image-retention.png`,
+    fullPage: true,
+  });
+  await card
+    .getByRole("button", { name: "Ja, ta bort versionen permanent" })
+    .click();
+  await expect(card).toHaveCount(0);
+  await expect(page.getByRole("status")).toContainText(
+    "Bildversionen och dess lagrade original är borttagna",
+  );
+  expect(
+    (await page.request.get(`/api/admin/media/${prepared.id}/`)).status(),
+  ).toBe(404);
+  await expect(protectedCard).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > innerWidth,
+    ),
+  ).toBe(false);
 });

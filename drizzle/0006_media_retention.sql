@@ -1,0 +1,2 @@
+ALTER TABLE "media_version" ADD COLUMN "deletion_pending" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "media_version" ADD COLUMN "cleanup_complete" boolean DEFAULT false NOT NULL;

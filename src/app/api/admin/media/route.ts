@@ -15,6 +15,8 @@ export async function POST(request: Request) {
   try {
     await ownerMediaWrite(request);
     const input = await request.json();
+    if (input.operation === "remove" && typeof input.id === "string")
+      return Response.json(await library().remove(input.id));
     if (input.operation === "prepare")
       return Response.json(await library().prepare(input));
     if (
@@ -29,6 +31,14 @@ export async function POST(request: Request) {
       );
     if (input.operation === "recover" && typeof input.id === "string") {
       const pending = await library().pending(input.id);
+      if (pending.deletionPending)
+        return Response.json(
+          {
+            error:
+              "Bilden håller på att tas bort. Använd borttagningens återförsök.",
+          },
+          { status: 409 },
+        );
       await library().complete(pending.id, pending.pathname);
       return Response.json({ ready: true });
     }

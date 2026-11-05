@@ -40,6 +40,10 @@ const replacement = {
       contentDisposition: "inline",
     };
   },
+  async del(key) {
+    fs.rmSync(filename(key), { force: true });
+    fs.rmSync(filename(key) + ".json", { force: true });
+  },
   async get(key, options = {}) {
     let record;
     try {

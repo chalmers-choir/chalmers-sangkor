@@ -1,11 +1,13 @@
 import { expect, test } from "bun:test";
 import { createHmac, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { put } from "@vercel/blob";
+import { get, put } from "@vercel/blob";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 const base = process.env.BETTER_AUTH_URL!;
+let ownerCookie: string | undefined;
 async function login() {
+  if (ownerCookie) return ownerCookie;
   const response = await fetch(`${base}/api/auth/sign-in/email/`, {
     method: "POST",
     headers: { Origin: base, "Content-Type": "application/json" },
@@ -15,10 +17,11 @@ async function login() {
     }),
   });
   expect(response.status).toBe(200);
-  return response.headers
+  ownerCookie = response.headers
     .getSetCookie()
     .map((cookie) => cookie.split(";")[0])
     .join("; ");
+  return ownerCookie;
 }
 async function post(
   path: string,
@@ -43,7 +46,7 @@ test("media reads, writes and token issuance reject anonymous/forged sessions be
   expect(response.status).toBe(401);
   expect(response.headers.get("cache-control")).toContain("no-store");
   expect(response.headers.get("x-robots-tag")).toContain("noindex");
-  for (const operation of ["prepare", "metadata", "recover"])
+  for (const operation of ["prepare", "metadata", "recover", "remove"])
     expect((await post("/api/admin/media/", { operation })).status).toBe(401);
   expect(
     (
@@ -241,4 +244,155 @@ test("owner direct uploads bind immutable keys and real SDK signatures before co
   } finally {
     await database.close();
   }
+});
+
+test("owner deliberately creates a library version; deletion queues until token expiry and late signed callbacks clean without resurrection", async () => {
+  const cookie = await login();
+  const bytes = await readFile("scripts/media-import/christmas-concert.webp");
+  const input = {
+    operation: "prepare",
+    alt: "Disposable lifecycle HTTP image",
+    credit: "",
+    contentType: "image/webp",
+    size: bytes.length,
+  };
+  const first = await (await post("/api/admin/media/", input, cookie)).json();
+  const blob = await put(first.pathname, bytes, {
+    access: "private",
+    contentType: "image/webp",
+    addRandomSuffix: false,
+  });
+  expect(
+    (
+      await post(
+        "/api/admin/media/",
+        { operation: "recover", id: first.id },
+        cookie,
+      )
+    ).status,
+  ).toBe(200);
+  const next = await (
+    await post("/api/admin/media/", { ...input, replaces: first.id }, cookie)
+  ).json();
+  await put(next.pathname, bytes, {
+    access: "private",
+    contentType: "image/webp",
+    addRandomSuffix: false,
+  });
+  expect(
+    (
+      await post(
+        "/api/admin/media/",
+        { operation: "recover", id: next.id },
+        cookie,
+      )
+    ).status,
+  ).toBe(200);
+  const images = await (
+    await fetch(base + "/api/admin/media/", { headers: { Cookie: cookie } })
+  ).json();
+  expect(images.find((i: { id: string }) => i.id === first.id).mediaId).toBe(
+    images.find((i: { id: string }) => i.id === next.id).mediaId,
+  );
+  expect(
+    (
+      await post(
+        "/api/admin/media/",
+        { operation: "remove", id: next.id },
+        cookie,
+        "https://other.invalid",
+      )
+    ).status,
+  ).toBe(403);
+  const queued = await post(
+    "/api/admin/media/",
+    { operation: "remove", id: next.id },
+    cookie,
+  );
+  expect(await queued.json()).toMatchObject({
+    removed: false,
+    cleanupPending: true,
+    retryAt: expect.any(String),
+  });
+  expect(
+    (
+      await fetch(base + `/api/admin/media/${next.id}/`, {
+        headers: { Cookie: cookie },
+      })
+    ).status,
+  ).toBe(404);
+  expect(
+    (
+      await post(
+        "/api/admin/media/",
+        { operation: "recover", id: next.id },
+        cookie,
+      )
+    ).status,
+  ).toBe(409);
+  // Fixture setup represents an upload reservation whose ten minute lifetime elapsed.
+  // Policy assertions stay at protected HTTP and external SDK boundaries.
+  const { createDatabase } = await import("../../src/db/client");
+  const { mediaVersions } = await import("../../src/db/schema");
+  const { eq } = await import("drizzle-orm");
+  const database = createDatabase(process.env.DATABASE_URL!);
+  try {
+    await database.db
+      .update(mediaVersions)
+      .set({ expiresAt: new Date("2000-01-01") })
+      .where(eq(mediaVersions.id, next.id));
+  } finally {
+    await database.close();
+  }
+  const removed = await post(
+    "/api/admin/media/",
+    { operation: "remove", id: next.id },
+    cookie,
+  );
+  expect(await removed.json()).toEqual({
+    removed: true,
+    cleanupPending: false,
+  });
+  expect(
+    await get(next.pathname, { access: "private", useCache: false }),
+  ).toBeNull();
+  // Simulate a transfer begun before expiry but finished after cleanup.
+  const late = await put(next.pathname, bytes, {
+    access: "private",
+    contentType: "image/webp",
+    addRandomSuffix: false,
+  });
+  const callback = {
+    type: "blob.upload-completed",
+    payload: { blob: late, tokenPayload: next.id },
+  };
+  const signature = createHmac("sha256", process.env.BLOB_READ_WRITE_TOKEN!)
+    .update(JSON.stringify(callback))
+    .digest("hex");
+  expect(
+    (await post("/api/admin/media/upload/", callback, "", base, signature))
+      .status,
+  ).toBe(200);
+  expect(
+    await get(next.pathname, { access: "private", useCache: false }),
+  ).toBeNull();
+  expect(
+    (
+      await fetch(base + `/api/admin/media/${next.id}/`, {
+        headers: { Cookie: cookie },
+      })
+    ).status,
+  ).toBe(404);
+  const listed = await (
+    await fetch(base + "/api/admin/media/", { headers: { Cookie: cookie } })
+  ).json();
+  expect(listed.some((i: { id: string }) => i.id === next.id)).toBe(false);
+  expect(
+    (
+      await fetch(base + `/api/admin/media/${first.id}/`, {
+        headers: { Cookie: cookie },
+      })
+    ).status,
+  ).toBe(200);
+  expect(blob.pathname).toBe(first.pathname);
 });
