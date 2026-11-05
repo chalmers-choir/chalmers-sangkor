@@ -42,6 +42,10 @@ export default async function AdminPage() {
               <Link href="/admin/recruitment/" prefetch={false}>
                 Redigera rekrytering →
               </Link>
+            ) : name === "Körer" ? (
+              <Link href="/admin/choirs/" prefetch={false}>
+                Redigera körer →
+              </Link>
             ) : name === "Kontakter" ? (
               <Link href="/admin/contacts/" prefetch={false}>
                 Redigera kontakter →

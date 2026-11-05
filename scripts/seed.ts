@@ -1,3 +1,6 @@
+import { choirContract } from "../src/lib/choirs/contract";
+import { originalChoirs } from "../src/content/choir-import";
+import { importChoirImages } from "./import-choir-images";
 import { contactsContract, contactsId } from "../src/lib/contacts/contract";
 import { originalContacts } from "../src/content/contacts-import";
 import {
@@ -15,6 +18,21 @@ import { importConcertImage } from "./import-concert-image";
 const { db, close } = createDatabase(process.env.DATABASE_URL!);
 try {
   await importConcertImage(db);
+  await importChoirImages(db);
+  for (const choir of originalChoirs)
+    await publicationStore(db, "choir", choirContract).import(
+      `choir:${choir.id}`,
+      choir.content,
+      true,
+      [
+        "/",
+        "/om-oss/",
+        "/om-oss/kammarkorens-historia/",
+        "/om-oss/manskorens-historia/",
+        "/om-oss/damkorens-historia/",
+        "/sok-till-koren/",
+      ],
+    );
   await publicationStore(db, "contacts", contactsContract).import(
     contactsId,
     originalContacts,
