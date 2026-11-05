@@ -1,0 +1,327 @@
+"use client";
+import { useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { ownerFrontPage } from "@/lib/front-page/server";
+import { sectionLabels } from "@/lib/front-page/contract";
+import {
+  imageAddress,
+  imageChoiceLabel,
+  type LibraryImage,
+} from "@/lib/media/contract";
+import Image from "next/image";
+import { frontPageAction } from "./actions";
+type State = Awaited<ReturnType<typeof ownerFrontPage>>;
+export function FrontPageEditor({
+  initial,
+  images,
+}: {
+  initial: State;
+  images: LibraryImage[];
+}) {
+  const [state, setState] = useState(initial);
+  const [draft, setDraft] = useState(initial.working);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  const router = useRouter();
+  const dirty = JSON.stringify(draft) !== JSON.stringify(state.working);
+  const unpublished =
+    JSON.stringify(state.working) !== JSON.stringify(state.current);
+  function act(operation: "save" | "publish" | "restore" | "refresh") {
+    setMessage("");
+    setError("");
+    start(async () => {
+      try {
+        const result = await frontPageAction(
+          operation,
+          state.version,
+          operation === "save" ? draft : undefined,
+        );
+        if ("error" in result) {
+          setError(result.error);
+          return;
+        }
+        setState(result.state);
+        if (operation === "save") setDraft(result.state.working);
+        setMessage(result.message);
+        router.refresh();
+      } catch {
+        setError(
+          "Svaret kunde inte hämtas. Läs in senaste versionen innan du försöker igen.",
+        );
+      }
+    });
+  }
+  function move(index: number, offset: number) {
+    const sections = [...draft.sections];
+    const other = index + offset;
+    [sections[index], sections[other]] = [sections[other], sections[index]];
+    setDraft({ ...draft, sections });
+  }
+  return (
+    <section className="admin-panel">
+      <Link href="/admin/">← Administration</Link>
+      <h1>Redigera startsidan</h1>
+      <p className="admin-help">
+        Huvudbilden och inledningen ligger alltid först. Ordna de fyra avsnitten
+        nedanför. Startsidan sparas och publiceras som en helhet.
+      </p>
+      <div className="publication-status" aria-live="polite">
+        <p>
+          {dirty ? "Osparade ändringar" : "Utkast sparat"} ·{" "}
+          {unpublished
+            ? "Opublicerade ändringar"
+            : "Utkastet motsvarar publiceringen"}
+        </p>
+        <p>{state.current ? "Publicerad" : "Inte publicerad"}</p>
+        {state.refreshPending && <p>Uppdatering av publika sidor väntar.</p>}
+      </div>
+      <form
+        className="admin-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          act("save");
+        }}
+      >
+        <fieldset disabled={pending}>
+          <legend>Inledning · alltid först</legend>
+          <label htmlFor="hero-title">Rubrik</label>
+          <textarea
+            id="hero-title"
+            required
+            maxLength={250}
+            rows={3}
+            value={draft.title}
+            onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+          />
+          <p className="admin-help">
+            En radbrytning i texten ger en ny rad i rubriken.
+          </p>
+          <label htmlFor="hero-description">Inledningstext</label>
+          <textarea
+            id="hero-description"
+            required
+            maxLength={2000}
+            value={draft.description}
+            onChange={(e) =>
+              setDraft({ ...draft, description: e.target.value })
+            }
+          />
+          <label htmlFor="hero-image">Huvudbild</label>
+          <select
+            id="hero-image"
+            value={draft.image}
+            onChange={(e) => {
+              const image = images.find(
+                (image) => imageAddress(image.id) === e.target.value,
+              );
+              if (image)
+                setDraft({
+                  ...draft,
+                  image: e.target.value,
+                  alt: image.alt,
+                  credit: image.credit,
+                });
+            }}
+          >
+            {images
+              .filter((image) => !image.deletionPending)
+              .map((image) => (
+                <option key={image.id} value={imageAddress(image.id)}>
+                  {imageChoiceLabel(image)}
+                </option>
+              ))}
+          </select>
+          <Image
+            className="front-page-image-selection"
+            src={draft.image.replace("/media/", "/api/admin/media/")}
+            alt={draft.alt}
+            width={900}
+            height={600}
+            style={{ objectPosition: `${draft.focal.x}% ${draft.focal.y}%` }}
+          />
+          {draft.credit && <p>Foto: {draft.credit}</p>}
+          <p className="admin-help">
+            Bildbeskrivning och fotograf följer med från{" "}
+            <Link href="/admin/images/">bildbiblioteket</Link>.
+          </p>
+          <details>
+            <summary>Justera bildutsnitt (valfritt)</summary>
+            <label htmlFor="hero-focal-x">Bildens fokus i sidled</label>
+            <input
+              id="hero-focal-x"
+              type="range"
+              min="0"
+              max="100"
+              value={draft.focal.x}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  focal: { ...draft.focal, x: Number(e.target.value) },
+                })
+              }
+            />
+            <label htmlFor="hero-focal-y">Bildens fokus i höjdled</label>
+            <input
+              id="hero-focal-y"
+              type="range"
+              min="0"
+              max="100"
+              value={draft.focal.y}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  focal: { ...draft.focal, y: Number(e.target.value) },
+                })
+              }
+            />
+          </details>
+          {(["primary", "secondary"] as const).map((key, index) => (
+            <div key={key} className="editor-row">
+              <div>
+                <label htmlFor={`hero-${key}-label`}>
+                  Knapp {index + 1} · text
+                </label>
+                <input
+                  id={`hero-${key}-label`}
+                  required
+                  maxLength={100}
+                  value={draft[key].label}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      [key]: { ...draft[key], label: e.target.value },
+                    })
+                  }
+                />
+              </div>
+              <div>
+                <label htmlFor={`hero-${key}-href`}>
+                  Knapp {index + 1} · länk
+                </label>
+                <input
+                  id={`hero-${key}-href`}
+                  required
+                  maxLength={2000}
+                  value={draft[key].href}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      [key]: { ...draft[key], href: e.target.value },
+                    })
+                  }
+                />
+              </div>
+            </div>
+          ))}
+          <p className="admin-help">
+            Länka till en sida på webbplatsen med / eller till en HTTPS-adress.
+          </p>
+        </fieldset>
+        <fieldset disabled={pending}>
+          <legend>Avsnitt under inledningen</legend>
+          <p className="admin-help">
+            Konserter visar automatiskt alla kommande publicerade konserter, med
+            nästa konsert först. Rekrytering visar även information när ansökan
+            är stängd.
+          </p>
+          {draft.sections.map((section, index) => (
+            <div key={section.id} className="front-page-section-row">
+              <h2>
+                {index + 1}. {sectionLabels[section.id]}
+              </h2>
+              <label className="front-page-visible">
+                <input
+                  type="checkbox"
+                  checked={section.visible}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      sections: draft.sections.map((s) =>
+                        s.id === section.id
+                          ? { ...s, visible: e.target.checked }
+                          : s,
+                      ),
+                    })
+                  }
+                />{" "}
+                Visa {sectionLabels[section.id].toLocaleLowerCase("sv-SE")}
+              </label>
+              <div className="editor-actions faq-order-actions">
+                <button
+                  className="admin-button admin-secondary"
+                  type="button"
+                  disabled={index === 0}
+                  onClick={() => move(index, -1)}
+                  aria-label={`Flytta ${sectionLabels[section.id].toLocaleLowerCase("sv-SE")} uppåt`}
+                >
+                  Flytta upp
+                </button>
+                <button
+                  className="admin-button admin-secondary"
+                  type="button"
+                  disabled={index === draft.sections.length - 1}
+                  onClick={() => move(index, 1)}
+                  aria-label={`Flytta ${sectionLabels[section.id].toLocaleLowerCase("sv-SE")} nedåt`}
+                >
+                  Flytta ned
+                </button>
+              </div>
+            </div>
+          ))}
+        </fieldset>
+        {error && (
+          <p role="alert">
+            {error} <a href="/admin/front-page/">Läs in senaste versionen</a>
+          </p>
+        )}
+        {message && <p role="status">{message}</p>}
+        <div className="editor-actions">
+          <button className="admin-button" disabled={pending} type="submit">
+            Spara utkast
+          </button>
+          <Link
+            className="admin-button admin-secondary"
+            href="/admin/front-page/preview/"
+            target="_blank"
+          >
+            Förhandsvisa sparat utkast
+          </Link>
+          <button
+            className="admin-button"
+            type="button"
+            disabled={pending || dirty || !unpublished || state.refreshPending}
+            onClick={() => act("publish")}
+          >
+            Publicera
+          </button>
+          <button
+            className="admin-button admin-secondary"
+            type="button"
+            disabled={
+              pending || dirty || !state.previous || state.refreshPending
+            }
+            onClick={() => act("restore")}
+          >
+            Återställ föregående publicering
+          </button>
+          {state.refreshPending && (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => act("refresh")}
+            >
+              Försök uppdatera publika sidor igen
+            </button>
+          )}
+        </div>
+        <p className="admin-help">
+          Förhandsvisningen visar det sparade utkastet. Återställning behåller
+          utkastet.
+        </p>
+      </form>
+      <Link href="/">Visa publicerad startsida →</Link>
+    </section>
+  );
+}

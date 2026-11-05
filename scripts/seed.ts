@@ -1,3 +1,6 @@
+import { frontPageContract, frontPageId } from "../src/lib/front-page/contract";
+import { originalFrontPage } from "../src/content/front-page-import";
+import { importHeroImage } from "./import-hero-image";
 import { faqsContract, faqsId } from "../src/lib/faqs/contract";
 import { originalFaqs } from "../src/content/faqs-import";
 import { choirContract } from "../src/lib/choirs/contract";
@@ -21,6 +24,13 @@ const { db, close } = createDatabase(process.env.DATABASE_URL!);
 try {
   await importConcertImage(db);
   await importChoirImages(db);
+  await importHeroImage(db);
+  await publicationStore(db, "front-page", frontPageContract).import(
+    frontPageId,
+    originalFrontPage,
+    true,
+    ["/"],
+  );
   for (const choir of originalChoirs)
     await publicationStore(db, "choir", choirContract).import(
       `choir:${choir.id}`,

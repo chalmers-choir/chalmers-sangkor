@@ -34,7 +34,11 @@ export default async function AdminPage() {
         ].map((name) => (
           <li key={name}>
             <h2>{name}</h2>
-            {name === "Konserter" ? (
+            {name === "Startsida" ? (
+              <Link href="/admin/front-page/" prefetch={false}>
+                Redigera startsidan →
+              </Link>
+            ) : name === "Konserter" ? (
               <Link href="/admin/concert/" prefetch={false}>
                 Redigera konsert →
               </Link>

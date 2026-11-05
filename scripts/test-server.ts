@@ -88,6 +88,7 @@ try {
       "tests/integration/publication.test.ts",
       "tests/integration/concert-collection.test.ts",
       "tests/integration/contacts-contract.test.ts",
+      "tests/integration/front-page-contract.test.ts",
       "tests/integration/recruitment-contract.test.ts",
       "tests/integration/media.test.ts",
       "tests/integration/media-lifecycle.test.ts",
@@ -112,6 +113,7 @@ try {
       "./tests/media/blob-preload.cjs",
       "tests/integration/choir-boundary.test.ts",
       "tests/integration/faqs-boundary.test.ts",
+      "tests/integration/front-page-boundary.test.ts",
     ],
     env,
   );
