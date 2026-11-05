@@ -10,12 +10,15 @@ import {
   selectedRecruitment,
   type RecruitmentContent,
 } from "@/lib/recruitment/contract";
+import type { Faq as FaqEntry } from "@/lib/faqs/contract";
 import { Badge } from "@/components/ui/badge";
 
 export async function RecruitmentPage({
   content: recruitment,
+  faqEntries,
 }: {
   content: RecruitmentContent;
+  faqEntries?: FaqEntry[];
 }) {
   const choirs = await readPublishedChoirs();
   return (
@@ -91,7 +94,7 @@ export async function RecruitmentPage({
             av dig.
           </p>
         </div>
-        <Faq />
+        <Faq entries={faqEntries} />
       </section>
     </PageTransition>
   );

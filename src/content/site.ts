@@ -138,31 +138,37 @@ export const recruitment = {
 
 export const faqs = [
   {
+    id: "student",
     question: "Behöver jag vara student på Chalmers?",
     answer:
       "Nej! Hos oss sjunger både studenter och personer som arbetar. Alla som älskar körsång är välkomna att söka.",
   },
   {
+    id: "voices",
     question: "Vilken kör passar min stämma?",
     answer:
       "Damkören sjunger sopran och alt, Manskören tenor och bas. Kammarkören är en blandad kör med alla fyra stämmor.",
   },
   {
+    id: "rehearsal",
     question: "När repeterar körerna?",
     answer:
       "Manskören repeterar på tisdagar, Damkören på onsdagar och Kammarkören på torsdagar.",
   },
   {
+    id: "together",
     question: "Sjunger de tre körerna tillsammans?",
     answer:
       "Ja! Flera gånger om året möts delkörerna i gemensamma konserter, bland annat vår julkonsert.",
   },
   {
+    id: "social",
     question: "Vad gör ni utanför repetitionerna?",
     answer:
       "Vi umgås på sittningar, resor och i vår körlokal Klok. Sången följer ofta med, oavsett om vi sitter på en buss eller paddlar kanot.",
   },
   {
+    id: "utantill",
     question: "Vad är Utantill?",
     answer:
       "Utantill är vår sångbok med noter till över 150 sånger. Den följer med när vi träffas, så att vi alltid är redo att sjunga tillsammans.",

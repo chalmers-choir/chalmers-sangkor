@@ -1,0 +1,50 @@
+import { revalidatePath } from "next/cache";
+import { ownerFaqs, mutateFaqs } from "@/lib/faqs/server";
+import { PublicationError } from "@/lib/publication/store";
+import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
+function failure(error: unknown) {
+  if (error instanceof PublicationError || error instanceof AdminAccessError)
+    return Response.json({ error: error.message }, { status: error.status });
+  throw error;
+}
+export async function GET(request: Request) {
+  try {
+    return Response.json(await ownerFaqs(request.headers));
+  } catch (error) {
+    return failure(error);
+  }
+}
+export async function POST(request: Request) {
+  try {
+    await requireWebsiteOwner(request.headers);
+    if (
+      request.headers.get("origin") !==
+      new URL(process.env.BETTER_AUTH_URL!).origin
+    )
+      return Response.json({ error: "Otillåtet ursprung." }, { status: 403 });
+    const input = await request.json();
+    if (
+      !input ||
+      typeof input !== "object" ||
+      !["save", "publish", "restore", "refresh"].includes(input.operation) ||
+      !Number.isSafeInteger(input.expected) ||
+      input.expected < 1
+    )
+      return Response.json({ error: "Ogiltig åtgärd." }, { status: 422 });
+    return Response.json(
+      await mutateFaqs(
+        request.headers,
+        input.operation,
+        input.expected,
+        input.content,
+        async (paths) => {
+          for (const path of paths) revalidatePath(path);
+        },
+      ),
+    );
+  } catch (error) {
+    if (error instanceof SyntaxError)
+      return Response.json({ error: "Ogiltig begäran." }, { status: 400 });
+    return failure(error);
+  }
+}

@@ -111,6 +111,7 @@ try {
       "--preload",
       "./tests/media/blob-preload.cjs",
       "tests/integration/choir-boundary.test.ts",
+      "tests/integration/faqs-boundary.test.ts",
     ],
     env,
   );

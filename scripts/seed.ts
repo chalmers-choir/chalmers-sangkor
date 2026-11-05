@@ -1,3 +1,5 @@
+import { faqsContract, faqsId } from "../src/lib/faqs/contract";
+import { originalFaqs } from "../src/content/faqs-import";
 import { choirContract } from "../src/lib/choirs/contract";
 import { originalChoirs } from "../src/content/choir-import";
 import { importChoirImages } from "./import-choir-images";
@@ -33,6 +35,12 @@ try {
         "/sok-till-koren/",
       ],
     );
+  await publicationStore(db, "faqs", faqsContract).import(
+    faqsId,
+    originalFaqs,
+    true,
+    ["/sok-till-koren/"],
+  );
   await publicationStore(db, "contacts", contactsContract).import(
     contactsId,
     originalContacts,
