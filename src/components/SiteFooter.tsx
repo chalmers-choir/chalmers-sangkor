@@ -84,7 +84,7 @@ export async function SiteFooter() {
           <span
             className="choir-dots"
             role="img"
-            aria-label="Kammarkören blå, Manskören grön, Damkören gul"
+            aria-label="Manskören grön, Damkören gul, Kammarkören blå"
           >
             <i />
             <i />

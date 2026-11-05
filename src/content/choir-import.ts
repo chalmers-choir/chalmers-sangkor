@@ -17,12 +17,14 @@ export const originalChoirImages = [
     file: "women-choir.webp",
   },
 ] as const;
-export const originalChoirs = choirs.map((c, i) => ({
+export const originalChoirs = choirs.map((c) => ({
   id: c.id,
   content: {
     description: c.description,
     day: c.day,
-    image: imageAddress(originalChoirImages[i].id),
+    image: imageAddress(
+      originalChoirImages.find((image) => c.image.endsWith(image.file))!.id,
+    ),
     alt: c.alt,
     credit: "",
   },

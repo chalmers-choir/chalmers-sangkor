@@ -65,7 +65,7 @@ export function RecruitmentEditor({ initial }: { initial: State }) {
       </div>
       <h1>Redigera rekrytering</h1>
       <p className="admin-help">
-        En gemensam ansökningsomgång för Kammarkören, Manskören och Damkören.
+        En gemensam ansökningsomgång för Manskören, Damkören och Kammarkören.
         Informationen visas på startsidan och sidan Sök till kören.
       </p>
       {state.refreshPending && (

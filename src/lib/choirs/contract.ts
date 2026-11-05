@@ -3,7 +3,7 @@ import {
   PublicationError,
   type PublicationContract,
 } from "@/lib/publication/store";
-export const choirIds = ["kk", "mk", "dk"] as const;
+export const choirIds = ["mk", "dk", "kk"] as const;
 export type ChoirId = (typeof choirIds)[number];
 export type ChoirContent = {
   description: string;

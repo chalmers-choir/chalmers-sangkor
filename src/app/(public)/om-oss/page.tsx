@@ -32,7 +32,7 @@ export default async function AboutPage() {
           <p>
             Chalmers Sångkör är Chalmers äldsta förening och en av de största
             inom studentkåren. I dag är vi över hundra sångare i tre delkörer:
-            Kammarkören, Manskören och Damkören.
+            Manskören, Damkören och Kammarkören.
           </p>
           <p>
             Vi sjunger på Chalmers högtider och mösspåtagningar, gör egna

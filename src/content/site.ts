@@ -54,30 +54,6 @@ export const concert = {
 
 export const choirs = [
   {
-    id: "kk",
-    name: "Kammarkören",
-    slug: "kammarkorens-historia",
-    voices: "Sopran, alt, tenor & bas",
-    day: "Torsdagar",
-    since: "1964",
-    image: "/images/chamber-choir.webp",
-    alt: "Kammarkören sjunger under ledning av sin dirigent.",
-    description:
-      "Alla stämmor möts. Kammarkören är vår blandade kör, med plats för både stora klanger och nära musikaliska möten.",
-    history: [
-      {
-        heading: "En ny klang på Chalmers",
-        text: "Redan 1958 sjöng nio kvinnor tillsammans med Manskören under luciafirandet. Under de följande åren växte tanken på en egen blandad kör fram. Hösten 1964 bildades Chalmers Kammarkör, med Gunnar Berg som dirigent.",
-      },
-      {
-        heading: "Från två körer till en",
-        text: "Intresset fortsatte att växa. Vokalensemblen bildades 1977 för att ge fler sångare plats. År 2001 förenades Vokalensemblen och Kammarkören i den Kammarkör som finns i dag.",
-      },
-    ],
-    sourceNote:
-      "Den äldre historiken bygger delvis på Lars Frids text inför Kammarkörens tioårsjubileum 1974.",
-  },
-  {
     id: "mk",
     name: "Manskören",
     slug: "manskorens-historia",
@@ -125,6 +101,30 @@ export const choirs = [
     sourceNote:
       "Bearbetad sammanfattning av Damkörens historik på den tidigare webbplatsen.",
   },
+  {
+    id: "kk",
+    name: "Kammarkören",
+    slug: "kammarkorens-historia",
+    voices: "Sopran, alt, tenor & bas",
+    day: "Torsdagar",
+    since: "1964",
+    image: "/images/chamber-choir.webp",
+    alt: "Kammarkören sjunger under ledning av sin dirigent.",
+    description:
+      "Alla stämmor möts. Kammarkören är vår blandade kör, med plats för både stora klanger och nära musikaliska möten.",
+    history: [
+      {
+        heading: "En ny klang på Chalmers",
+        text: "Redan 1958 sjöng nio kvinnor tillsammans med Manskören under luciafirandet. Under de följande åren växte tanken på en egen blandad kör fram. Hösten 1964 bildades Chalmers Kammarkör, med Gunnar Berg som dirigent.",
+      },
+      {
+        heading: "Från två körer till en",
+        text: "Intresset fortsatte att växa. Vokalensemblen bildades 1977 för att ge fler sångare plats. År 2001 förenades Vokalensemblen och Kammarkören i den Kammarkör som finns i dag.",
+      },
+    ],
+    sourceNote:
+      "Den äldre historiken bygger delvis på Lars Frids text inför Kammarkörens tioårsjubileum 1974.",
+  },
 ] as const;
 
 export const recruitment = {
@@ -147,7 +147,7 @@ export const faqs = [
     id: "voices",
     question: "Vilken kör passar min stämma?",
     answer:
-      "Damkören sjunger sopran och alt, Manskören tenor och bas. Kammarkören är en blandad kör med alla fyra stämmor.",
+      "Manskören sjunger tenor och bas, Damkören sopran och alt. Kammarkören är en blandad kör med alla fyra stämmor.",
   },
   {
     id: "rehearsal",

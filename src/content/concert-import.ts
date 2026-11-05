@@ -9,7 +9,7 @@ export const originalConcert = concertContract.parse({
   headline: "Välkommen in i julvärmen.",
   bodyHeading: "Tre körer. En julkonsert.",
   paragraphs: [
-    "Chalmers Sångkör samlar Kammarkören, Manskören och Damkören i Vasaaulan under adventshelgen. Tillsammans sjunger vi traditionella julsånger och verk som kanske blir dina nya favoriter.",
+    "Chalmers Sångkör samlar Manskören, Damkören och Kammarkören i Vasaaulan under adventshelgen. Tillsammans sjunger vi traditionella julsånger och verk som kanske blir dina nya favoriter.",
     "Konserten leds av Mathias Harms, Maria Karlsson och Lara Willewaldt. Ta med någon du tycker om och låt julen börja med musik.",
   ],
   detailsHeading: "Din kväll med oss",

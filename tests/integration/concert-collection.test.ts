@@ -43,7 +43,7 @@ test("incomplete independent concert drafts can be saved, publication requires r
     state = await store.visibility(id, state.version, true);
     expect(await store.published(id)).toBeNull();
     expect(state.current?.title).toBe("Ny konsert");
-    expect(state.current?.performingChoirs).toEqual(["kk", "dk"]);
+    expect(state.current?.performingChoirs).toEqual(["dk", "kk"]);
     await expect(
       store.visibility(id, state.version - 1, false),
     ).rejects.toThrow("ändrats");

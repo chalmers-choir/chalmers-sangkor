@@ -29,9 +29,9 @@ const ticketFields: [keyof ConcertContent, string, boolean?][] = [
   ["paymentNote", "Betalningsinformation", true],
 ];
 const choirs = [
-  ["kk", "Kammarkören (KK)"],
   ["mk", "Manskören (MK)"],
   ["dk", "Damkören (DK)"],
+  ["kk", "Kammarkören (KK)"],
 ] as const;
 function TextFields({
   fields,

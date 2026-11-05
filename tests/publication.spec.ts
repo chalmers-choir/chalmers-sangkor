@@ -220,7 +220,7 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
       page
         .getByRole("listitem")
         .filter({ hasText: `${name} hemligt arbetsutkast` })
-        .getByLabel("Medverkande körer: KK, DK"),
+        .getByLabel("Medverkande körer: DK, KK"),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "2027", exact: true }),

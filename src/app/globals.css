@@ -591,15 +591,15 @@
 }
 .choir-dots i:nth-child(1),
 .mobile-colors i:nth-child(1) {
-  background: var(--kk);
+  background: var(--mk);
 }
 .choir-dots i:nth-child(2),
 .mobile-colors i:nth-child(2) {
-  background: var(--mk);
+  background: var(--dk);
 }
 .choir-dots i:nth-child(3),
 .mobile-colors i:nth-child(3) {
-  background: var(--dk);
+  background: var(--kk);
 }
 .page-intro {
   padding-block: 28px 70px;

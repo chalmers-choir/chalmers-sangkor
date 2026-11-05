@@ -3,7 +3,7 @@ import type { FocalPoint } from "@/lib/media/contract";
 import { performanceSummary } from "./time";
 import type { PublicationContract } from "@/lib/publication/store";
 import { PublicationError } from "@/lib/publication/store";
-export const performingChoirs = ["kk", "mk", "dk"] as const;
+export const performingChoirs = ["mk", "dk", "kk"] as const;
 export type PerformingChoir = (typeof performingChoirs)[number];
 export type ConcertContent = {
   performingChoirs: PerformingChoir[];
