@@ -1,0 +1,11 @@
+.env*
+.local/
+.local-media/
+.scratch/
+.agent-browser/
+output/
+test-results/
+playwright-report/
+.next/
+.next-build/
+node_modules/
