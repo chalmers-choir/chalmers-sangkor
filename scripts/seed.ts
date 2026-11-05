@@ -14,7 +14,7 @@ import {
 } from "../src/lib/recruitment/contract";
 import { originalRecruitment } from "../src/content/recruitment-import";
 import { eq } from "drizzle-orm";
-import { concerts, performances } from "../src/db/schema";
+import { concerts, performances, publicationUnits } from "../src/db/schema";
 import { createDatabase } from "../src/db/client";
 import { publicationStore } from "../src/lib/publication/store";
 import { concertContract, concertId } from "../src/lib/concerts/contract";
@@ -22,9 +22,31 @@ import { originalConcert } from "../src/content/concert-import";
 import { importConcertImage } from "./import-concert-image";
 const { db, close } = createDatabase(process.env.DATABASE_URL!);
 try {
-  await importConcertImage(db);
-  await importChoirImages(db);
-  await importHeroImage(db);
+  const existing = await db.select().from(publicationUnits);
+  const ids = new Set(existing.map((unit) => unit.id));
+  // Legacy concert snapshots still need their explicit image-address migration.
+  const hasLegacyConcertImage = existing.some(
+    (unit) =>
+      unit.kind === "concert" &&
+      [unit.working, unit.current, unit.previous].some(
+        (snapshot) =>
+          snapshot &&
+          typeof snapshot === "object" &&
+          "image" in snapshot &&
+          snapshot.image === "/images/christmas-concert.webp",
+      ),
+  );
+  if (!ids.has(concertId) || hasLegacyConcertImage)
+    await importConcertImage(db);
+  const missingChoirs = originalChoirs.filter(
+    (choir) => !ids.has(`choir:${choir.id}`),
+  );
+  if (missingChoirs.length)
+    await importChoirImages(
+      db,
+      missingChoirs.map((choir) => choir.id),
+    );
+  if (!ids.has(frontPageId)) await importHeroImage(db);
   await publicationStore(db, "front-page", frontPageContract).import(
     frontPageId,
     originalFrontPage,

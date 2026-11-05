@@ -42,8 +42,7 @@ export function publicationStore<T>(
     async import(id: string, content: T, published: boolean, paths: string[]) {
       const value = contract.parse(content);
       await db.transaction(async (tx) => {
-        await contract.validateReferences(value, tx);
-        await tx
+        const [created] = await tx
           .insert(units)
           .values({
             id,
@@ -53,7 +52,9 @@ export function publicationStore<T>(
             paths,
             publishedAt: published ? new Date() : null,
           })
-          .onConflictDoNothing();
+          .onConflictDoNothing()
+          .returning({ id: units.id });
+        if (created) await contract.validateReferences(value, tx);
       });
     },
     async publishedList() {
