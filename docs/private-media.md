@@ -61,7 +61,7 @@ credit does not create a new file version. Deleted originals retain a small
 server record, so later versions keep their numbers.
 
 Uploading a replacement changes no saved placements. Select the desired version
-explicitly in the choir editor (and future front-page placements), save and
+explicitly in the choir editor and front-page placements, save and
 publish that content. Other placements keep their original version, alt text and
 credit. Concert image/alt/credit/focal controls remain deferred.
 
@@ -149,3 +149,10 @@ store to verify:
   callback after cleanup, using the real private store.
 
 No production deployment, store provisioning or domain switch was performed.
+
+Before the same preview is considered ready, configure its own HTTPS auth URL and
+secret, isolated database and private store, and reachable callback; verify owner
+login, non-owner denial, editing and publication across each editor, public URLs
+and metadata at desktop/mobile widths. Record the deployment revision, test date,
+results and named resources without credentials. Remove only those named preview
+resources after retaining the agreed evidence. This checklist remains deferred.
