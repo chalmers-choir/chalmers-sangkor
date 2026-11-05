@@ -4,18 +4,20 @@ import { ArrowUpRight } from "lucide-react";
 import { PageIntro } from "@/components/PageIntro";
 import { ActionLink } from "@/components/ActionLink";
 import { Faq } from "@/components/Faq";
-import { choirs, site } from "@/content/site";
+import { site } from "@/content/site";
+import { readPublishedChoirs } from "@/lib/choirs/server";
 import {
   selectedRecruitment,
   type RecruitmentContent,
 } from "@/lib/recruitment/contract";
 import { Badge } from "@/components/ui/badge";
 
-export function RecruitmentPage({
+export async function RecruitmentPage({
   content: recruitment,
 }: {
   content: RecruitmentContent;
 }) {
+  const choirs = await readPublishedChoirs();
   return (
     <PageTransition pageKey="sok-till-koren">
       <PageIntro

@@ -1,24 +1,12 @@
-"use client";
-
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
 import { faqs } from "@/content/site";
-
-export function Faq() {
+import { readPublishedChoirs } from "@/lib/choirs/server";
+import { FaqAccordion } from "./FaqAccordion";
+export async function Faq() {
+  const choirs = await readPublishedChoirs();
+  const answer = choirs.map((c) => `${c.name}: ${c.day}`).join(" · ");
   return (
-    <Accordion className="faq-list">
-      {faqs.map((faq, index) => (
-        <AccordionItem key={faq.question} value={`question-${index}`}>
-          <AccordionTrigger>{faq.question}</AccordionTrigger>
-          <AccordionContent>
-            <p>{faq.answer}</p>
-          </AccordionContent>
-        </AccordionItem>
-      ))}
-    </Accordion>
+    <FaqAccordion
+      faqs={faqs.map((faq, index) => (index === 2 ? { ...faq, answer } : faq))}
+    />
   );
 }

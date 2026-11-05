@@ -110,6 +110,19 @@ try {
       "test",
       "--preload",
       "./tests/media/blob-preload.cjs",
+      "tests/integration/choir-boundary.test.ts",
+    ],
+    env,
+  );
+  server!.kill("SIGTERM");
+  await server!.exited;
+  await startServer(env);
+  await run(
+    [
+      "bun",
+      "test",
+      "--preload",
+      "./tests/media/blob-preload.cjs",
       "tests/integration/auth-boundary.test.ts",
       "tests/integration/concert-boundary.test.ts",
       "tests/integration/media-boundary.test.ts",
@@ -125,9 +138,8 @@ try {
   await server!.exited;
   await startServer(env);
   await run(["bun", "run", "check:server"], env);
+  // Isolate project login rate limits while keeping the same durable fixtures.
   for (const project of ["desktop", "mobile"]) {
-    // Each project uses real owner logins. Restart the same app/database between
-    // projects to preserve production rate limits without sharing browser sessions.
     if (project === "mobile") {
       server!.kill("SIGTERM");
       await server!.exited;

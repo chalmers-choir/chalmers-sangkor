@@ -2,10 +2,11 @@ import { SharedPhoto } from "@/components/SharedPhoto";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { choirs } from "@/content/site";
+import { readPublishedChoirs } from "@/lib/choirs/server";
 import { InteractiveCard } from "@/components/InteractiveCard";
 
-export function ChoirCards() {
+export async function ChoirCards() {
+  const choirs = await readPublishedChoirs();
   return (
     <div className="choir-grid">
       {choirs.map((choir) => (
