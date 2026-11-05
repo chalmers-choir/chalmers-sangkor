@@ -141,6 +141,22 @@
   background: #262626;
   color: #fff;
 }
+.ticket-link.star-border {
+  min-height: 50px;
+  padding: 14px 23px;
+  gap: 22px;
+  font-size: 0.87rem;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.ticket-link.star-border:hover {
+  background: var(--star-border-surface);
+  color: var(--star-border-text);
+}
+.ticket-link.star-border:focus-visible {
+  outline: 3px solid #b78300;
+  outline-offset: 4px;
+}
 .action-link[data-variant="outline"]:hover {
   background: #eee;
   color: #000;

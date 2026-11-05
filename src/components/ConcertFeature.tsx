@@ -6,6 +6,7 @@ import {
   type ConcertContent,
 } from "@/lib/concerts/contract";
 import { ActionLink } from "@/components/ActionLink";
+import { TicketLink } from "@/components/TicketLink";
 
 export function ConcertFeature({ content }: { content: ConcertContent }) {
   const concert = concertPresentation(content);
@@ -55,11 +56,7 @@ export function ConcertFeature({ content }: { content: ConcertContent }) {
           </span>
         </div>
         <div className="action-row">
-          {concert.ticketUrl && (
-            <ActionLink href={concert.ticketUrl} external>
-              Köp biljetter
-            </ActionLink>
-          )}
+          {concert.ticketUrl && <TicketLink href={concert.ticketUrl} />}
           <ActionLink href={concert.href} secondary direction="forward">
             Om konserten
           </ActionLink>

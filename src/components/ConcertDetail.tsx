@@ -8,7 +8,7 @@ import {
   type ConcertContent,
 } from "@/lib/concerts/contract";
 import { PageIntro } from "@/components/PageIntro";
-import { ActionLink } from "@/components/ActionLink";
+import { TicketLink } from "@/components/TicketLink";
 
 export function ConcertDetail({
   content,
@@ -25,15 +25,7 @@ export function ConcertDetail({
         title={concert.title}
         description={concert.description}
       >
-        {concert.ticketUrl && (
-          <ActionLink
-            href={concert.ticketUrl}
-            external
-            className="button-light"
-          >
-            Köp biljetter
-          </ActionLink>
-        )}
+        {concert.ticketUrl && <TicketLink href={concert.ticketUrl} light />}
       </PageIntro>
       <section className="container section event-layout">
         <div>
@@ -114,11 +106,7 @@ export function ConcertDetail({
             </dl>
             <p className="small-copy">{concert.paymentNote}</p>
           </div>
-          {concert.ticketUrl && (
-            <ActionLink href={concert.ticketUrl} external>
-              Köp biljetter
-            </ActionLink>
-          )}
+          {concert.ticketUrl && <TicketLink href={concert.ticketUrl} />}
         </aside>
       </section>
     </PageTransition>
