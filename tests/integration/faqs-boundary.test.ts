@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 const base = process.env.BETTER_AUTH_URL!;
-test("FAQ drafts are private, ordered, reimportable and independently restorable", async () => {
+test("FAQ drafts are private, ordered, reimportable and independently published", async () => {
   expect((await fetch(base + "/api/admin/faqs/")).status).toBe(401);
   const login = await fetch(base + "/api/auth/sign-in/email/", {
     method: "POST",
@@ -67,7 +67,7 @@ test("FAQ drafts are private, ordered, reimportable and independently restorable
     await (await fetch(base + "/admin/faqs/preview/", { headers })).text(),
   ).toContain("Lördagar");
   const choirPublished = await (await fetch(choirUrl, { headers })).json();
-  expect((await choirAct("restore", choirPublished.version)).status).toBe(200);
+  expect((await choirAct("restore", choirPublished.version)).status).toBe(422);
   const saved = await read();
   const seed = Bun.spawn(
     ["bun", "--preload", "./tests/media/blob-preload.cjs", "scripts/seed.ts"],
@@ -82,7 +82,7 @@ test("FAQ drafts are private, ordered, reimportable and independently restorable
     publicHtml.indexOf(draft[1].question),
   );
   const published = await read();
-  expect((await act("restore", published.version)).status).toBe(200);
-  expect((await read()).current).toEqual(initial.current);
+  expect((await act("restore", published.version)).status).toBe(422);
+  expect((await read()).current).toEqual(draft);
   expect((await read()).working).toEqual(draft);
 });

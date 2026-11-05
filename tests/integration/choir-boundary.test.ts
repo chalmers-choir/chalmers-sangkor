@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 const base = process.env.BETTER_AUTH_URL!;
-test("subchoirs keep drafts private and publish and restore independently", async () => {
+test("subchoirs keep drafts private and publish independently", async () => {
   expect((await fetch(base + "/api/admin/choirs/kk/")).status).toBe(401);
   const login = await fetch(base + "/api/auth/sign-in/email/", {
     method: "POST",
@@ -86,9 +86,9 @@ test("subchoirs keep drafts private and publish and restore independently", asyn
     else expect(html).toContain("Ny kammarkörstext");
   }
   expect((await act("kk", "restore", (await read("kk")).version)).status).toBe(
-    200,
+    422,
   );
-  expect((await read("kk")).current.description).toBe(kk.current.description);
+  expect((await read("kk")).current.description).toBe("Ny kammarkörstext");
   const restored = await read("kk");
   const selected = {
     ...restored.working,
@@ -107,8 +107,8 @@ test("subchoirs keep drafts private and publish and restore independently", asyn
   expect((await act("kk", "publish", withPhoto.version)).status).toBe(200);
   expect((await fetch(base + withPhoto.working.image)).status).toBe(200);
   expect((await act("kk", "restore", (await read("kk")).version)).status).toBe(
-    200,
+    422,
   );
-  expect((await read("kk")).current.image).toBe(kk.current.image);
-  expect((await fetch(base + kk.current.image)).status).toBe(200);
+  expect((await read("kk")).current.image).toBe(withPhoto.working.image);
+  expect((await fetch(base + kk.current.image)).status).toBe(404);
 });

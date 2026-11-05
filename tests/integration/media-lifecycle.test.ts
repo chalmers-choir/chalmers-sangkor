@@ -23,7 +23,7 @@ const contract: PublicationContract<Placement> = {
     await validateImageReference(value.image, tx);
   },
 };
-test("replacement preserves other placements, restorable originals and hidden current references; unused cleanup retries", async () => {
+test("replacement preserves other placements and hidden current references; unused cleanup retries", async () => {
   const connection = createDatabase(process.env.DATABASE_URL!);
   const createdImages: string[] = [],
     createdUnits: string[] = [];
@@ -93,9 +93,7 @@ test("replacement preserves other placements, restorable originals and hidden cu
       `/media/${original.id}/`,
     );
     await expect(library.remove(original.id)).rejects.toThrow("används");
-    state = await content.restore(one, state.version);
-    expect(state.current?.image).toBe(`/media/${original.id}/`);
-    state = await content.visibility(one, state.version, true);
+    await content.visibility(one, state.version, true);
     await expect(library.remove(original.id)).rejects.toThrow("används");
     expect(
       (await library.list())
@@ -256,7 +254,7 @@ test("a publication in flight keeps its version, and a deletion in flight reject
     await connection.close();
   }
 });
-test("only a restorable previous shared snapshot retains its original after a replacement", async () => {
+test("previous publications do not retain an unused image", async () => {
   const connection = createDatabase(process.env.DATABASE_URL!);
   const createdImages: string[] = [],
     createdUnits: string[] = [];
@@ -302,18 +300,16 @@ test("only a restorable previous shared snapshot retains its original after a re
       title: "Replacement",
       image: `/media/${next.id}/`,
     });
-    state = await store.publish(id, state.version);
+    await store.publish(id, state.version);
     expect(
       (await library.list())
         .find((i) => i.id === original.id)
         ?.usage?.map((u) => u.snapshot),
-    ).toEqual(["previous"]);
-    await expect(library.remove(original.id)).rejects.toThrow("används");
-    state = await store.restore(id, state.version);
-    expect(state.current?.image).toBe(`/media/${original.id}/`);
-    state = await store.visibility(id, state.version, true);
-    expect(await library.delivery(original.id, false)).toBeNull();
-    await expect(library.remove(original.id)).rejects.toThrow("används");
+    ).toEqual([]);
+    expect(await library.remove(original.id)).toMatchObject({
+      removed: false,
+      cleanupPending: true,
+    });
   } finally {
     if (createdUnits.length)
       await connection.db

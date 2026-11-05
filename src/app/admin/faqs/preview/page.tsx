@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ownerFaqs } from "@/lib/faqs/server";
@@ -18,13 +19,11 @@ export default async function FaqPreview() {
   const recruitment = await readPublishedRecruitment();
   return (
     <>
-      <aside className="preview-notice">
-        <strong>Förhandsvisning · Vanliga frågor</strong>
-        <p>
-          Sparat utkast, version {state.version}. Körernas publicerade
-          repetitionstider visas.
-        </p>
-        <Link href="/admin/faqs/">Tillbaka till redigeringen</Link>
+      <aside className="faq-preview-banner" aria-label="Förhandsvisning">
+        <Link href="/admin/faqs/" aria-label="Tillbaka till redigeringen">
+          <ArrowLeft aria-hidden="true" />
+        </Link>
+        <strong>Förhandsvisning</strong>
       </aside>
       {recruitment && (
         <RecruitmentPage content={recruitment} faqEntries={state.working} />

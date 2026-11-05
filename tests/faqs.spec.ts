@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-test("owner edits, orders, previews, publishes and restores FAQs", async ({
+test("owner edits, orders, previews, publishes FAQs", async ({
   page,
 }, info) => {
   await page.goto("/admin/login/");
@@ -11,7 +11,7 @@ test("owner edits, orders, previews, publishes and restores FAQs", async ({
   await page.getByRole("link", { name: "Redigera vanliga frågor →" }).click();
   const baseline = await (await page.request.get("/api/admin/faqs/")).json();
   await page.getByRole("button", { name: "Lägg till fråga" }).click();
-  const added = page.locator("fieldset").last();
+  const added = page.locator(".faq-editor-card").last();
   await added
     .getByLabel("Fråga", { exact: true })
     .fill(`Fråga ${info.project.name}?`);
@@ -21,12 +21,14 @@ test("owner edits, orders, previews, publishes and restores FAQs", async ({
   await page.keyboard.press("Enter");
   await expect(
     page
-      .locator("fieldset")
+      .locator(".faq-editor-card")
       .nth(baseline.working.length - 1)
       .getByLabel("Fråga", { exact: true }),
   ).toHaveValue(`Fråga ${info.project.name}?`);
   await page.getByRole("button", { name: "Spara utkast" }).click();
-  await expect(page.getByRole("status")).toHaveText("Utkast sparat.");
+  await expect(
+    page.getByRole("button", { name: "Spara utkast" }),
+  ).toBeDisabled();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     path: `.local/screenshots/${info.project.name}-faqs-editor-afterScrollTop.png`,
@@ -53,17 +55,7 @@ test("owner edits, orders, previews, publishes and restores FAQs", async ({
     page.getByRole("button", { name: `Fråga ${info.project.name}?` }),
   ).toBeVisible();
   await page.goto("/admin/faqs/");
-  await page
-    .getByRole("button", { name: "Återställ föregående publicering" })
-    .click();
-  await expect(page.getByRole("status")).toContainText(
-    "Publiceringen är sparad",
-  );
-  const restored = await (await page.request.get("/api/admin/faqs/")).json();
-  expect(restored.current).toEqual(baseline.current);
-  expect(
-    restored.working.some(
-      (f: { question: string }) => f.question === `Fråga ${info.project.name}?`,
-    ),
-  ).toBe(true);
+  await expect(
+    page.getByRole("button", { name: "Återställ föregående publicering" }),
+  ).toHaveCount(0);
 });

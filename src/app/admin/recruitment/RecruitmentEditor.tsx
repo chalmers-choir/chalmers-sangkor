@@ -15,7 +15,7 @@ export function RecruitmentEditor({ initial }: { initial: State }) {
   const dirty = JSON.stringify(draft) !== JSON.stringify(state.working);
   const unpublished =
     JSON.stringify(state.working) !== JSON.stringify(state.current);
-  function act(operation: "save" | "publish" | "restore" | "refresh") {
+  function act(operation: "save" | "publish" | "refresh") {
     setMessage("");
     setError("");
     start(async () => {
@@ -42,26 +42,37 @@ export function RecruitmentEditor({ initial }: { initial: State }) {
   }
   return (
     <section className="admin-panel">
-      <Link href="/admin/" prefetch={false}>
-        ← Administration
-      </Link>
+      <div className="faq-panel-top">
+        <Link href="/admin/" prefetch={false}>
+          ← Administration
+        </Link>
+        <div className="faq-status-tags" aria-live="polite">
+          <span className={dirty ? "faq-tag-warning" : "faq-tag-success"}>
+            {dirty ? "Osparade ändringar" : "Utkast sparat"}
+          </span>
+          <span
+            className={
+              state.current && !unpublished
+                ? "faq-tag-success"
+                : "faq-tag-warning"
+            }
+          >
+            {!state.current
+              ? "Inte publicerad"
+              : unpublished
+                ? "Opublicerade ändringar"
+                : "Publicerad"}
+          </span>
+        </div>
+      </div>
       <h1>Redigera rekrytering</h1>
       <p className="admin-help">
         En gemensam ansökningsomgång för Kammarkören, Manskören och Damkören.
         Informationen visas på startsidan och sidan Sök till kören.
       </p>
-      <div className="publication-status" aria-live="polite">
-        <p>
-          {dirty ? "Osparade ändringar" : "Utkast sparat"} ·{" "}
-          {unpublished
-            ? "Opublicerade ändringar"
-            : "Utkastet motsvarar publiceringen"}
-        </p>
-        <p>{state.current ? "Publicerad" : "Inte publicerad"}</p>
-        {state.refreshPending && (
-          <p>Publiceringen är sparad. Uppdatering av publika sidor väntar.</p>
-        )}
-      </div>
+      {state.refreshPending && (
+        <p role="status">Uppdatering av publika sidor väntar.</p>
+      )}
       <form
         className="admin-form"
         onSubmit={(e) => {
@@ -157,16 +168,6 @@ export function RecruitmentEditor({ initial }: { initial: State }) {
           >
             Publicera
           </button>
-          <button
-            className="admin-button admin-secondary"
-            type="button"
-            disabled={
-              pending || dirty || !state.previous || state.refreshPending
-            }
-            onClick={() => act("restore")}
-          >
-            Återställ föregående publicering
-          </button>
           {state.refreshPending && (
             <button
               className="admin-button"
@@ -179,8 +180,8 @@ export function RecruitmentEditor({ initial }: { initial: State }) {
           )}
         </div>
         <p className="admin-help">
-          Förhandsvisningen visar det sparade utkastet. Återställning behåller
-          utkastet. Redan öppna besökarsidor kan behöva laddas om.
+          Förhandsvisningen visar det sparade utkastet. Redan öppna besökarsidor
+          kan behöva laddas om.
         </p>
       </form>
       <Link href="/sok-till-koren/">Visa publicerad rekrytering →</Link>

@@ -1,10 +1,17 @@
 import { PageTransition } from "@/components/PageTransition";
+import Image from "next/image";
 import { Mail, Phone, ArrowUpRight } from "lucide-react";
 import { PageIntro } from "@/components/PageIntro";
 import { ActionLink } from "@/components/ActionLink";
 import { site } from "@/content/site";
 import { bookingContact, type Contacts } from "@/lib/contacts/contract";
-export function ContactsPage({ contacts }: { contacts: Contacts }) {
+export function ContactsPage({
+  contacts,
+  preview = false,
+}: {
+  contacts: Contacts;
+  preview?: boolean;
+}) {
   return (
     <PageTransition pageKey="kontakta-oss">
       <PageIntro
@@ -53,6 +60,23 @@ export function ContactsPage({ contacts }: { contacts: Contacts }) {
         <div className="contact-grid">
           {contacts.map((contact) => (
             <article className="contact-person" key={contact.purpose}>
+              {contact.image && (
+                <figure className="contact-photo">
+                  <Image
+                    src={
+                      preview
+                        ? contact.image.replace("/media/", "/api/admin/media/")
+                        : contact.image
+                    }
+                    alt={contact.imageAlt}
+                    width={160}
+                    height={160}
+                  />
+                  {contact.imageCredit && (
+                    <figcaption>Foto: {contact.imageCredit}</figcaption>
+                  )}
+                </figure>
+              )}
               <span className="context-label">
                 {contact.purpose === "booking"
                   ? "Boka ett framträdande"

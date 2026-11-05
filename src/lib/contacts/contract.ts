@@ -2,7 +2,11 @@ import {
   PublicationError,
   type PublicationContract,
 } from "@/lib/publication/store";
+import { validateImageReference } from "@/lib/media/reference";
 export type Contact = {
+  image: string;
+  imageAlt: string;
+  imageCredit: string;
   purpose: "booking" | "concert";
   role: string;
   name: string;
@@ -35,6 +39,8 @@ export const contactsContract: PublicationContract<Contacts> = {
           (c[key] as string).length > 200
         )
           throw new PublicationError("Fyll i alla kontaktfält.", 422);
+      if (c.image !== undefined && typeof c.image !== "string")
+        throw new PublicationError("Ogiltig bild.", 422);
       const email = (c.email as string).trim();
       if (
         c.phone != null &&
@@ -52,6 +58,9 @@ export const contactsContract: PublicationContract<Contacts> = {
         );
       return {
         purpose: c.purpose,
+        image: typeof c.image === "string" ? c.image : "",
+        imageAlt: typeof c.imageAlt === "string" ? c.imageAlt : "",
+        imageCredit: typeof c.imageCredit === "string" ? c.imageCredit : "",
         role:
           c.purpose === "booking"
             ? "Boka ett framträdande"
@@ -69,5 +78,8 @@ export const contactsContract: PublicationContract<Contacts> = {
       );
     return contacts;
   },
-  async validateReferences() {},
+  async validateReferences(contacts, tx) {
+    for (const contact of contacts)
+      if (contact.image) await validateImageReference(contact.image, tx);
+  },
 };

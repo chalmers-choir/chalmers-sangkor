@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ChevronDown, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { ownerFaqs } from "@/lib/faqs/server";
 import { rehearsalFaqId } from "@/lib/faqs/contract";
@@ -18,7 +18,7 @@ export function FaqsEditor({ initial }: { initial: State }) {
   const dirty = JSON.stringify(draft) !== JSON.stringify(state.working);
   const unpublished =
     JSON.stringify(state.working) !== JSON.stringify(state.current);
-  function act(operation: "save" | "publish" | "restore" | "refresh") {
+  function act(operation: "save" | "publish" | "refresh") {
     setMessage("");
     setError("");
     start(async () => {
@@ -51,22 +51,31 @@ export function FaqsEditor({ initial }: { initial: State }) {
   }
   return (
     <section className="admin-panel">
-      <Link href="/admin/">← Administration</Link>
-      <h1>Redigera vanliga frågor</h1>
-      <p className="admin-help">
-        Frågorna publiceras tillsammans. Ordna dem med knapparna och spara före
-        förhandsvisning.
-      </p>
-      <div className="publication-status" aria-live="polite">
-        <p>
-          {dirty ? "Osparade ändringar" : "Utkast sparat"} ·{" "}
-          {unpublished
-            ? "Opublicerade ändringar"
-            : "Utkastet motsvarar publiceringen"}
-        </p>
-        <p>{state.current ? "Publicerad" : "Inte publicerad"}</p>
-        {state.refreshPending && <p>Uppdatering av publika sidor väntar.</p>}
+      <div className="faq-panel-top">
+        <Link href="/admin/">← Administration</Link>
+        <div className="faq-status-tags" aria-live="polite">
+          <span className={dirty ? "faq-tag-warning" : "faq-tag-success"}>
+            {dirty ? "Osparade ändringar" : "Utkast sparat"}
+          </span>
+          <span
+            className={
+              state.current && !unpublished
+                ? "faq-tag-success"
+                : "faq-tag-warning"
+            }
+          >
+            {!state.current
+              ? "Inte publicerad"
+              : unpublished
+                ? "Opublicerade ändringar"
+                : "Publicerad"}
+          </span>
+        </div>
       </div>
+      <h1>Redigera vanliga frågor</h1>
+      {state.refreshPending && (
+        <p role="status">Uppdatering av publika sidor väntar.</p>
+      )}
       <form
         className="admin-form"
         onSubmit={(e) => {
@@ -114,6 +123,7 @@ export function FaqsEditor({ initial }: { initial: State }) {
                   type="button"
                   disabled={pending}
                   onClick={() => setDraft(draft.filter((f) => f.id !== faq.id))}
+                  className="faq-delete"
                   aria-label={`Ta bort fråga ${index + 1}`}
                 >
                   <Trash2 aria-hidden="true" />
@@ -193,26 +203,34 @@ export function FaqsEditor({ initial }: { initial: State }) {
             </fieldset>
           </div>
         ))}
-        <button
-          className="admin-button admin-secondary"
-          type="button"
-          disabled={pending || draft.length >= 100}
-          onClick={() => {
-            const id = crypto.randomUUID();
-            setDraft([...draft, { id, question: "", answer: "" }]);
-            setOpenIds((ids) => [...ids, id]);
-          }}
-        >
-          Lägg till fråga
-        </button>
         {error && (
           <p role="alert">
             {error} <a href="/admin/faqs/">Läs in senaste versionen</a>
           </p>
         )}
-        {message && <p role="status">{message}</p>}
-        <div className="editor-actions">
-          <button className="admin-button" disabled={pending} type="submit">
+        {message && message !== "Utkast sparat." && (
+          <p role="status">{message}</p>
+        )}
+        <div className="editor-actions faq-bottom-actions">
+          <button
+            className="faq-add"
+            type="button"
+            aria-label="Lägg till fråga"
+            title="Lägg till fråga"
+            disabled={pending || draft.length >= 100}
+            onClick={() => {
+              const id = crypto.randomUUID();
+              setDraft([...draft, { id, question: "", answer: "" }]);
+              setOpenIds((ids) => [...ids, id]);
+            }}
+          >
+            <Plus aria-hidden="true" />
+          </button>
+          <button
+            className="admin-button"
+            disabled={pending || !dirty}
+            type="submit"
+          >
             Spara utkast
           </button>
           <Link
@@ -230,16 +248,6 @@ export function FaqsEditor({ initial }: { initial: State }) {
           >
             Publicera
           </button>
-          <button
-            className="admin-button admin-secondary"
-            type="button"
-            disabled={
-              pending || dirty || !state.previous || state.refreshPending
-            }
-            onClick={() => act("restore")}
-          >
-            Återställ föregående publicering
-          </button>
           {state.refreshPending && (
             <button
               type="button"
@@ -250,10 +258,6 @@ export function FaqsEditor({ initial }: { initial: State }) {
             </button>
           )}
         </div>
-        <p className="admin-help">
-          Förhandsvisningen visar det sparade utkastet. Återställning behåller
-          utkastet.
-        </p>
       </form>
       <Link href="/sok-till-koren/">Visa publicerade frågor →</Link>
     </section>

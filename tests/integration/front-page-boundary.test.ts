@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 const base = process.env.BETTER_AUTH_URL!;
-test("front page composes, previews privately, publishes and restores as one unit without leaking shared drafts", async () => {
+test("front page composes, previews privately, publishes as one unit without leaking shared drafts", async () => {
   expect((await fetch(base + "/api/admin/front-page/")).status).toBe(401);
   for (const operation of ["save", "publish", "restore", "refresh"]) {
     expect(
@@ -111,10 +111,12 @@ test("front page composes, previews privately, publishes and restores as one uni
   expect((await act("publish", saved.version)).status).toBe(200);
   expect(await (await fetch(base + "/")).text()).toContain("Ett privat");
   const published = await read();
-  expect((await act("restore", published.version)).status).toBe(200);
+  expect((await act("restore", published.version)).status).toBe(422);
   const restored = await read();
-  expect(restored.current).toEqual(initial.current);
+  expect(restored.current).toEqual(draft);
   expect(restored.working).toEqual(draft);
+  await act("save", restored.version, initial.current);
+  await act("publish", (await read()).version);
   // Leave the shared choir draft exactly as found for other workflows.
   const changedChoir = await (
     await fetch(base + "/api/admin/choirs/kk/", { headers })
@@ -225,8 +227,8 @@ test("hero image selection snapshots library attribution and protects retained v
     expect((await act("publish", saved.version)).status).toBe(200);
     expect((await fetch(base + `/media/${chosen.id}/`)).status).toBe(200);
     const published = await read();
-    expect((await act("restore", published.version)).status).toBe(200);
-    expect((await read()).current).toEqual(initial.current);
+    expect((await act("restore", published.version)).status).toBe(422);
+    expect((await read()).current).toEqual(published.current);
   } finally {
     expect(
       (
@@ -240,6 +242,8 @@ test("hero image selection snapshots library attribution and protects retained v
       ).status,
     ).toBe(200);
     const state = await read();
-    await act("save", state.version, initial.working);
+    await act("save", state.version, initial.current);
+    await act("publish", (await read()).version);
+    await act("save", (await read()).version, initial.working);
   }
 });

@@ -1,10 +1,9 @@
 # Private image operations
 
 The owner opens **Images** to upload a JPEG, PNG or WebP (maximum 12 MiB),
-enter its image description and any known credit. Concert image selection,
-image text and focal controls are deferred by the 4 November owner review.
-Existing concert photos and their snapshot metadata remain intact; a new
-concert needs no image. The browser sends original bytes directly to private
+enter its image description and any known credit. Concerts can select an image
+from the library; a new concert needs no image. Image descriptions and credits
+are captured from the library, while focal controls are not exposed. The browser sends original bytes directly to private
 Vercel Blob. Application handlers only issue authorized tokens and receive
 completion events.
 A library image becomes available after the server retrieves its expected
@@ -13,13 +12,10 @@ Only still images up to 40 megapixels and 12,000 px per side are accepted.
 
 Each library identity has a separate immutable version ID and unique object key.
 Unknown credits remain blank; public captions appear only for recorded credits.
-The original is retained. Existing concert snapshots retain their imported alt
-text, credit and feature/detail focal points; the amended editor does not expose
-controls to replace them. Changing library defaults cannot rewrite those saved
+The original is retained. Existing concert snapshots retain their alt text,
+credit and feature/detail focal points until a different image is selected. Changing library defaults cannot rewrite those saved
 snapshot values. Working and current snapshots retain their selected versions, including hidden
-publications. Restorable previous snapshots retain their originals as well.
-Concert previous snapshots do not offer restore and do not retain otherwise
-unused image bytes.
+publications. Earlier publications do not retain otherwise unused image bytes.
 
 ## Configure and import
 
@@ -61,17 +57,14 @@ credit does not create a new file version. Deleted originals retain a small
 server record, so later versions keep their numbers.
 
 Uploading a replacement changes no saved placements. Select the desired version
-explicitly in the choir editor and front-page placements, save and
-publish that content. Other placements keep their original version, alt text and
-credit. Concert image/alt/credit/focal controls remain deferred.
+explicitly in the choir, concert or front-page editor, save and publish that
+content. Other placements keep their original version, alt text and credit.
 
-Each library card lists the saved drafts, current publications (including hidden
-ones), and restorable previous publications using that file. **Ta bort oanvänd
+Each library card lists the saved drafts and current publications (including hidden
+ones) using that file. **Ta bort oanvänd
 version** appears only for an unused version and asks for permanent confirmation.
 The server checks usage again while locking the version; simultaneous
-save/import/publication/restore cannot leave a reference to deleted bytes. Restore
-a choir publication to recover its original image while it is retained. Concerts
-have no restore action.
+save/import/publication cannot leave a reference to deleted bytes.
 
 Removal immediately prevents selection and delivery. The screen distinguishes
 **queued cleanup** from **original removed**: an already-issued upload permission
@@ -144,7 +137,7 @@ store to verify:
   a current reference, including conditional requests and response cache headers.
 - Existing/prefetched browser behavior, and retained originals after hide/show.
 - Explicit replacement selection leaves other placements unchanged; deletion
-  refuses working/hidden-current/restorable-previous references.
+  refuses working/hidden-current references.
 - Unused removal, expiry-queued cleanup, storage-outage retry, and a late signed
   callback after cleanup, using the real private store.
 

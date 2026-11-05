@@ -1,5 +1,7 @@
 import "server-only";
 import { connection } from "next/server";
+import { library } from "@/lib/media/server";
+import { imageVersion } from "@/lib/media/contract";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import { contactsContract, contactsId } from "./contract";
@@ -16,26 +18,50 @@ export async function ownerContacts(headers: Headers) {
 }
 export async function mutateContacts(
   headers: Headers,
-  operation: "save" | "publish" | "restore" | "refresh",
+  operation: "save" | "publish" | "refresh",
   expected: number,
   content: unknown,
   invalidate: (paths: string[]) => Promise<void>,
 ) {
   await requireWebsiteOwner(headers);
   if (
-    !["save", "publish", "restore", "refresh"].includes(operation) ||
+    !["save", "publish", "refresh"].includes(operation) ||
     !Number.isSafeInteger(expected) ||
     expected < 1
   )
     throw new PublicationError("Ogiltig åtgärd.", 422);
   const publication = store();
-  if (operation === "save")
+  if (operation === "save") {
+    const parsed = contactsContract.parse(content);
+    const previous = await publication.read(contactsId);
+    const images = await library().list();
+    for (const contact of parsed) {
+      const old = previous.working.find(
+        (item) => item.purpose === contact.purpose,
+      )!;
+      if (contact.image === old.image) {
+        contact.imageAlt = old.imageAlt;
+        contact.imageCredit = old.imageCredit;
+      } else if (!contact.image) {
+        contact.imageAlt = "";
+        contact.imageCredit = "";
+      } else {
+        const image = images.find(
+          (item) =>
+            item.id === imageVersion(contact.image) && !item.deletionPending,
+        );
+        if (!image)
+          throw new PublicationError("Välj en bild ur bildbiblioteket.", 422);
+        contact.imageAlt = image.alt;
+        contact.imageCredit = image.credit;
+      }
+    }
     return {
-      state: await publication.save(contactsId, expected, content),
+      state: await publication.save(contactsId, expected, parsed),
       message: "Utkast sparat.",
     };
+  }
   if (operation === "publish") await publication.publish(contactsId, expected);
-  if (operation === "restore") await publication.restore(contactsId, expected);
   try {
     await publication.refresh(contactsId, invalidate);
   } catch {

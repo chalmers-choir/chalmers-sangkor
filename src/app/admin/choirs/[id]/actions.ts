@@ -6,7 +6,7 @@ import { PublicationError } from "@/lib/publication/store";
 import { AdminAccessError } from "@/lib/auth/server";
 export async function choirAction(
   id: string,
-  operation: "save" | "publish" | "restore" | "refresh",
+  operation: "save" | "publish" | "refresh",
   expected: number,
   content?: unknown,
 ) {

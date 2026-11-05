@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-test("owner edits, previews, publishes and restores the joint recruitment round", async ({
+test("owner edits, previews, publishes the joint recruitment round", async ({
   page,
 }, info) => {
   await page.goto("/admin/login/");
@@ -77,15 +77,7 @@ test("owner edits, previews, publishes and restores the joint recruitment round"
   await page.goto("/om-oss/");
   await expect(page.getByText("Anmäl ditt intresse.")).toBeVisible();
   await page.goto("/admin/recruitment/");
-  await page
-    .getByRole("button", { name: "Återställ föregående publicering" })
-    .click();
-  await expect(page.getByRole("status")).toContainText(
-    "uppdatering har begärts",
-  );
-  const restored = await (
-    await page.request.get("/api/admin/recruitment/")
-  ).json();
-  expect(restored.current.status).toBe("open");
-  expect(restored.working.semester).toBe(`Våren ${info.project.name}`);
+  await expect(
+    page.getByRole("button", { name: "Återställ föregående publicering" }),
+  ).toHaveCount(0);
 });

@@ -265,3 +265,43 @@ test("reduced motion keeps the destination immediately usable", async ({
   }));
   expect(motion).toEqual({ preferred: true, duration: "0s", delay: "0s" });
 });
+
+test("main navigation does not fade page content", async ({
+  page,
+}, testInfo) => {
+  await page.addInitScript(() => {
+    const native = document.startViewTransition.bind(document);
+    document.startViewTransition = (options) => {
+      const transition = native(options);
+      void transition.ready.then(() => {
+        document.documentElement.dataset.pageFade = String(
+          document.getAnimations().some((animation) => {
+            const effect = animation.effect as KeyframeEffect | null;
+            return (
+              /^::view-transition-(old|new)\(/.test(
+                effect?.pseudoElement ?? "",
+              ) &&
+              effect
+                ?.getKeyframes()
+                .some((frame) => frame.opacity !== undefined)
+            );
+          }),
+        );
+      });
+      return transition;
+    };
+  });
+  await page.goto("/konserter/");
+  const mobile = testInfo.project.name === "mobile";
+  if (mobile) await page.getByRole("button", { name: "Öppna menyn" }).click();
+  await page
+    .getByRole("navigation", {
+      name: mobile ? "Mobilnavigation" : "Huvudnavigation",
+    })
+    .getByRole("link", { name: "Boka & kontakta" })
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Vi hörs. Och gärna mer." }),
+  ).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-page-fade", "false");
+});

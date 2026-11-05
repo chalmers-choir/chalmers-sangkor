@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     if (
       !input ||
       typeof input !== "object" ||
-      !["save", "publish", "restore", "refresh"].includes(input.operation) ||
+      !["save", "publish", "refresh"].includes(input.operation) ||
       !Number.isSafeInteger(input.expected) ||
       input.expected < 1
     )

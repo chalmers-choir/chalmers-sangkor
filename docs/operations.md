@@ -53,7 +53,7 @@ contains sensitive content, password hashes and sessions: encrypt it, restrict
 access, set retention, and test recovery. It does **not** contain Blob bytes.
 Keep a separately protected backup of every required original using its immutable
 object key, including versions referenced by drafts, visible or hidden current
-publications, and restorable previous publications. Coordinate the database
+publications. Coordinate the database
 snapshot and object backup with a write freeze or another verified consistent
 recovery point; record the snapshot time and key inventory. Prevent deletion of
 those originals for the backup retention period. Restore the matching originals

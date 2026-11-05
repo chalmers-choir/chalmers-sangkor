@@ -14,6 +14,12 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
     page.getByRole("heading", { name: "Konserter", exact: true }),
   ).toBeVisible();
   const name = `Vårkonsert ${info.project.name} ${Date.now()}`;
+  await page
+    .getByRole("button", { name: "Skapa konsert", exact: true })
+    .click();
+  await expect(
+    page.getByRole("dialog", { name: "Skapa konsert" }),
+  ).toBeVisible();
   await page.getByLabel("Konsertens namn").fill(name);
   await page
     .getByRole("button", { name: "Skapa konsert", exact: true })
@@ -38,8 +44,9 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
   ])
     await expect(page.getByLabel(label, { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Återställ/ })).toHaveCount(0);
-  await page.getByRole("button", { name: "Spara utkast", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Utkast sparat.");
+  await expect(
+    page.getByRole("button", { name: "Spara utkast", exact: true }),
+  ).toBeDisabled();
   await page.getByRole("button", { name: "Publicera", exact: true }).click();
   await expect(page.locator("p[role=alert]")).toContainText("före publicering");
   const visitor = await browser.newContext({
@@ -47,20 +54,22 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
   });
   try {
     expect((await visitor.request.get(path)).status()).toBe(404);
+    await page.getByRole("button", { name: "Redigera Konsert" }).click();
+    await page.getByLabel("Kammarkören (KK)").check();
+    await page.getByLabel("Damkören (DK)").check();
     await page
       .getByLabel("Kort beskrivning", { exact: true })
       .fill("En ny vårkväll med körsång.");
     await page
       .getByLabel("Lång beskrivning", { exact: true })
       .fill("Ett helt nytt konsertprogram.\n\nMusik för alla.");
+    await page.getByRole("button", { name: "Klar", exact: true }).click();
     await page
-      .getByLabel("Betalningsinformation", { exact: true })
-      .fill("Betala vid entrén.");
+      .getByRole("button", { name: "Redigera Föreställningar" })
+      .click();
     await page.getByLabel("Lokal", { exact: true }).fill("Aulan");
     await page.getByLabel("Adress", { exact: true }).fill("Gatan 1, Göteborg");
-    await page
-      .getByLabel("Biljettlänk (https, valfri)", { exact: true })
-      .fill("https://example.test/tickets");
+
     await page
       .getByRole("button", { name: "Lägg till föreställning", exact: true })
       .click();
@@ -73,15 +82,28 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
     await page
       .getByLabel("Föreställning 2", { exact: true })
       .fill("2027-04-02T19:00");
+    await page.getByRole("button", { name: "Klar", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Redigera Biljetter och priser" })
+      .click();
+    await page
+      .getByLabel("Betalningsinformation", { exact: true })
+      .fill("Betala vid entrén.");
+    await page
+      .getByLabel("Biljettlänk (https, valfri)", { exact: true })
+      .fill("https://example.test/tickets");
     await page
       .getByRole("button", { name: "Lägg till pris", exact: true })
       .click();
     await page.getByLabel("Priskategori 1", { exact: true }).fill("Alla");
     await page.getByLabel("Pris 1", { exact: true }).fill("Gratis");
+    await page.getByRole("button", { name: "Klar", exact: true }).click();
     await page
       .getByRole("button", { name: "Spara utkast", exact: true })
       .click();
-    await expect(page.getByRole("status")).toHaveText("Utkast sparat.");
+    await expect(
+      page.getByRole("button", { name: "Spara utkast", exact: true }),
+    ).toBeDisabled();
     const popup = page.waitForEvent("popup");
     await page
       .getByRole("link", { name: "Förhandsvisa sparat utkast" })
@@ -105,7 +127,9 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
     });
     await preview.close();
     expect((await visitor.request.get(path)).status()).toBe(404);
-    await page.getByRole("button", { name: "Publicera", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Visa på webbplatsen", exact: true })
+      .click();
     await expect(page.getByRole("status")).toContainText("Ändringen är sparad");
     const publicPage = await visitor.newPage();
     await publicPage.goto(path);
@@ -124,18 +148,22 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
       path: `.local/screenshots/${info.project.name}-concert-published.png`,
       fullPage: true,
     });
+    await page.getByRole("button", { name: "Redigera Konsert" }).click();
     await page
       .getByLabel("Konsertens namn")
       .fill(`${name} hemligt arbetsutkast`);
+    await page.getByRole("button", { name: "Klar", exact: true }).click();
     await page
       .getByRole("button", { name: "Spara utkast", exact: true })
       .click();
-    await expect(page.getByRole("status")).toHaveText("Utkast sparat.");
+    await expect(
+      page.getByRole("button", { name: "Spara utkast", exact: true }),
+    ).toBeDisabled();
     await page
-      .getByRole("button", { name: "Dölj konsert", exact: true })
+      .getByRole("button", { name: "Dölj från webbplatsen", exact: true })
       .click();
     await expect(
-      page.getByRole("button", { name: "Visa konsert", exact: true }),
+      page.getByRole("button", { name: "Visa på webbplatsen", exact: true }),
     ).toBeVisible();
     expect((await visitor.request.get(path)).status()).toBe(404);
     for (const publicPath of ["/", "/konserter/", "/sitemap.xml"])
@@ -143,10 +171,10 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
         await (await visitor.request.get(publicPath)).text(),
       ).not.toContain(initial.working.slug);
     await page
-      .getByRole("button", { name: "Visa konsert", exact: true })
+      .getByRole("button", { name: "Visa på webbplatsen", exact: true })
       .click();
     await expect(
-      page.getByRole("button", { name: "Dölj konsert", exact: true }),
+      page.getByRole("button", { name: "Dölj från webbplatsen", exact: true }),
     ).toBeVisible();
     await publicPage.reload();
     await expect(
@@ -155,6 +183,11 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
     await expect(
       publicPage.getByText(`${name} hemligt arbetsutkast`, { exact: true }),
     ).toHaveCount(0);
+    await page.getByRole("button", { name: "Publicera", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Publicera", exact: true }),
+    ).toBeDisabled();
+    await expect(page.getByRole("status")).toHaveCount(0);
     const current = await (await page.request.get(endpoint)).json();
     expect(
       (
@@ -183,6 +216,18 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
         exact: true,
       }),
     ).toBeVisible();
+    await expect(
+      page
+        .getByRole("listitem")
+        .filter({ hasText: `${name} hemligt arbetsutkast` })
+        .getByLabel("Medverkande körer: KK, DK"),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "2027", exact: true }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Skapa konsert", exact: true })
+      .click();
     await page
       .getByLabel("Konsertens namn")
       .fill(`Fristående utkast ${info.project.name}`);

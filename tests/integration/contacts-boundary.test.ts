@@ -50,8 +50,30 @@ test("contacts protect drafts, reject conflicts and preserve other units", async
   ).toBe(422);
   const draft = initial.working.toReversed();
   draft[1].name = "Testbokare";
+  const images = await (
+    await fetch(base + "/api/admin/media/", { headers })
+  ).json();
+  const image = images.find(
+    (item: { deletionPending?: boolean }) => !item.deletionPending,
+  );
+  expect(image).toBeTruthy();
+  draft[1].image = `/media/${image.id}/`;
+  draft[1].imageAlt = image.alt;
+  draft[1].imageCredit = image.credit;
   expect((await action("save", initial.version, draft)).status).toBe(200);
   const saved = await read();
+  const used = (
+    await (await fetch(base + "/api/admin/media/", { headers })).json()
+  ).find((item: { id: string }) => item.id === image.id);
+  expect(
+    used.usage.some(
+      (entry: { unitId: string; snapshot: string }) =>
+        entry.unitId === "contacts:shared" && entry.snapshot === "working",
+    ),
+  ).toBe(true);
+  expect(
+    await (await fetch(base + "/admin/contacts/preview/", { headers })).text(),
+  ).toContain(`/api/admin/media/${image.id}/`);
   const seed = Bun.spawn(
     ["bun", "--preload", "./tests/media/blob-preload.cjs", "scripts/seed.ts"],
     {
@@ -72,11 +94,12 @@ test("contacts protect drafts, reject conflicts and preserve other units", async
   expect(
     await (await fetch(base + "/api/admin/recruitment/", { headers })).json(),
   ).toEqual(recruitment);
-  expect(await (await fetch(base + "/kontakta-oss/")).text()).toContain(
-    "Testbokare",
-  );
-  expect((await action("restore", (await read()).version)).status).toBe(200);
+  const publicHtml = await (await fetch(base + "/kontakta-oss/")).text();
+  expect(publicHtml).toContain("Testbokare");
+  expect(publicHtml).toContain(`/media/${image.id}/`);
+  expect((await fetch(base + `/media/${image.id}/`)).status).toBe(200);
+  expect((await action("restore", (await read()).version)).status).toBe(422);
   const restored = await read();
-  expect(restored.current).toEqual(initial.current);
+  expect(restored.current).toEqual(draft);
   expect(restored.working).toEqual(draft);
 });

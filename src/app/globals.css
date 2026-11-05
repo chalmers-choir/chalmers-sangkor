@@ -1550,12 +1550,6 @@ body {
 ::view-transition-new(root) {
   animation: none;
 }
-::view-transition-new(.page-enter) {
-  animation: page-arrive 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-::view-transition-old(.page-exit) {
-  animation: page-depart 140ms ease-out both;
-}
 ::view-transition-new(.page-forward) {
   animation: page-forward-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -1577,21 +1571,6 @@ body {
 ::view-transition-new(.photo-morph) {
   height: 100%;
   object-fit: cover;
-}
-@keyframes page-arrive {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@keyframes page-depart {
-  to {
-    opacity: 0;
-  }
 }
 @keyframes page-forward-in {
   from {
@@ -1673,4 +1652,19 @@ body {
 }
 .front-page-preview-notice a {
   text-decoration: underline;
+}
+
+.contact-photo {
+  margin: 0 0 20px;
+}
+.contact-photo img {
+  width: 112px;
+  height: 112px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.contact-photo figcaption {
+  margin-top: 6px;
+  color: #5b5e64;
+  font-size: 0.75rem;
 }

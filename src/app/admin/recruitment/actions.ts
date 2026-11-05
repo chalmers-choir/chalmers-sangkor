@@ -5,7 +5,7 @@ import { mutateRecruitment } from "@/lib/recruitment/server";
 import { PublicationError } from "@/lib/publication/store";
 import { AdminAccessError } from "@/lib/auth/server";
 export async function recruitmentAction(
-  operation: "save" | "publish" | "restore" | "refresh",
+  operation: "save" | "publish" | "refresh",
   expected: number,
   content?: unknown,
 ) {

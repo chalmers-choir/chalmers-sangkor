@@ -30,7 +30,7 @@ export function ChoirEditor({
   const dirty = JSON.stringify(draft) !== JSON.stringify(state.working),
     unpublished =
       JSON.stringify(state.working) !== JSON.stringify(state.current);
-  function act(operation: "save" | "publish" | "restore" | "refresh") {
+  function act(operation: "save" | "publish" | "refresh") {
     setMessage("");
     setError("");
     start(async () => {
@@ -56,21 +56,35 @@ export function ChoirEditor({
   }
   return (
     <section className="admin-panel">
-      <Link href="/admin/choirs/">← Körer</Link>
+      <div className="faq-panel-top">
+        <Link href="/admin/choirs/">← Körer</Link>
+        <div className="faq-status-tags" aria-live="polite">
+          <span className={dirty ? "faq-tag-warning" : "faq-tag-success"}>
+            {dirty ? "Osparade ändringar" : "Utkast sparat"}
+          </span>
+          <span
+            className={
+              state.current && !unpublished
+                ? "faq-tag-success"
+                : "faq-tag-warning"
+            }
+          >
+            {!state.current
+              ? "Inte publicerad"
+              : unpublished
+                ? "Opublicerade ändringar"
+                : "Publicerad"}
+          </span>
+        </div>
+      </div>
       <h1>Redigera {name}</h1>
       <p className="admin-help">
         Beskrivning och repetition visas på flera sidor. Bildbeskrivning och
         fotograf hämtas från bildbiblioteket när du väljer en bild.
       </p>
-      <div className="publication-status">
-        <p>
-          {dirty ? "Osparade ändringar" : "Utkast sparat"} ·{" "}
-          {unpublished
-            ? "Opublicerade ändringar"
-            : "Utkastet motsvarar publiceringen"}
-        </p>
-        {state.refreshPending && <p>Uppdatering av publika sidor väntar.</p>}
-      </div>
+      {state.refreshPending && (
+        <p role="status">Uppdatering av publika sidor väntar.</p>
+      )}
       <form
         className="admin-form"
         onSubmit={(e) => {
@@ -143,16 +157,6 @@ export function ChoirEditor({
           >
             Publicera
           </button>
-          <button
-            type="button"
-            className="admin-button admin-secondary"
-            disabled={
-              pending || dirty || !state.previous || state.refreshPending
-            }
-            onClick={() => act("restore")}
-          >
-            Återställ föregående publicering
-          </button>
           {state.refreshPending && (
             <button
               type="button"
@@ -164,8 +168,7 @@ export function ChoirEditor({
           )}
         </div>
         <p className="admin-help">
-          Förhandsvisningen visar det sparade utkastet. Återställning behåller
-          utkastet.
+          Förhandsvisningen visar det sparade utkastet.
         </p>
       </form>
     </section>
