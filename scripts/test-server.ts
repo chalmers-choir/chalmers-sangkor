@@ -109,6 +109,19 @@ try {
       "test",
       "--preload",
       "./tests/media/blob-preload.cjs",
+      "tests/integration/choir-boundary.test.ts",
+    ],
+    env,
+  );
+  server!.kill("SIGTERM");
+  await server!.exited;
+  await startServer(env);
+  await run(
+    [
+      "bun",
+      "test",
+      "--preload",
+      "./tests/media/blob-preload.cjs",
       "tests/integration/auth-boundary.test.ts",
       "tests/integration/concert-boundary.test.ts",
       "tests/integration/media-boundary.test.ts",
@@ -124,18 +137,24 @@ try {
   await server!.exited;
   await startServer(env);
   await run(["bun", "run", "check:server"], env);
-  await run(
-    [
-      "node",
-      "node_modules/@playwright/test/cli.js",
-      "test",
-      "--max-failures=1",
-    ],
-    {
-      ...env,
-      TEST_EXTERNAL_SERVER: "1",
-    },
-  );
+  // Isolate project login rate limits while keeping the same durable fixtures.
+  for (const project of ["desktop", "mobile"]) {
+    if (project === "mobile") {
+      server!.kill("SIGTERM");
+      await server!.exited;
+      await startServer(env);
+    }
+    await run(
+      [
+        "node",
+        "node_modules/@playwright/test/cli.js",
+        "test",
+        "--max-failures=1",
+        `--project=${project}`,
+      ],
+      { ...env, TEST_EXTERNAL_SERVER: "1" },
+    );
+  }
 } catch (error) {
   console.error(
     error instanceof Error ? error.message : "Server checks failed.",
