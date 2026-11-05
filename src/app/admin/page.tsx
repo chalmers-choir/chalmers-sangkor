@@ -14,6 +14,7 @@ export default async function AdminPage() {
       <h1>Administrera webbplatsen</h1>
       <ul className="admin-sections">
         {[
+          "Tillfällig banner",
           "Startsida",
           "Konserter",
           "Rekrytering",
@@ -24,7 +25,9 @@ export default async function AdminPage() {
         ].map((name) => (
           <li key={name}>
             <h2>{name}</h2>
-            {name === "Startsida" ? (
+            {name === "Tillfällig banner" ? (
+              <Link href="/admin/banner/">Redigera banner →</Link>
+            ) : name === "Startsida" ? (
               <Link href="/admin/front-page/">Redigera startsidan →</Link>
             ) : name === "Konserter" ? (
               <Link href="/admin/concert/">Redigera konsert →</Link>

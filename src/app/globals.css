@@ -1682,3 +1682,51 @@ body {
     transition: none;
   }
 }
+
+.temporary-banner {
+  display: block;
+  overflow: hidden;
+  padding: 0.7rem 1rem;
+  text-align: center;
+  font-weight: 700;
+  text-decoration: none;
+}
+a.temporary-banner:hover {
+  text-decoration: underline;
+}
+.temporary-banner-track {
+  display: flex;
+  width: max-content;
+  animation: temporary-banner-scroll 24s linear infinite;
+}
+.temporary-banner-group {
+  display: flex;
+  min-width: 100vw;
+  justify-content: space-around;
+}
+.temporary-banner-copy {
+  padding-inline: 2rem;
+  white-space: nowrap;
+}
+@keyframes temporary-banner-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .temporary-banner-track,
+  .temporary-banner-group {
+    animation: none;
+    display: block;
+    min-width: 0;
+    width: auto;
+  }
+  .temporary-banner-copy {
+    white-space: normal;
+    padding: 0;
+  }
+  .temporary-banner-copy[aria-hidden],
+  .temporary-banner-group[aria-hidden] {
+    display: none;
+  }
+}
