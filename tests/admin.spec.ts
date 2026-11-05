@@ -19,6 +19,9 @@ test("owner signs in, opens private administration and signs out", async ({
   ).toBeVisible();
   await expect(
     page.getByText("owner@example.test", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.locator("header").getByRole("button", { name: "Logga ut" }),
   ).toBeVisible();
   await page.screenshot({
     path: `.local/screenshots/${testInfo.project.name}-shell.png`,
@@ -34,6 +37,7 @@ test("owner signs in, opens private administration and signs out", async ({
   ).toBe(false);
   await page.getByRole("button", { name: "Logga ut", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/login\//);
+  await expect(page.getByRole("button", { name: "Logga ut" })).toHaveCount(0);
   expect((await page.request.get("/api/admin/session/")).status()).toBe(401);
 });
 

@@ -52,7 +52,7 @@ with its publication unit. Versioned snapshots are authoritative for rendering.
 Each concert has a private draft and an independent published version. Save draft validates copy, prices and performances without altering live content. Preview is owner-only, private and unindexed. Swedish
 date/time controls preserve timezone-aware instants; public times are always
 rendered in Europe/Stockholm. Concert copy, prices and performances move as one
-independent snapshot. Hide and show preserve the published version and do not publish a draft. Concert restore and concert image/presentation controls are not available.
+independent snapshot. Hide and show preserve the published version and do not publish a draft. Previous publications cannot be restored; image selection uses the image library.
 
 Every protected read and mutation validates the session and owner permission.
 Saving or activating a stale version rejects the change. The shared publication
@@ -169,7 +169,7 @@ connection for the application. See [operations](docs/operations.md) for connect
 - `src/app/(public)/`: home, concert listing/detail, recruitment, booking/contacts, about,
   three choir histories, sitemap, robots, and 404.
 - `src/content/`: initial import data and fixed presentation copy. Editable public content renders published database snapshots.
-- `src/lib/publication/`: reusable typed working/current/previous contract with
+- `src/lib/publication/`: reusable typed working/current contract with
   expected-version conflicts, transactional reference checks and durable refresh state.
 - `src/lib/concerts/`, `src/app/admin/concert/`: concert validation, owner editor
   and private noindex preview using the real public presentation.

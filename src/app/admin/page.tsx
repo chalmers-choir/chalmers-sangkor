@@ -2,26 +2,16 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
-import { LogoutButton } from "./LogoutButton";
 
 export default async function AdminPage() {
-  const session = await requireWebsiteOwner(await headers()).catch((error) => {
+  await requireWebsiteOwner(await headers()).catch((error) => {
     if (error instanceof AdminAccessError) redirect("/admin/login/");
     throw error;
   });
   return (
     <section className="admin-panel">
-      <div className="admin-top">
-        <div>
-          <p className="admin-eyebrow">Chalmers Sångkör · Administration</p>
-          <h1>Administrera webbplatsen</h1>
-          <p>{session.user.email}</p>
-        </div>
-        <LogoutButton />
-      </div>
-      <p className="admin-intro">
-        Välkommen. Här samlas webbplatsens innehåll.
-      </p>
+      <p className="admin-eyebrow">Chalmers Sångkör · Administration</p>
+      <h1>Administrera webbplatsen</h1>
       <ul className="admin-sections">
         {[
           "Startsida",

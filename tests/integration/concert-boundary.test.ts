@@ -26,7 +26,7 @@ test("concert read, every mutation and preview require owner permission", async 
   expect(preview.status).toBe(307);
   expect(preview.headers.get("x-robots-tag")).toContain("noindex");
 });
-test("authorized concert writes reject stale versions, invalid URLs and timezone-less shows; retained image cannot be edited", async () => {
+test("authorized concert writes reject stale versions, invalid URLs and timezone-less shows; invalid images are rejected", async () => {
   const login = await fetch(base + "/api/auth/sign-in/email/", {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: base },
@@ -70,10 +70,7 @@ test("authorized concert writes reject stale versions, invalid URLs and timezone
     ...state.working,
     image: "/images/missing.webp",
   });
-  expect(imageAttempt.status).toBe(200);
-  expect((await imageAttempt.json()).state.working.image).toBe(
-    state.working.image,
-  );
+  expect(imageAttempt.status).toBe(422);
   expect(
     (
       await fetch(base + "/api/admin/concert/", {
@@ -97,6 +94,62 @@ test("authorized concert writes reject stale versions, invalid URLs and timezone
     "CFFC, Hannah Oliv",
   ])
     expect(publicHtml).toContain(copy);
+  const images = await (
+    await fetch(base + "/api/admin/media/", { headers })
+  ).json();
+  const image = images.find(
+    (item: { deletionPending?: boolean }) => !item.deletionPending,
+  );
+  expect(image).toBeTruthy();
+  async function act(
+    operation: string,
+    expected: number,
+    content?: unknown,
+    id?: string,
+  ) {
+    const response = await fetch(base + "/api/admin/concert/", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ operation, expected, content, id }),
+    });
+    expect(response.status).toBe(200);
+    return (await response.json()).state;
+  }
+  let imageState = await act("create", 0, { title: "Bildkonsert" });
+  const id = imageState.id;
+  expect(imageState.hidden).toBe(true);
+  imageState = await act(
+    "save",
+    imageState.version,
+    {
+      ...imageState.working,
+      description: "Kort",
+      longDescription: "Lång",
+      venue: "Aulan",
+      address: "Göteborg",
+      performances: [{ date: "2099-01-01T19:00:00+01:00" }],
+      prices: [{ label: "Alla", price: "Gratis" }],
+      performingChoirs: ["mk"],
+      image: `/media/${image.id}/`,
+      imageCredit: "forged",
+      featureAlt: "forged",
+    },
+    id,
+  );
+  expect(imageState.working.imageCredit).toBe(image.credit);
+  expect(imageState.working.featureAlt).toBe(image.alt);
+  expect(imageState.working.performingChoirs).toEqual(["mk"]);
+  imageState = await act("publish", imageState.version, undefined, id);
+  expect(imageState.hidden).toBe(true);
+  expect(
+    (await fetch(base + `/konserter/${imageState.working.slug}/`)).status,
+  ).toBe(404);
+  imageState = await act("show", imageState.version, undefined, id);
+  expect(imageState.hidden).toBe(false);
+  expect(
+    (await fetch(base + `/konserter/${imageState.working.slug}/`)).status,
+  ).toBe(200);
+  await act("hide", imageState.version, undefined, id);
 });
 
 test("a second concert draft remains private when the existing concert is published", async () => {
@@ -206,7 +259,7 @@ test("visible published collection drives details, metadata, sitemap and all upc
         performances: [{ date }],
         prices: [{ label: "Alla", price: "Gratis" }],
       });
-      if (name !== "Hemligt utkast") entry = await act("publish", entry.id);
+      if (name !== "Hemligt utkast") entry = await act("show", entry.id);
       snapshots.push(entry);
     }
     const [later, next, archive, draft] = snapshots;

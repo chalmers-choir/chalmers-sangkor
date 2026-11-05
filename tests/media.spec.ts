@@ -8,7 +8,7 @@ import { eq } from "drizzle-orm";
 const { put } = createRequire(resolve(process.cwd(), "package.json"))(
   "@vercel/blob",
 ) as typeof import("@vercel/blob");
-test("owner edits library metadata while concert controls stay deferred and existing image survives", async ({
+test("owner edits library metadata and selects an image for a concert", async ({
   page,
   browser,
 }, info) => {
@@ -30,9 +30,9 @@ test("owner edits library metadata while concert controls stay deferred and exis
     "signed callback fixture is imported before browser tests",
   ).toBeTruthy();
   const description = `Privat körbild ${info.project.name}`;
-  const card = page
-    .locator("form.media-card")
-    .filter({ has: page.locator(`#alt-${selected.id}`) });
+  const row = page.locator(`tr[data-image-id="${selected.id}"]`);
+  await row.getByRole("button", { name: /Redigera/ }).click();
+  const card = page.getByRole("dialog", { name: "Redigera bild" });
   await card.getByLabel("Bildbeskrivning", { exact: true }).fill(description);
   await card
     .getByLabel("Fotograf / bildkälla (om känt)", { exact: true })
@@ -55,7 +55,18 @@ test("owner edits library metadata while concert controls stay deferred and exis
       (await anonymous.request.get(`/media/${selected.id}/`)).status(),
     ).toBe(404);
     await page.goto("/admin/concert/?id=concert%3Ajulkonsert-2026");
-    await expect(page.getByLabel("Bild ur biblioteket")).toHaveCount(0);
+    await page
+      .getByRole("button", { name: "Redigera Konsert", exact: true })
+      .click();
+    await expect(page.getByLabel("Bild ur bildbanken")).toBeVisible();
+    await page
+      .getByLabel("Bild ur bildbanken")
+      .selectOption(`/media/${selected.id}/`);
+    await expect(page.locator(".concert-image-preview")).toHaveJSProperty(
+      "naturalWidth",
+      1024,
+    );
+    await page.getByRole("button", { name: "Avbryt", exact: true }).click();
     await expect(
       page.getByLabel("Bildbeskrivning på konsertsidan"),
     ).toHaveCount(0);
@@ -99,9 +110,9 @@ test("owner chooses replacement deliberately, sees usage protection and confirms
   await page.getByRole("link", { name: "Öppna bildbiblioteket →" }).click();
   const before = await (await page.request.get("/api/admin/choirs/kk/")).json();
   const originalId = before.current.image.split("/")[2];
-  const protectedCard = page
-    .locator("form.media-card")
-    .filter({ has: page.locator(`#alt-${originalId}`) });
+  const protectedRow = page.locator(`tr[data-image-id="${originalId}"]`);
+  await protectedRow.getByRole("button", { name: /Redigera/ }).click();
+  const protectedCard = page.getByRole("dialog", { name: "Redigera bild" });
   await expect(
     protectedCard.getByText("Kan inte tas bort. Används i:"),
   ).toBeVisible();
@@ -181,17 +192,7 @@ test("owner chooses replacement deliberately, sees usage protection and confirms
     (await (await page.request.get("/api/admin/choirs/kk/")).json()).current
       .image,
   ).toBe(`/media/${prepared.id}/`);
-  await page
-    .getByRole("button", { name: "Återställ föregående publicering" })
-    .click();
-  await expect(page.getByRole("status")).toContainText(
-    "Publiceringen är sparad",
-  );
-  expect(
-    (await (await page.request.get("/api/admin/choirs/kk/")).json()).current
-      .image,
-  ).toBe(before.current.image);
-  // Release the replacement from the working and restorable previous snapshots deliberately.
+  // Publish the original image again to release the replacement.
   await page
     .getByLabel("Bild", { exact: true })
     .selectOption(before.current.image);
@@ -202,9 +203,9 @@ test("owner chooses replacement deliberately, sees usage protection and confirms
     "Publiceringen är sparad",
   );
   await page.goto("/admin/images/");
-  const card = page
-    .locator("form.media-card")
-    .filter({ has: page.locator(`#alt-${prepared.id}`) });
+  const row = page.locator(`tr[data-image-id="${prepared.id}"]`);
+  await row.getByRole("button", { name: /Redigera/ }).click();
+  const card = page.getByRole("dialog", { name: "Redigera bild" });
   await expect(
     card.getByText("Oanvänd version.", { exact: false }),
   ).toBeVisible();
@@ -229,7 +230,7 @@ test("owner chooses replacement deliberately, sees usage protection and confirms
   expect(
     (await page.request.get(`/api/admin/media/${prepared.id}/`)).status(),
   ).toBe(404);
-  await expect(protectedCard).toBeVisible();
+  await expect(page.locator(`tr[data-image-id="${originalId}"]`)).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth > innerWidth,

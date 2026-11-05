@@ -15,12 +15,12 @@ export function PageTransition({
       enter={{
         "nav-forward": "page-forward",
         "nav-back": "page-back",
-        default: "page-enter",
+        default: "none",
       }}
       exit={{
         "nav-forward": "page-forward",
         "nav-back": "page-back",
-        default: "page-exit",
+        default: "none",
       }}
     >
       <div className="page-content">{children}</div>

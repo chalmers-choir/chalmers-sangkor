@@ -1,35 +1,181 @@
 "use client";
 import { stockholmInput, stockholmDate } from "@/lib/concerts/time";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
+import { Dialog } from "@base-ui/react/dialog";
+import { X } from "lucide-react";
+import {
+  imageAddress,
+  imageChoiceLabel,
+  type LibraryImage,
+} from "@/lib/media/contract";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import type { ConcertContent } from "@/lib/concerts/contract";
 import type { ownerConcert, ConcertOperation } from "@/lib/concerts/server";
 import { concertAction } from "./actions";
 type State = Awaited<ReturnType<typeof ownerConcert>>;
-const groups: {
-  title: string;
-  fields: [keyof ConcertContent, string, boolean?][];
-}[] = [
-  {
-    title: "Konsert",
-    fields: [
-      ["title", "Konsertens namn"],
-      ["description", "Kort beskrivning", true],
-      ["longDescription", "Lång beskrivning", true],
-      ["paymentNote", "Betalningsinformation", true],
-    ],
-  },
-  {
-    title: "Plats och biljetter",
-    fields: [
-      ["venue", "Lokal"],
-      ["address", "Adress"],
-      ["ticketUrl", "Biljettlänk (https, valfri)"],
-    ],
-  },
+const concertFields: [keyof ConcertContent, string, boolean?][] = [
+  ["title", "Konsertens namn"],
+  ["description", "Kort beskrivning", true],
+  ["longDescription", "Lång beskrivning", true],
 ];
-export function ConcertEditor({ initial }: { initial: State }) {
+const performanceFields: [keyof ConcertContent, string, boolean?][] = [
+  ["venue", "Lokal"],
+  ["address", "Adress"],
+];
+const ticketFields: [keyof ConcertContent, string, boolean?][] = [
+  ["ticketUrl", "Biljettlänk (https, valfri)"],
+  ["paymentNote", "Betalningsinformation", true],
+];
+const choirs = [
+  ["kk", "Kammarkören (KK)"],
+  ["mk", "Manskören (MK)"],
+  ["dk", "Damkören (DK)"],
+] as const;
+function TextFields({
+  fields,
+  editing,
+  editField,
+}: {
+  fields: [keyof ConcertContent, string, boolean?][];
+  editing: ConcertContent;
+  editField: <K extends keyof ConcertContent>(
+    key: K,
+    value: ConcertContent[K],
+  ) => void;
+}) {
+  return (
+    <>
+      {fields.map(([key, label, multiline]) => (
+        <div key={key}>
+          <label htmlFor={key}>{label}</label>
+          {multiline ? (
+            <textarea
+              id={key}
+              value={editing[key] as string}
+              onChange={(event) => editField(key, event.target.value)}
+              rows={key === "longDescription" ? 8 : 3}
+            />
+          ) : (
+            <input
+              id={key}
+              value={editing[key] as string}
+              onChange={(event) => editField(key, event.target.value)}
+            />
+          )}
+        </div>
+      ))}
+    </>
+  );
+}
+function FieldSummary({
+  fields,
+  draft,
+}: {
+  fields: [keyof ConcertContent, string, boolean?][];
+  draft: ConcertContent;
+}) {
+  return (
+    <>
+      {fields.map(([key, label]) => (
+        <div key={key}>
+          <dt>{label}</dt>
+          <dd>{(draft[key] as string) || "Inte angivet"}</dd>
+        </div>
+      ))}
+    </>
+  );
+}
+function EditSection({
+  title,
+  summary,
+  draft,
+  setDraft,
+  children,
+}: {
+  title: string;
+  summary: ReactNode;
+  draft: ConcertContent;
+  setDraft: (value: ConcertContent) => void;
+  children: (
+    editing: ConcertContent,
+    editField: <K extends keyof ConcertContent>(
+      key: K,
+      value: ConcertContent[K],
+    ) => void,
+  ) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(draft);
+  function editField<K extends keyof ConcertContent>(
+    key: K,
+    value: ConcertContent[K],
+  ) {
+    setEditing((current) => ({ ...current, [key]: value }));
+  }
+  return (
+    <section className="concert-summary-card">
+      <div className="concert-summary-heading">
+        <h2>{title}</h2>
+        <Dialog.Root
+          open={open}
+          onOpenChange={(next) => {
+            if (next) setEditing(draft);
+            setOpen(next);
+          }}
+        >
+          <Dialog.Trigger
+            className="concert-edit-trigger"
+            aria-label={`Redigera ${title}`}
+          >
+            Redigera
+          </Dialog.Trigger>
+          <Dialog.Portal>
+            <Dialog.Backdrop className="concert-dialog-backdrop" />
+            <Dialog.Popup className="concert-dialog concert-edit-dialog">
+              <div className="concert-dialog-heading">
+                <Dialog.Title>Redigera {title}</Dialog.Title>
+                <Dialog.Close
+                  className="concert-dialog-close"
+                  aria-label="Stäng"
+                >
+                  <X aria-hidden="true" />
+                </Dialog.Close>
+              </div>
+              <div className="admin-form concert-dialog-fields">
+                {children(editing, editField)}
+              </div>
+              <div className="editor-actions">
+                <button
+                  type="button"
+                  className="admin-button"
+                  onClick={() => {
+                    setDraft(editing);
+                    setOpen(false);
+                  }}
+                >
+                  Klar
+                </button>
+                <Dialog.Close className="admin-button admin-secondary">
+                  Avbryt
+                </Dialog.Close>
+              </div>
+            </Dialog.Popup>
+          </Dialog.Portal>
+        </Dialog.Root>
+      </div>
+      <div className="concert-summary-content">{summary}</div>
+    </section>
+  );
+}
+export function ConcertEditor({
+  initial,
+  images,
+}: {
+  initial: State;
+  images: LibraryImage[];
+}) {
   const [state, setState] = useState(initial);
   const [draft, setDraft] = useState(initial.working);
   const [message, setMessage] = useState("");
@@ -39,12 +185,6 @@ export function ConcertEditor({ initial }: { initial: State }) {
   const dirty = JSON.stringify(draft) !== JSON.stringify(state.working);
   const unpublished =
     JSON.stringify(state.working) !== JSON.stringify(state.current);
-  function field<K extends keyof ConcertContent>(
-    key: K,
-    value: ConcertContent[K],
-  ) {
-    setDraft({ ...draft, [key]: value });
-  }
   function act(operation: ConcertOperation) {
     setError("");
     setMessage("");
@@ -62,7 +202,11 @@ export function ConcertEditor({ initial }: { initial: State }) {
         }
         setState(result.state);
         if (operation === "save") setDraft(result.state.working);
-        setMessage(result.message);
+        setMessage(
+          operation === "publish" && !result.state.refreshPending
+            ? ""
+            : result.message,
+        );
         router.refresh();
       } catch {
         setError(
@@ -73,30 +217,41 @@ export function ConcertEditor({ initial }: { initial: State }) {
   }
   return (
     <section className="admin-panel">
-      <Link href="/admin/concert/" prefetch={false}>
-        ← Alla konserter
-      </Link>
+      <div className="faq-panel-top">
+        <Link href="/admin/concert/" prefetch={false}>
+          ← Alla konserter
+        </Link>
+        <div className="faq-status-tags" aria-live="polite">
+          <span className={dirty ? "faq-tag-warning" : "faq-tag-success"}>
+            {dirty ? "Osparade ändringar" : "Utkast sparat"}
+          </span>
+          <span
+            className={
+              state.current && !state.hidden && !unpublished
+                ? "faq-tag-success"
+                : "faq-tag-warning"
+            }
+          >
+            {!state.current
+              ? "Inte publicerad"
+              : state.hidden
+                ? "Dold"
+                : unpublished
+                  ? "Opublicerade ändringar"
+                  : "Publicerad"}
+          </span>
+        </div>
+      </div>
       <h1>Redigera konsert</h1>
       <p className="admin-help">
         Spara och förhandsvisa konsertens utkast med text, föreställningar och
         priser.
       </p>
-      <div className="publication-status" aria-live="polite">
-        <p>
-          {dirty ? "Osparade ändringar" : "Utkast sparat"} ·{" "}
-          {unpublished
-            ? "Opublicerade ändringar"
-            : "Utkastet motsvarar publiceringen"}
+      {state.refreshPending && (
+        <p role="status">
+          Publiceringen är sparad. Uppdatering av publika sidor väntar.
         </p>
-        <p>
-          {!state.current ? "Utkast" : state.hidden ? "Dold" : "Publicerad"}
-          {state.publishedAt &&
-            ` · ${new Date(state.publishedAt).toLocaleString("sv-SE", { timeZone: "Europe/Stockholm" })}`}
-        </p>
-        {state.refreshPending && (
-          <p>Publiceringen är sparad. Uppdatering av publika sidor väntar.</p>
-        )}
-      </div>
+      )}
       <form
         className="admin-form"
         onSubmit={(event) => {
@@ -104,153 +259,287 @@ export function ConcertEditor({ initial }: { initial: State }) {
           act("save");
         }}
       >
-        {groups.map((group) => (
-          <fieldset key={group.title} disabled={pending}>
-            <legend>{group.title}</legend>
-            {group.fields.map(([key, label, multiline]) => (
-              <div key={key}>
-                <label htmlFor={key}>{label}</label>
-                {multiline ? (
-                  <textarea
-                    id={key}
-                    value={draft[key] as string}
-                    onChange={(event) => field(key, event.target.value)}
-                    rows={key === "longDescription" ? 10 : 4}
-                  />
-                ) : (
-                  <input
-                    id={key}
-                    value={draft[key] as string}
-                    onChange={(event) => field(key, event.target.value)}
+        <EditSection
+          title="Konsert"
+          draft={draft}
+          setDraft={setDraft}
+          summary={
+            <dl>
+              <FieldSummary fields={concertFields} draft={draft} />
+              <div>
+                <dt>Bild</dt>
+                <dd>{draft.image ? "Bild vald" : "Ingen bild vald"}</dd>
+              </div>
+              <div>
+                <dt>Medverkande körer</dt>
+                <dd>
+                  {draft.performingChoirs.length
+                    ? draft.performingChoirs
+                        .map((id) => id.toUpperCase())
+                        .join(", ")
+                    : "Inga valda"}
+                </dd>
+              </div>
+            </dl>
+          }
+        >
+          {(editing, editField) => (
+            <>
+              <TextFields
+                fields={concertFields}
+                editing={editing}
+                editField={editField}
+              />
+              <div>
+                <label htmlFor="concert-image">Bild ur bildbanken</label>
+                <select
+                  id="concert-image"
+                  value={editing.image}
+                  onChange={(event) => editField("image", event.target.value)}
+                >
+                  <option value="">Ingen bild</option>
+                  {images
+                    .filter((image) => !image.deletionPending)
+                    .map((image) => (
+                      <option key={image.id} value={imageAddress(image.id)}>
+                        {imageChoiceLabel(image)}
+                      </option>
+                    ))}
+                </select>
+                {editing.image && (
+                  <Image
+                    width={800}
+                    height={400}
+                    className="concert-image-preview"
+                    src={editing.image.replace("/media/", "/api/admin/media/")}
+                    alt=""
                   />
                 )}
+                <p className="admin-help">
+                  <Link href="/admin/images/">Öppna bildbanken</Link>
+                </p>
               </div>
-            ))}
-          </fieldset>
-        ))}
-        <fieldset disabled={pending}>
-          <legend>Föreställningar</legend>
-          <p className="admin-help">
-            Ange datum och klockslag i svensk tid. Antalet föreställningar visas
-            automatiskt på webbplatsen.
-          </p>
-          {draft.performances.map((show, index) => (
-            <div className="editor-row" key={index}>
+              <fieldset className="performing-choirs">
+                <legend>Medverkande körer (valfritt)</legend>
+                <div className="choir-checkboxes">
+                  {choirs.map(([id, label]) => (
+                    <label key={id}>
+                      <input
+                        type="checkbox"
+                        checked={editing.performingChoirs.includes(id)}
+                        onChange={(event) =>
+                          editField(
+                            "performingChoirs",
+                            event.target.checked
+                              ? [...editing.performingChoirs, id]
+                              : editing.performingChoirs.filter(
+                                  (choir) => choir !== id,
+                                ),
+                          )
+                        }
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </>
+          )}
+        </EditSection>
+        <EditSection
+          title="Föreställningar"
+          draft={draft}
+          setDraft={setDraft}
+          summary={
+            <dl>
+              <FieldSummary fields={performanceFields} draft={draft} />
               <div>
-                <label htmlFor={`show-${index}`}>
-                  Föreställning {index + 1}
-                </label>
-                <input
-                  id={`show-${index}`}
-                  type="datetime-local"
-                  value={
-                    Number.isFinite(Date.parse(show.date)) &&
-                    /(?:Z|[+-]\d{2}:\d{2})$/.test(show.date)
-                      ? stockholmInput(show.date)
-                      : show.date
-                  }
-                  onChange={(event) =>
-                    field(
-                      "performances",
-                      draft.performances.map((value, i) =>
-                        i === index
-                          ? { date: stockholmDate(event.target.value) }
-                          : value,
-                      ),
-                    )
-                  }
-                />
+                <dt>Datum och tid</dt>
+                <dd>
+                  {draft.performances.length
+                    ? draft.performances
+                        .map((show) =>
+                          Number.isFinite(Date.parse(show.date))
+                            ? new Intl.DateTimeFormat("sv-SE", {
+                                dateStyle: "medium",
+                                timeStyle: "short",
+                                timeZone: "Europe/Stockholm",
+                              }).format(new Date(show.date))
+                            : show.date || "Datum saknas",
+                        )
+                        .join(" · ")
+                    : "Inga föreställningar"}
+                </dd>
               </div>
+            </dl>
+          }
+        >
+          {(editing, editField) => (
+            <>
+              <TextFields
+                fields={performanceFields}
+                editing={editing}
+                editField={editField}
+              />
+              <p className="admin-help">
+                Ange datum och klockslag i svensk tid. Antalet föreställningar
+                visas automatiskt på webbplatsen.
+              </p>
+              {editing.performances.map((show, index) => (
+                <div className="editor-row" key={index}>
+                  <div>
+                    <label htmlFor={`show-${index}`}>
+                      Föreställning {index + 1}
+                    </label>
+                    <input
+                      id={`show-${index}`}
+                      type="datetime-local"
+                      value={
+                        Number.isFinite(Date.parse(show.date)) &&
+                        /(?:Z|[+-]\d{2}:\d{2})$/.test(show.date)
+                          ? stockholmInput(show.date)
+                          : show.date
+                      }
+                      onChange={(event) =>
+                        editField(
+                          "performances",
+                          editing.performances.map((value, i) =>
+                            i === index
+                              ? { date: stockholmDate(event.target.value) }
+                              : value,
+                          ),
+                        )
+                      }
+                    />
+                  </div>
+                  <button
+                    className="admin-button admin-secondary"
+                    type="button"
+                    disabled={pending}
+                    onClick={() =>
+                      editField(
+                        "performances",
+                        editing.performances.filter((_, i) => i !== index),
+                      )
+                    }
+                  >
+                    Ta bort föreställning {index + 1}
+                  </button>
+                </div>
+              ))}
               <button
                 className="admin-button admin-secondary"
                 type="button"
-                disabled={pending}
                 onClick={() =>
-                  field(
-                    "performances",
-                    draft.performances.filter((_, i) => i !== index),
-                  )
+                  editField("performances", [
+                    ...editing.performances,
+                    { date: "" },
+                  ])
                 }
               >
-                Ta bort föreställning {index + 1}
+                Lägg till föreställning
               </button>
-            </div>
-          ))}
-          <button
-            className="admin-button admin-secondary"
-            type="button"
-            onClick={() =>
-              field("performances", [...draft.performances, { date: "" }])
-            }
-          >
-            Lägg till föreställning
-          </button>
-        </fieldset>
-        <fieldset disabled={pending}>
-          <legend>Visade priser</legend>
-          {draft.prices.map((price, index) => (
-            <div className="editor-row" key={index}>
+            </>
+          )}
+        </EditSection>
+        <EditSection
+          title="Biljetter och priser"
+          draft={draft}
+          setDraft={setDraft}
+          summary={
+            <dl>
+              <FieldSummary fields={ticketFields} draft={draft} />
               <div>
-                <label htmlFor={`price-label-${index}`}>
-                  Priskategori {index + 1}
-                </label>
-                <input
-                  id={`price-label-${index}`}
-                  value={price.label}
-                  onChange={(event) =>
-                    field(
-                      "prices",
-                      draft.prices.map((value, i) =>
-                        i === index
-                          ? { ...value, label: event.target.value }
-                          : value,
-                      ),
-                    )
-                  }
-                />
+                <dt>Priser</dt>
+                <dd>
+                  {draft.prices.length
+                    ? draft.prices
+                        .map(
+                          (price) =>
+                            `${price.label || "Pris"}: ${price.price || "–"}`,
+                        )
+                        .join(" · ")
+                    : "Inga priser"}
+                </dd>
               </div>
-              <div>
-                <label htmlFor={`price-${index}`}>Pris {index + 1}</label>
-                <input
-                  id={`price-${index}`}
-                  value={price.price}
-                  onChange={(event) =>
-                    field(
-                      "prices",
-                      draft.prices.map((value, i) =>
-                        i === index
-                          ? { ...value, price: event.target.value }
-                          : value,
-                      ),
-                    )
-                  }
-                />
-              </div>
+            </dl>
+          }
+        >
+          {(editing, editField) => (
+            <>
+              <TextFields
+                fields={ticketFields}
+                editing={editing}
+                editField={editField}
+              />
+              {editing.prices.map((price, index) => (
+                <div className="editor-row" key={index}>
+                  <div>
+                    <label htmlFor={`price-label-${index}`}>
+                      Priskategori {index + 1}
+                    </label>
+                    <input
+                      id={`price-label-${index}`}
+                      value={price.label}
+                      onChange={(event) =>
+                        editField(
+                          "prices",
+                          editing.prices.map((value, i) =>
+                            i === index
+                              ? { ...value, label: event.target.value }
+                              : value,
+                          ),
+                        )
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor={`price-${index}`}>Pris {index + 1}</label>
+                    <input
+                      id={`price-${index}`}
+                      value={price.price}
+                      onChange={(event) =>
+                        editField(
+                          "prices",
+                          editing.prices.map((value, i) =>
+                            i === index
+                              ? { ...value, price: event.target.value }
+                              : value,
+                          ),
+                        )
+                      }
+                    />
+                  </div>
+                  <button
+                    className="admin-button admin-secondary"
+                    type="button"
+                    disabled={pending}
+                    onClick={() =>
+                      editField(
+                        "prices",
+                        editing.prices.filter((_, i) => i !== index),
+                      )
+                    }
+                  >
+                    Ta bort pris {index + 1}
+                  </button>
+                </div>
+              ))}
               <button
                 className="admin-button admin-secondary"
                 type="button"
-                disabled={pending}
                 onClick={() =>
-                  field(
-                    "prices",
-                    draft.prices.filter((_, i) => i !== index),
-                  )
+                  editField("prices", [
+                    ...editing.prices,
+                    { label: "", price: "" },
+                  ])
                 }
               >
-                Ta bort pris {index + 1}
+                Lägg till pris
               </button>
-            </div>
-          ))}
-          <button
-            className="admin-button admin-secondary"
-            type="button"
-            onClick={() =>
-              field("prices", [...draft.prices, { label: "", price: "" }])
-            }
-          >
-            Lägg till pris
-          </button>
-        </fieldset>
+            </>
+          )}
+        </EditSection>
         {error && (
           <p role="alert">
             {error}{" "}
@@ -259,9 +548,15 @@ export function ConcertEditor({ initial }: { initial: State }) {
             </a>
           </p>
         )}
-        {message && <p role="status">{message}</p>}
+        {message && message !== "Utkast sparat." && (
+          <p role="status">{message}</p>
+        )}
         <div className="editor-actions">
-          <button className="admin-button" disabled={pending} type="submit">
+          <button
+            className="admin-button"
+            disabled={pending || !dirty}
+            type="submit"
+          >
             Spara utkast
           </button>
           <Link
@@ -280,16 +575,22 @@ export function ConcertEditor({ initial }: { initial: State }) {
           >
             Publicera
           </button>
-          {state.current && (
+          {
             <button
               className="admin-button admin-secondary"
               type="button"
-              disabled={pending || state.refreshPending}
-              onClick={() => act(state.hidden ? "show" : "hide")}
+              disabled={
+                pending || state.refreshPending || (!state.current && dirty)
+              }
+              onClick={() =>
+                act(!state.current || state.hidden ? "show" : "hide")
+              }
             >
-              {state.hidden ? "Visa konsert" : "Dölj konsert"}
+              {!state.current || state.hidden
+                ? "Visa på webbplatsen"
+                : "Dölj från webbplatsen"}
             </button>
-          )}
+          }
           {state.refreshPending && (
             <button
               className="admin-button"

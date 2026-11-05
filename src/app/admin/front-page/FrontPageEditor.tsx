@@ -28,7 +28,7 @@ export function FrontPageEditor({
   const dirty = JSON.stringify(draft) !== JSON.stringify(state.working);
   const unpublished =
     JSON.stringify(state.working) !== JSON.stringify(state.current);
-  function act(operation: "save" | "publish" | "restore" | "refresh") {
+  function act(operation: "save" | "publish" | "refresh") {
     setMessage("");
     setError("");
     start(async () => {
@@ -296,16 +296,6 @@ export function FrontPageEditor({
           >
             Publicera
           </button>
-          <button
-            className="admin-button admin-secondary"
-            type="button"
-            disabled={
-              pending || dirty || !state.previous || state.refreshPending
-            }
-            onClick={() => act("restore")}
-          >
-            Återställ föregående publicering
-          </button>
           {state.refreshPending && (
             <button
               type="button"
@@ -317,8 +307,7 @@ export function FrontPageEditor({
           )}
         </div>
         <p className="admin-help">
-          Förhandsvisningen visar det sparade utkastet. Återställning behåller
-          utkastet.
+          Förhandsvisningen visar det sparade utkastet.
         </p>
       </form>
       <Link href="/">Visa publicerad startsida →</Link>

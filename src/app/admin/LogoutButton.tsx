@@ -1,14 +1,16 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 export function LogoutButton() {
   const router = useRouter();
+  const pathname = usePathname();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
+  if (pathname.replace(/\/$/, "") === "/admin/login") return null;
   return (
-    <div>
+    <div className="admin-logout">
       <button
-        className="admin-button admin-secondary"
+        className="admin-logout-button"
         disabled={pending}
         onClick={async () => {
           setPending(true);

@@ -14,7 +14,7 @@ export function imageVersion(address: string) {
 export type ImageUsage = {
   unitId: string;
   label: string;
-  snapshot: "working" | "current" | "previous";
+  snapshot: "working" | "current";
 };
 export function imageChoiceLabel(image: LibraryImage) {
   return `${image.alt} · filversion ${image.fileVersion ?? 1}${image.credit ? ` · ${image.credit}` : ""}`;

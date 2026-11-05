@@ -1,11 +1,162 @@
 "use client";
 import { useState, useTransition } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import { Dialog } from "@base-ui/react/dialog";
+import { X } from "lucide-react";
+import {
+  imageAddress,
+  imageChoiceLabel,
+  type LibraryImage,
+} from "@/lib/media/contract";
+import type { Contact } from "@/lib/contacts/contract";
 import { useRouter } from "next/navigation";
 import type { ownerContacts } from "@/lib/contacts/server";
 import { contactsAction } from "./actions";
 type State = Awaited<ReturnType<typeof ownerContacts>>;
-export function ContactsEditor({ initial }: { initial: State }) {
+function ContactCard({
+  contact,
+  images,
+  onChange,
+}: {
+  contact: Contact;
+  images: LibraryImage[];
+  onChange: (value: Contact) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(contact);
+  const label = contact.purpose === "booking" ? "Bokning" : "Konserter";
+  return (
+    <section className="concert-summary-card contact-admin-card">
+      <div className="concert-summary-heading">
+        <h2>{label}</h2>
+        <Dialog.Root
+          open={open}
+          onOpenChange={(next) => {
+            if (next) setEditing(contact);
+            setOpen(next);
+          }}
+        >
+          <Dialog.Trigger
+            className="concert-edit-trigger"
+            aria-label={`Redigera ${label}`}
+          >
+            Redigera
+          </Dialog.Trigger>
+          <Dialog.Portal>
+            <Dialog.Backdrop className="concert-dialog-backdrop" />
+            <Dialog.Popup className="concert-dialog concert-edit-dialog">
+              <div className="concert-dialog-heading">
+                <Dialog.Title>Redigera {label}</Dialog.Title>
+                <Dialog.Close
+                  className="concert-dialog-close"
+                  aria-label="Stäng"
+                >
+                  <X aria-hidden="true" />
+                </Dialog.Close>
+              </div>
+              <form
+                className="admin-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  onChange(editing);
+                  setOpen(false);
+                }}
+              >
+                {(
+                  [
+                    ["name", "Namn"],
+                    ["email", "E-postadress"],
+                    ["phone", "Telefonnummer (valfritt)"],
+                  ] as const
+                ).map(([key, text]) => (
+                  <div key={key}>
+                    <label htmlFor={`${key}-${contact.purpose}`}>{text}</label>
+                    <input
+                      id={`${key}-${contact.purpose}`}
+                      required={key !== "phone"}
+                      type={key === "email" ? "email" : "text"}
+                      value={editing[key]}
+                      onChange={(event) =>
+                        setEditing({ ...editing, [key]: event.target.value })
+                      }
+                    />
+                  </div>
+                ))}
+                <div>
+                  <label htmlFor={`image-${contact.purpose}`}>
+                    Bild ur bildbanken (valfritt)
+                  </label>
+                  <select
+                    id={`image-${contact.purpose}`}
+                    value={editing.image}
+                    onChange={(event) =>
+                      setEditing({ ...editing, image: event.target.value })
+                    }
+                  >
+                    <option value="">Ingen bild</option>
+                    {images
+                      .filter((image) => !image.deletionPending)
+                      .map((image) => (
+                        <option key={image.id} value={imageAddress(image.id)}>
+                          {imageChoiceLabel(image)}
+                        </option>
+                      ))}
+                  </select>
+                  {editing.image && (
+                    <Image
+                      className="concert-image-preview"
+                      src={editing.image.replace(
+                        "/media/",
+                        "/api/admin/media/",
+                      )}
+                      alt=""
+                      width={800}
+                      height={400}
+                    />
+                  )}
+                </div>
+                <div className="editor-actions">
+                  <button className="admin-button" type="submit">
+                    Klar
+                  </button>
+                  <Dialog.Close className="admin-button admin-secondary">
+                    Avbryt
+                  </Dialog.Close>
+                </div>
+              </form>
+            </Dialog.Popup>
+          </Dialog.Portal>
+        </Dialog.Root>
+      </div>
+      <div className="contact-admin-summary">
+        {contact.image && (
+          <Image
+            src={imageAddress(contact.image.split("/")[2], true)}
+            width={64}
+            height={64}
+            alt=""
+          />
+        )}
+        <div>
+          <strong>{contact.name}</strong>
+          <p>
+            {contact.email}
+            {contact.phone && ` · ${contact.phone}`}
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+export function ContactsEditor({
+  initial,
+  images,
+}: {
+  initial: State;
+  images: LibraryImage[];
+}) {
   const [state, setState] = useState(initial);
   const [draft, setDraft] = useState(initial.working);
   const [message, setMessage] = useState("");
@@ -15,7 +166,7 @@ export function ContactsEditor({ initial }: { initial: State }) {
   const dirty = JSON.stringify(draft) !== JSON.stringify(state.working);
   const unpublished =
     JSON.stringify(state.working) !== JSON.stringify(state.current);
-  function act(operation: "save" | "publish" | "restore" | "refresh") {
+  function act(operation: "save" | "publish" | "refresh") {
     setMessage("");
     setError("");
     start(async () => {
@@ -42,27 +193,41 @@ export function ContactsEditor({ initial }: { initial: State }) {
   }
   return (
     <section className="admin-panel">
-      <Link href="/admin/" prefetch={false}>
-        ← Administration
-      </Link>
+      <div className="faq-panel-top">
+        {" "}
+        <Link href="/admin/" prefetch={false}>
+          ← Administration
+        </Link>
+        <div className="faq-status-tags" aria-live="polite">
+          <span className={dirty ? "faq-tag-warning" : "faq-tag-success"}>
+            {dirty ? "Osparade ändringar" : "Utkast sparat"}
+          </span>
+          <span
+            className={
+              state.current && !unpublished
+                ? "faq-tag-success"
+                : "faq-tag-warning"
+            }
+          >
+            {!state.current
+              ? "Inte publicerad"
+              : unpublished
+                ? "Opublicerade ändringar"
+                : "Publicerad"}
+          </span>
+        </div>
+      </div>
       <h1>Redigera kontakter</h1>
       <p className="admin-help">
         Kontakterna publiceras tillsammans på kontaktsidan. Bokningsknappen
         använder kontakten med ändamålet bokning, oavsett ordning eller visad
         rubrik.
       </p>
-      <div className="publication-status" aria-live="polite">
-        <p>
-          {dirty ? "Osparade ändringar" : "Utkast sparat"} ·{" "}
-          {unpublished
-            ? "Opublicerade ändringar"
-            : "Utkastet motsvarar publiceringen"}
+      {state.refreshPending && (
+        <p role="status">
+          Publiceringen är sparad. Uppdatering av publika sidor väntar.
         </p>
-        <p>{state.current ? "Publicerad" : "Inte publicerad"}</p>
-        {state.refreshPending && (
-          <p>Publiceringen är sparad. Uppdatering av publika sidor väntar.</p>
-        )}
-      </div>
+      )}
       <form
         className="admin-form"
         onSubmit={(e) => {
@@ -71,36 +236,14 @@ export function ContactsEditor({ initial }: { initial: State }) {
         }}
       >
         {draft.map((contact, index) => (
-          <fieldset key={contact.purpose} disabled={pending}>
-            <legend>
-              Kontakt {index + 1} ·{" "}
-              {contact.purpose === "booking" ? "Bokning" : "Konserter"}
-            </legend>
-            {(
-              [
-                ["name", "Namn"],
-                ["email", "E-postadress"],
-                ["phone", "Telefonnummer (valfritt)"],
-              ] as const
-            ).map(([key, label]) => (
-              <div key={key}>
-                <label htmlFor={`${key}-${contact.purpose}`}>{label}</label>
-                <input
-                  id={`${key}-${contact.purpose}`}
-                  required={key !== "phone"}
-                  type={key === "email" ? "email" : "text"}
-                  value={contact[key]}
-                  onChange={(e) =>
-                    setDraft(
-                      draft.map((c, i) =>
-                        i === index ? { ...c, [key]: e.target.value } : c,
-                      ),
-                    )
-                  }
-                />
-              </div>
-            ))}
-          </fieldset>
+          <ContactCard
+            key={contact.purpose}
+            contact={contact}
+            images={images}
+            onChange={(value) =>
+              setDraft(draft.map((item, i) => (i === index ? value : item)))
+            }
+          />
         ))}
         {error && (
           <p role="alert">
@@ -128,16 +271,6 @@ export function ContactsEditor({ initial }: { initial: State }) {
           >
             Publicera
           </button>
-          <button
-            className="admin-button admin-secondary"
-            type="button"
-            disabled={
-              pending || dirty || !state.previous || state.refreshPending
-            }
-            onClick={() => act("restore")}
-          >
-            Återställ föregående publicering
-          </button>
           {state.refreshPending && (
             <button
               className="admin-button"
@@ -149,10 +282,6 @@ export function ContactsEditor({ initial }: { initial: State }) {
             </button>
           )}
         </div>
-        <p className="admin-help">
-          Förhandsvisningen visar det sparade utkastet. Återställning behåller
-          utkastet. Redan öppna besökarsidor kan behöva laddas om.
-        </p>
       </form>
       <Link href="/kontakta-oss/">Visa publicerade kontakter →</Link>
     </section>

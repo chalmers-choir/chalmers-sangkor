@@ -19,7 +19,7 @@ never part of public cache entries or the public navigation inventory.
 
 | Navigation                                               | Treatment                                                 |
 | -------------------------------------------------------- | --------------------------------------------------------- |
-| Header/footer main sections, home links, browser history | Concurrent 140–200 ms crossfade; no staged exit delay     |
+| Header/footer main sections, home links, browser history | Immediate content swap; no page fade                      |
 | Concert overview to its detail page                      | Small forward slide and matching concert photograph morph |
 | Choir overview card to its history                       | Small forward slide and matching choir photograph morph   |
 | Choir detail breadcrumb to overview                      | Reverse slide and matching photograph morph               |
@@ -31,7 +31,7 @@ card-to-detail navigation resets the viewport to the top. Shared photo names are
 activate only for explicitly tagged deeper/return links. There are no dynamic
 loading boundaries or reordering lists that need separate animation patterns.
 
-The original React Bits homepage headline reveal is preserved. Page transitions
+The original React Bits homepage headline reveal is preserved. Directional transitions
 start immediately, run concurrently, and pass pointer events through to the live
 page. Reduced-motion preferences disable page movement and morphs. Unsupported
 browsers keep normal client-side navigation.
@@ -52,4 +52,4 @@ navigation tests block new document/route payloads after preparation; live
 concert routes retain real server navigation and native transition checks.
 History, reduced motion and the mobile canvas remain covered. The concert
 workflow also warms the detail route, saves and previews privately, publishes,
-checks all three public placements, then restores without discarding its draft.
+checks all three public placements and verifies the published content.

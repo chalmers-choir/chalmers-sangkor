@@ -18,7 +18,7 @@ export async function ownerFrontPage(headers: Headers) {
 }
 export async function mutateFrontPage(
   headers: Headers,
-  operation: "save" | "publish" | "restore" | "refresh",
+  operation: "save" | "publish" | "refresh",
   expected: number,
   content: unknown,
   invalidate: (paths: string[]) => Promise<void>,
@@ -28,7 +28,7 @@ export async function mutateFrontPage(
   if (
     !Number.isSafeInteger(expected) ||
     expected < 1 ||
-    !["save", "publish", "restore", "refresh"].includes(operation)
+    !["save", "publish", "refresh"].includes(operation)
   )
     throw new PublicationError("Ogiltig åtgärd.", 422);
   const publication = store();
@@ -55,7 +55,6 @@ export async function mutateFrontPage(
     };
   }
   if (operation === "publish") await publication.publish(key, expected);
-  if (operation === "restore") await publication.restore(key, expected);
   try {
     await publication.refresh(key, invalidate);
   } catch {

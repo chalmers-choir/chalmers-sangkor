@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { LogoutButton } from "./LogoutButton";
 import "./admin.css";
 export const metadata: Metadata = {
   title: "Administration",
@@ -16,7 +17,10 @@ export default function AdminLayout({
         <Link href="/" prefetch={false}>
           Chalmers Sångkör
         </Link>
-        <span>Administration</span>
+        <div className="admin-brand-actions">
+          <span>Administration</span>
+          <LogoutButton />
+        </div>
       </header>
       <main id="main" className="admin-area">
         {children}

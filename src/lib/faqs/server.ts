@@ -16,14 +16,14 @@ export async function ownerFaqs(headers: Headers) {
 }
 export async function mutateFaqs(
   headers: Headers,
-  operation: "save" | "publish" | "restore" | "refresh",
+  operation: "save" | "publish" | "refresh",
   expected: number,
   content: unknown,
   invalidate: (paths: string[]) => Promise<void>,
 ) {
   await requireWebsiteOwner(headers);
   if (
-    !["save", "publish", "restore", "refresh"].includes(operation) ||
+    !["save", "publish", "refresh"].includes(operation) ||
     !Number.isSafeInteger(expected) ||
     expected < 1
   )
@@ -35,7 +35,6 @@ export async function mutateFaqs(
       message: "Utkast sparat.",
     };
   if (operation === "publish") await publication.publish(faqsId, expected);
-  if (operation === "restore") await publication.restore(faqsId, expected);
   try {
     await publication.refresh(faqsId, invalidate);
   } catch {

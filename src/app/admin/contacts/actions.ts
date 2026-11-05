@@ -5,7 +5,7 @@ import { mutateContacts } from "@/lib/contacts/server";
 import { PublicationError } from "@/lib/publication/store";
 import { AdminAccessError } from "@/lib/auth/server";
 export async function contactsAction(
-  operation: "save" | "publish" | "restore" | "refresh",
+  operation: "save" | "publish" | "refresh",
   expected: number,
   content?: unknown,
 ) {

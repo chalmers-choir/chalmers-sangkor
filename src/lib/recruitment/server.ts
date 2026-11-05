@@ -24,14 +24,14 @@ export async function ownerRecruitment(headers: Headers) {
 }
 export async function mutateRecruitment(
   headers: Headers,
-  operation: "save" | "publish" | "restore" | "refresh",
+  operation: "save" | "publish" | "refresh",
   expected: number,
   content: unknown,
   invalidate: (paths: string[]) => Promise<void>,
 ) {
   await requireWebsiteOwner(headers);
   if (
-    !["save", "publish", "restore", "refresh"].includes(operation) ||
+    !["save", "publish", "refresh"].includes(operation) ||
     !Number.isSafeInteger(expected) ||
     expected < 1
   )
@@ -51,8 +51,6 @@ export async function mutateRecruitment(
     validateRecruitmentPublication(state.working);
     await publication.publish(recruitmentId, expected);
   }
-  if (operation === "restore")
-    await publication.restore(recruitmentId, expected);
   try {
     await publication.refresh(recruitmentId, invalidate);
   } catch {

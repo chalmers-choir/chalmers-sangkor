@@ -12,7 +12,6 @@ export default async function ChoirsAdmin() {
     <section className="admin-panel">
       <Link href="/admin/">← Administration</Link>
       <h1>Körer</h1>
-      <p>Varje kör publiceras för sig.</p>
       <ul className="admin-sections">
         {choirs.map((c) => (
           <li key={c.id}>

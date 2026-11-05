@@ -2,6 +2,8 @@ import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { publicationUnits } from "@/db/schema";
 import { connection } from "next/server";
+import { library } from "@/lib/media/server";
+import { imageVersion } from "@/lib/media/contract";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import {
@@ -89,6 +91,7 @@ export async function mutateConcert(
       { ...emptyConcert(slug), title: title.trim() },
       false,
       ["/", "/konserter/", `/konserter/${slug}/`, "/sitemap.xml"],
+      true,
     );
     return {
       state: await publication.read(createdId),
@@ -99,7 +102,7 @@ export async function mutateConcert(
     const existing = await publication.read(id);
     if (!content || typeof content !== "object" || Array.isArray(content))
       throw new PublicationError("Ogiltigt innehåll.", 422);
-    // Slug and retained photo metadata are server-owned and immutable through this editor.
+    // Slug and image attribution are controlled by the server.
     const input = content as Record<string, unknown>;
     const working = { ...existing.working };
     for (const key of [
@@ -112,16 +115,54 @@ export async function mutateConcert(
       "ticketUrl",
       "performances",
       "prices",
+      "performingChoirs",
     ] as const)
       if (key in input) Object.assign(working, { [key]: input[key] });
+    if ("image" in input && typeof input.image !== "string")
+      throw new PublicationError("Ogiltig bild.", 422);
+    if (
+      typeof input.image === "string" &&
+      input.image !== existing.working.image
+    ) {
+      if (!input.image) {
+        Object.assign(working, {
+          image: "",
+          imageCredit: "",
+          featureAlt: "",
+          detailAlt: "",
+          featureFocal: undefined,
+          detailFocal: undefined,
+        });
+      } else {
+        const image = (await library().list()).find(
+          (item) =>
+            item.id === imageVersion(input.image as string) &&
+            !item.deletionPending,
+        );
+        if (!image)
+          throw new PublicationError("Välj en bild ur bildbiblioteket.", 422);
+        Object.assign(working, {
+          image: input.image,
+          imageCredit: image.credit,
+          featureAlt: image.alt,
+          detailAlt: image.alt,
+          featureFocal: undefined,
+          detailFocal: undefined,
+        });
+      }
+    }
     return {
       state: await publication.save(id, expected, working),
       message: "Utkast sparat.",
     };
   }
   if (operation === "publish") await publication.publish(id, expected);
-  if (operation === "hide" || operation === "show")
-    await publication.visibility(id, expected, operation === "hide");
+  if (operation === "hide" || operation === "show") {
+    const state = await publication.read(id);
+    if (operation === "show" && !state.current)
+      await publication.publish(id, expected, true);
+    else await publication.visibility(id, expected, operation === "hide");
+  }
   try {
     await publication.refresh(id, invalidate);
   } catch {

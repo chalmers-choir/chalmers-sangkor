@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 const base = process.env.BETTER_AUTH_URL!;
-test("recruitment boundaries protect drafts and publish and restore one joint round", async () => {
+test("recruitment boundaries protect drafts and publish one joint round", async () => {
   expect((await fetch(base + "/api/admin/recruitment/")).status).toBe(401);
   for (const operation of ["save", "publish", "restore", "refresh"]) {
     expect(
@@ -114,9 +114,9 @@ test("recruitment boundaries protect drafts and publish and restore one joint ro
   expect(await (await fetch(base + "/sok-till-koren/")).text()).toContain(
     "https://example.com/apply",
   );
-  expect((await action("restore", (await read()).version)).status).toBe(200);
+  expect((await action("restore", (await read()).version)).status).toBe(422);
   const restored = await read();
   expect(restored.working.semester).toBe("Vårterminen 2027");
-  expect(restored.current.status).toBe("closed");
-  expect(await (await fetch(base + "/")).text()).toContain("Ansökan är stängd");
+  expect(restored.current.status).toBe("open");
+  expect(await (await fetch(base + "/")).text()).toContain("Ansökan är öppen");
 });

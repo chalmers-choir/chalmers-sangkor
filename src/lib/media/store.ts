@@ -55,22 +55,14 @@ async function imageUsage(
       label: sql<string>`coalesce(${publicationUnits.working}->>'name', ${publicationUnits.working}->>'title', ${publicationUnits.id})`,
       working: matches(publicationUnits.working),
       current: matches(publicationUnits.current),
-      previous: matches(publicationUnits.previous),
     })
     .from(publicationUnits)
     .where(
-      or(
-        matches(publicationUnits.working),
-        matches(publicationUnits.current),
-        sql`${publicationUnits.kind} <> 'concert' and ${matches(publicationUnits.previous)}`,
-      ),
+      or(matches(publicationUnits.working), matches(publicationUnits.current)),
     );
   return rows.flatMap((row) =>
-    (["working", "current", "previous"] as const)
-      .filter(
-        (snapshot) =>
-          row[snapshot] && (snapshot !== "previous" || row.kind !== "concert"),
-      )
+    (["working", "current"] as const)
+      .filter((snapshot) => row[snapshot])
       .map((snapshot) => ({
         unitId: row.id,
         label:
@@ -314,7 +306,7 @@ export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
         // Once the tombstone commits, no new reference or callback can revive it.
         if ((await imageUsage(tx, id)).length)
           throw new PublicationError(
-            "Bilden används i ett utkast, en publicering eller en återställningsbar tidigare publicering. Byt bild där först.",
+            "Bilden används i ett utkast eller en publicering. Byt bild där först.",
             409,
           );
         if (

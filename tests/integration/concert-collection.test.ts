@@ -21,6 +21,7 @@ test("incomplete independent concert drafts can be saved, publication requires r
     state = await store.save(id, state.version, {
       ...state.working,
       title: "Ny konsert",
+      performingChoirs: ["kk", "dk"],
     });
     await expect(store.publish(id, state.version)).rejects.toThrow();
     expect(await store.published(id)).toBeNull();
@@ -42,6 +43,7 @@ test("incomplete independent concert drafts can be saved, publication requires r
     state = await store.visibility(id, state.version, true);
     expect(await store.published(id)).toBeNull();
     expect(state.current?.title).toBe("Ny konsert");
+    expect(state.current?.performingChoirs).toEqual(["kk", "dk"]);
     await expect(
       store.visibility(id, state.version - 1, false),
     ).rejects.toThrow("ändrats");
@@ -115,4 +117,15 @@ test("next remaining performance orders upcoming concerts; archive fallback neve
   expect(
     concertCollections([autumn], new Date("2027-10-31T23:00:00Z")).archive,
   ).toHaveLength(1);
+});
+
+test("choir selection is optional for legacy concerts and rejects invalid values", () => {
+  const legacy = { ...emptyConcert("legacy"), performingChoirs: undefined };
+  expect(concertContract.parse(legacy).performingChoirs).toEqual([]);
+  expect(() =>
+    concertContract.parse({ ...legacy, performingChoirs: ["other"] }),
+  ).toThrow();
+  expect(() =>
+    concertContract.parse({ ...legacy, performingChoirs: ["kk", "kk"] }),
+  ).toThrow();
 });

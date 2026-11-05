@@ -1,7 +1,5 @@
 import { expect, test } from "@playwright/test";
-test("owner edits, previews, publishes and restores contacts", async ({
-  page,
-}, info) => {
+test("owner edits, previews, publishes contacts", async ({ page }, info) => {
   await page.goto("/admin/login/");
   await page.getByLabel("E-postadress").fill("owner@example.test");
   await page
@@ -9,13 +7,27 @@ test("owner edits, previews, publishes and restores contacts", async ({
     .fill("Disposable owner password 42!");
   await page.getByRole("button", { name: "Logga in", exact: true }).click();
   await page.getByRole("link", { name: "Redigera kontakter →" }).click();
-  const baseline = await (
-    await page.request.get("/api/admin/contacts/")
-  ).json();
+
+  await page.getByRole("button", { name: "Redigera Bokning" }).click();
   await page.locator("#name-booking").fill(`Bokning ${info.project.name}`);
   await page.locator("#email-booking").fill("booking@example.com");
   await page.locator("#phone-booking").fill("");
-  await expect(page.locator("fieldset input")).toHaveCount(6);
+  await expect(page.locator("#name-booking")).toBeVisible();
+  const imageOption = await page
+    .getByLabel("Bild ur bildbanken (valfritt)")
+    .locator("option")
+    .nth(1)
+    .getAttribute("value");
+  await page
+    .getByLabel("Bild ur bildbanken (valfritt)")
+    .selectOption(imageOption!);
+  await page.getByRole("button", { name: "Klar", exact: true }).click();
+  await expect(
+    page.getByText(`Bokning ${info.project.name}`, { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Spara utkast" }),
+  ).toBeEnabled();
   await expect(page.getByLabel("Visad rubrik")).toHaveCount(0);
   await page.getByRole("button", { name: "Spara utkast" }).click();
   await expect(page.getByRole("status")).toHaveText("Utkast sparat.");
@@ -28,6 +40,7 @@ test("owner edits, previews, publishes and restores contacts", async ({
   await page.getByRole("link", { name: "Förhandsvisa sparat utkast" }).click();
   const preview = await popup;
   await expect(preview.getByText(`Bokning ${info.project.name}`)).toBeVisible();
+  await expect(preview.locator(".contact-photo img")).toHaveCount(1);
   await expect(
     preview.getByRole("link", { name: "Skicka en bokningsförfrågan" }),
   ).toHaveAttribute(
@@ -52,20 +65,9 @@ test("owner edits, previews, publishes and restores contacts", async ({
     "mailto:booking%40example.com?subject=Bokningsf%C3%B6rfr%C3%A5gan",
   );
   await expect(page.locator('a[href^="tel:"]')).toHaveCount(1);
+  await expect(page.locator(".contact-photo img")).toHaveCount(1);
   await page.goto("/admin/contacts/");
-  await page
-    .getByRole("button", { name: "Återställ föregående publicering" })
-    .click();
-  await expect(page.getByRole("status")).toContainText(
-    "uppdatering har begärts",
-  );
-  const restored = await (
-    await page.request.get("/api/admin/contacts/")
-  ).json();
-  expect(restored.current).toEqual(baseline.current);
-  expect(
-    restored.working.find(
-      (contact: { purpose: string }) => contact.purpose === "booking",
-    ).name,
-  ).toBe(`Bokning ${info.project.name}`);
+  await expect(
+    page.getByRole("button", { name: "Återställ föregående publicering" }),
+  ).toHaveCount(0);
 });

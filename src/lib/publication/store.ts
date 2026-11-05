@@ -32,14 +32,19 @@ export function publicationStore<T>(
       version: row.version,
       working: contract.parse(row.working),
       current: row.current === null ? null : contract.parse(row.current),
-      previous: row.previous === null ? null : contract.parse(row.previous),
       refreshPending: row.refreshRevision !== null,
       savedAt: row.savedAt.toISOString(),
       publishedAt: row.publishedAt?.toISOString() ?? null,
     };
   }
   const store = {
-    async import(id: string, content: T, published: boolean, paths: string[]) {
+    async import(
+      id: string,
+      content: T,
+      published: boolean,
+      paths: string[],
+      hidden = false,
+    ) {
       const value = contract.parse(content);
       await db.transaction(async (tx) => {
         const [created] = await tx
@@ -47,6 +52,7 @@ export function publicationStore<T>(
           .values({
             id,
             kind,
+            hidden,
             working: value,
             current: published ? value : null,
             paths,
@@ -121,13 +127,8 @@ export function publicationStore<T>(
         return decode(row);
       });
     },
-    async publish(id: string, expected: number) {
-      return activate(id, expected, false);
-    },
-    async restore(id: string, expected: number) {
-      if (kind === "concert")
-        throw new PublicationError("Konserter kan inte återställas.", 422);
-      return activate(id, expected, true);
+    async publish(id: string, expected: number, show = false) {
+      return activate(id, expected, show);
     },
     async refresh(id: string, invalidate: (paths: string[]) => Promise<void>) {
       const [row] = await db.select().from(units).where(scope(id));
@@ -140,7 +141,7 @@ export function publicationStore<T>(
         .where(and(scope(id), eq(units.refreshRevision, row.refreshRevision)));
     },
   };
-  async function activate(id: string, expected: number, restore: boolean) {
+  async function activate(id: string, expected: number, show: boolean) {
     return db.transaction(async (tx) => {
       const [row] = await tx
         .select()
@@ -151,9 +152,7 @@ export function publicationStore<T>(
         throw new PublicationError(
           "Innehållet har ändrats. Läs in den senaste versionen.",
         );
-      const value = restore ? row.previous : row.working;
-      if (value === null)
-        throw new PublicationError("Det finns ingen tidigare publicering.");
+      const value = row.working;
       const parsed = contract.parse(value);
       contract.validatePublication?.(parsed);
       await contract.validateReferences(parsed, tx);
@@ -161,7 +160,8 @@ export function publicationStore<T>(
         .update(units)
         .set({
           current: parsed,
-          previous: row.current,
+          ...(show ? { hidden: false } : {}),
+          previous: null,
           version: expected + 1,
           refreshRevision: expected + 1,
           publishedAt: new Date(),

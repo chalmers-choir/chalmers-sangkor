@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-test("owner composes the fixed-hero homepage, previews, publishes and restores", async ({
+test("owner composes the fixed-hero homepage, previews, publishes", async ({
   page,
 }, info) => {
   await page.goto("/admin/login/");
@@ -125,20 +125,33 @@ test("owner composes the fixed-hero homepage, previews, publishes and restores",
     path: `.local/screenshots/${info.project.name}-front-page-public-afterScrollTop.png`,
     fullPage: true,
   });
-  await page
-    .getByRole("button", { name: "Återställ föregående publicering" })
-    .click();
-  await expect(page.getByRole("status")).toContainText(
-    "Publiceringen är sparad",
-  );
-  const restored = await (
+  await expect(
+    page.getByRole("button", { name: "Återställ föregående publicering" }),
+  ).toHaveCount(0);
+  await publicPage.close();
+  const current = await (
     await page.request.get("/api/admin/front-page/")
   ).json();
-  expect(restored.current).toEqual(initial.current);
-  expect(restored.working.title).toBe(title);
-  await publicPage.reload();
-  await expect(
-    publicPage.getByRole("heading", { level: 1 }),
-  ).not.toHaveAccessibleName(title.replaceAll("\n", " "));
-  await publicPage.close();
+  const headers = { Origin: new URL(page.url()).origin };
+  expect(
+    (
+      await page.request.post("/api/admin/front-page/", {
+        headers,
+        data: {
+          operation: "save",
+          expected: current.version,
+          content: initial.current,
+        },
+      })
+    ).ok(),
+  ).toBe(true);
+  const saved = await (await page.request.get("/api/admin/front-page/")).json();
+  expect(
+    (
+      await page.request.post("/api/admin/front-page/", {
+        headers,
+        data: { operation: "publish", expected: saved.version },
+      })
+    ).ok(),
+  ).toBe(true);
 });

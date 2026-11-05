@@ -2,6 +2,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { Dialog } from "@base-ui/react/dialog";
+import { Pencil, Plus, X } from "lucide-react";
 import { upload } from "@vercel/blob/client";
 import {
   imageAddress,
@@ -22,6 +24,8 @@ async function change(input: unknown) {
 }
 export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
   const [images, setImages] = useState(initial);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [libraryMessage, setLibraryMessage] = useState("");
   const [replaces, setReplaces] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [alt, setAlt] = useState("");
@@ -66,7 +70,9 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
         const next = await refresh();
         if (next.some((image) => image.id === prepared.id)) {
           setUploadId(null);
-          setMessage("Bilden är kontrollerad och sparad i biblioteket.");
+          setLibraryMessage("Bilden är kontrollerad och sparad i biblioteket.");
+          setUploadOpen(false);
+          setFile(null);
           return;
         }
         await new Promise((done) => setTimeout(done, 1000));
@@ -87,131 +93,182 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
       <Link href="/admin/" prefetch={false}>
         ← Administration
       </Link>
-      <h1>Bildbibliotek</h1>
-      <p className="admin-help">
-        Bilder är privata tills de används i en publicering. Original behålls
-        tills du tar bort en oanvänd version. Ange en tydlig bildbeskrivning och
-        eventuell fotograf.
-      </p>
-      <form
-        className="admin-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void uploadFile();
+      <Dialog.Root
+        open={uploadOpen}
+        onOpenChange={(open) => {
+          if (!pending) setUploadOpen(open);
         }}
       >
-        <fieldset disabled={pending}>
-          <legend>
-            {replaces ? "Ladda upp en ny bildversion" : "Ladda upp en bild"}
-          </legend>
-          <label htmlFor="image-replaces">Spara som</label>
-          <select
-            id="image-replaces"
-            value={replaces}
-            onChange={(event) => setReplaces(event.target.value)}
+        <div className="concert-overview-heading">
+          <h1>Bildbibliotek</h1>
+          <Dialog.Trigger
+            className="faq-add"
+            aria-label="Ladda upp en bild"
+            onClick={() => {
+              setReplaces("");
+              setAlt("");
+              setCredit("");
+              setFile(null);
+              setError("");
+              setMessage("");
+            }}
           >
-            <option value="">Ny bild i biblioteket</option>
-            {images
-              .filter((image) => !image.deletionPending)
-              .map((image) => (
-                <option key={image.id} value={image.id}>
-                  Ny version av {imageChoiceLabel(image)}
-                </option>
-              ))}
-          </select>
-          <p className="admin-help">
-            En ny version ändrar inga placeringar. Välj sedan den nya versionen
-            i det innehåll där du vill använda den. Andra placeringar behåller
-            sin valda version.
-          </p>
-          <label htmlFor="image-file">
-            Bildfil (JPEG, PNG eller WebP, högst 12 MB)
-          </label>
-          <input
-            id="image-file"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            required
-            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-          />
-          <label htmlFor="image-alt">Bildbeskrivning</label>
-          <textarea
-            id="image-alt"
-            value={alt}
-            onChange={(event) => setAlt(event.target.value)}
-            maxLength={1000}
-            required
-          />
-          <label htmlFor="image-credit">Fotograf / bildkälla (om känt)</label>
-          <input
-            id="image-credit"
-            value={credit}
-            onChange={(event) => setCredit(event.target.value)}
-            maxLength={1000}
-          />
-          <button className="admin-button" disabled={pending}>
-            Ladda upp och kontrollera
-          </button>
-        </fieldset>
-      </form>
-      {uploadId && (
-        <button
-          className="admin-button admin-secondary"
-          disabled={pending}
-          onClick={async () => {
-            setPending(true);
-            setError("");
-            try {
-              await change({ operation: "recover", id: uploadId });
-              await refresh();
-              setUploadId(null);
-              setMessage("Bilden är kontrollerad och sparad i biblioteket.");
-            } catch (error) {
-              setError(
-                error instanceof Error
-                  ? error.message
-                  : "Kontrollen misslyckades.",
-              );
-            } finally {
-              setPending(false);
-            }
-          }}
-        >
-          Försök kontrollera originalet igen
-        </button>
-      )}
-      {error && <p role="alert">{error}</p>}
-      {message && <p role="status">{message}</p>}
-      <h2>Kontrollerade bilder</h2>
-      <div className="media-library">
-        {images.map((image) => (
-          <ImageMetadata
-            key={image.id}
-            image={image}
-            onRemoved={async (message) => {
-              await refresh();
-              setMessage(message);
-            }}
-            onReplace={() => {
-              setReplaces(image.id);
-              setAlt(image.alt);
-              setCredit(image.credit);
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-            onSaved={(next) =>
-              setImages(
-                images.map((entry) => (entry.id === next.id ? next : entry)),
-              )
-            }
-          />
-        ))}
+            <Plus aria-hidden="true" />
+          </Dialog.Trigger>
+        </div>
+        <Dialog.Portal>
+          <Dialog.Backdrop className="concert-dialog-backdrop" />
+          <Dialog.Popup className="concert-dialog concert-edit-dialog">
+            <div className="concert-dialog-heading">
+              <Dialog.Title>
+                {replaces ? "Ladda upp en ny bildversion" : "Ladda upp en bild"}
+              </Dialog.Title>
+              <Dialog.Close
+                className="concert-dialog-close"
+                aria-label="Stäng"
+                disabled={pending}
+              >
+                <X aria-hidden="true" />
+              </Dialog.Close>
+            </div>
+            <form
+              className="admin-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void uploadFile();
+              }}
+            >
+              <fieldset disabled={pending}>
+                <label htmlFor="image-replaces">Spara som</label>
+                <select
+                  id="image-replaces"
+                  value={replaces}
+                  onChange={(event) => setReplaces(event.target.value)}
+                >
+                  <option value="">Ny bild i biblioteket</option>
+                  {images
+                    .filter((image) => !image.deletionPending)
+                    .map((image) => (
+                      <option key={image.id} value={image.id}>
+                        Ny version av {imageChoiceLabel(image)}
+                      </option>
+                    ))}
+                </select>
+                <p className="admin-help">
+                  En ny version ändrar inga placeringar. Välj sedan den nya
+                  versionen i det innehåll där du vill använda den. Andra
+                  placeringar behåller sin valda version.
+                </p>
+                <label htmlFor="image-file">
+                  Bildfil (JPEG, PNG eller WebP, högst 12 MB)
+                </label>
+                <input
+                  id="image-file"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  required
+                  onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+                />
+                <label htmlFor="image-alt">Bildbeskrivning</label>
+                <textarea
+                  id="image-alt"
+                  value={alt}
+                  onChange={(event) => setAlt(event.target.value)}
+                  maxLength={1000}
+                  required
+                />
+                <label htmlFor="image-credit">
+                  Fotograf / bildkälla (om känt)
+                </label>
+                <input
+                  id="image-credit"
+                  value={credit}
+                  onChange={(event) => setCredit(event.target.value)}
+                  maxLength={1000}
+                />
+                <button className="admin-button" disabled={pending}>
+                  Ladda upp och kontrollera
+                </button>
+              </fieldset>
+            </form>
+            {uploadId && (
+              <button
+                className="admin-button admin-secondary"
+                disabled={pending}
+                onClick={async () => {
+                  setPending(true);
+                  setError("");
+                  try {
+                    await change({ operation: "recover", id: uploadId });
+                    await refresh();
+                    setUploadId(null);
+                    setLibraryMessage(
+                      "Bilden är kontrollerad och sparad i biblioteket.",
+                    );
+                    setUploadOpen(false);
+                    setFile(null);
+                  } catch (error) {
+                    setError(
+                      error instanceof Error
+                        ? error.message
+                        : "Kontrollen misslyckades.",
+                    );
+                  } finally {
+                    setPending(false);
+                  }
+                }}
+              >
+                Försök kontrollera originalet igen
+              </button>
+            )}
+            {error && <p role="alert">{error}</p>}
+            {message && <p role="status">{message}</p>}
+          </Dialog.Popup>
+        </Dialog.Portal>
+      </Dialog.Root>
+      {libraryMessage && <p role="status">{libraryMessage}</p>}
+      <div className="media-table-wrapper">
+        <table className="media-table">
+          <thead>
+            <tr>
+              <th>Bild</th>
+              <th>Beskrivning</th>
+              <th>
+                <span className="sr-only">Åtgärd</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {images.map((image) => (
+              <ImageMetadata
+                key={image.id}
+                image={image}
+                onRemoved={async (message) => {
+                  await refresh();
+                  setLibraryMessage(message);
+                }}
+                onReplace={() => {
+                  setReplaces(image.id);
+                  setAlt(image.alt);
+                  setCredit(image.credit);
+                  setError("");
+                  setMessage("");
+                  setFile(null);
+                  setUploadOpen(true);
+                }}
+                onSaved={(next) =>
+                  setImages(
+                    images.map((entry) =>
+                      entry.id === next.id ? next : entry,
+                    ),
+                  )
+                }
+              />
+            ))}
+          </tbody>
+        </table>
       </div>
       {!images.length && <p>Inga färdigkontrollerade bilder ännu.</p>}
-      <p>
-        <Link href="/admin/concert/" prefetch={false}>
-          Visa konserter →
-        </Link>
-      </p>
     </section>
   );
 }
@@ -226,175 +283,241 @@ function ImageMetadata({
   onRemoved: (message: string) => Promise<unknown>;
   onReplace: () => void;
 }) {
+  const [open, setOpen] = useState(false);
   const [confirmRemoval, setConfirmRemoval] = useState(false);
   const [alt, setAlt] = useState(image.alt),
     [credit, setCredit] = useState(image.credit);
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   return (
-    <form
-      className="admin-form media-card"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        setPending(true);
-        setMessage("");
-        try {
-          onSaved(
-            await change({
-              operation: "metadata",
-              id: image.id,
-              expected: image.revision,
-              alt,
-              credit,
-            }),
-          );
-          setMessage(
-            "Bilduppgifterna är sparade. Befintliga placeringar behåller sin text.",
-          );
-        } catch (error) {
-          setMessage(
-            error instanceof Error ? error.message : "Kunde inte spara.",
-          );
-        } finally {
-          setPending(false);
-        }
-      }}
-    >
-      {!image.deletionPending && (
-        <Image
-          src={imageAddress(image.id, true)}
-          alt={image.alt}
-          width={360}
-          height={240}
-          unoptimized
-        />
-      )}
-      <p>
-        {image.width} × {image.height} px · {image.contentType} · Originalet
-        behålls
-      </p>
-      <p>
-        <strong>
-          {image.deletionPending
-            ? "Borttagning väntar på lagringstjänsten"
-            : `Bildversion ${image.fileVersion ?? 1}`}
-        </strong>
-      </p>
-      {!!image.usage?.length ? (
-        <>
-          <p>Kan inte tas bort. Används i:</p>
-          <ul>
-            {image.usage.map((use) => (
-              <li key={`${use.unitId}-${use.snapshot}`}>
-                {use.label} ·{" "}
-                {
-                  {
-                    working: "sparat utkast",
-                    current: "publicering (även tillfälligt dold)",
-                    previous: "återställningsbar tidigare publicering",
-                  }[use.snapshot]
-                }
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        <p>
-          Oanvänd version. Inget sparat utkast eller någon bevarad publicering
-          använder den.
-        </p>
-      )}
-      <fieldset disabled={pending || image.deletionPending}>
-        <legend>Bilduppgifter</legend>
-        <label htmlFor={`alt-${image.id}`}>Bildbeskrivning</label>
-        <textarea
-          id={`alt-${image.id}`}
-          value={alt}
-          onChange={(event) => setAlt(event.target.value)}
-          required
-          maxLength={1000}
-        />
-        <label htmlFor={`credit-${image.id}`}>
-          Fotograf / bildkälla (om känt)
-        </label>
-        <input
-          id={`credit-${image.id}`}
-          value={credit}
-          onChange={(event) => setCredit(event.target.value)}
-          maxLength={1000}
-        />
-        <button className="admin-button admin-secondary" disabled={pending}>
-          Spara bilduppgifter
-        </button>
-        <button
-          type="button"
-          className="admin-button admin-secondary"
-          onClick={onReplace}
-        >
-          Ladda upp ny version
-        </button>
-      </fieldset>
-      {!image.usage?.length && (
-        <>
-          {confirmRemoval && (
-            <p>
-              Ta bort just denna version och dess original permanent? Åtgärden
-              kan inte ångras.
-            </p>
-          )}
-          <button
-            type="button"
-            className="admin-button admin-secondary"
-            disabled={pending}
-            onClick={async () => {
-              if (!image.deletionPending && !confirmRemoval) {
-                setConfirmRemoval(true);
-                return;
-              }
-              setPending(true);
-              setMessage("");
-              try {
-                const result = await change({
-                  operation: "remove",
-                  id: image.id,
-                });
-                await onRemoved(
-                  result.retryAt
-                    ? `Versionen är spärrad. Uppladdningsbehörigheten löper ut ${new Date(result.retryAt).toLocaleTimeString("sv-SE")}. Försök slutföra borttagningen därefter.`
-                    : result.cleanupPending
-                      ? "Versionen är spärrad. Lagringstjänsten kunde inte ta bort originalet. Försök slutföra borttagningen igen."
-                      : "Bildversionen och dess lagrade original är borttagna.",
-                );
-              } catch (error) {
-                setMessage(
-                  error instanceof Error
-                    ? error.message
-                    : "Kunde inte ta bort bilden.",
-                );
-              } finally {
-                setPending(false);
+    <tr data-image-id={image.id}>
+      <td>
+        {!image.deletionPending && (
+          <Image
+            className="media-table-thumb"
+            src={imageAddress(image.id, true)}
+            alt=""
+            width={96}
+            height={64}
+            unoptimized
+          />
+        )}
+      </td>
+      <td>
+        {image.alt}
+        {image.deletionPending && (
+          <p className="admin-help">Borttagning väntar</p>
+        )}
+      </td>
+      <td>
+        <Dialog.Root
+          open={open}
+          onOpenChange={(next) => {
+            if (!pending) {
+              if (next) {
+                setAlt(image.alt);
+                setCredit(image.credit);
+                setMessage("");
                 setConfirmRemoval(false);
               }
-            }}
+              setOpen(next);
+            }
+          }}
+        >
+          <Dialog.Trigger
+            className="media-edit-button"
+            aria-label={`Redigera ${image.alt}`}
           >
-            {image.deletionPending
-              ? "Försök slutföra borttagningen"
-              : confirmRemoval
-                ? "Ja, ta bort versionen permanent"
-                : "Ta bort oanvänd version"}
-          </button>
-          {confirmRemoval && (
-            <button
-              type="button"
-              className="admin-button admin-secondary"
-              onClick={() => setConfirmRemoval(false)}
-            >
-              Avbryt borttagning
-            </button>
-          )}
-        </>
-      )}
-      {message && <p role="status">{message}</p>}
-    </form>
+            <Pencil aria-hidden="true" />
+          </Dialog.Trigger>
+          <Dialog.Portal>
+            <Dialog.Backdrop className="concert-dialog-backdrop" />
+            <Dialog.Popup className="concert-dialog concert-edit-dialog">
+              <div className="concert-dialog-heading">
+                <Dialog.Title>Redigera bild</Dialog.Title>
+                <Dialog.Close
+                  className="concert-dialog-close"
+                  aria-label="Stäng"
+                  disabled={pending}
+                >
+                  <X aria-hidden="true" />
+                </Dialog.Close>
+              </div>
+              <form
+                className="admin-form media-card"
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  setPending(true);
+                  setMessage("");
+                  try {
+                    onSaved(
+                      await change({
+                        operation: "metadata",
+                        id: image.id,
+                        expected: image.revision,
+                        alt,
+                        credit,
+                      }),
+                    );
+                    setMessage(
+                      "Bilduppgifterna är sparade. Befintliga placeringar behåller sin text.",
+                    );
+                  } catch (error) {
+                    setMessage(
+                      error instanceof Error
+                        ? error.message
+                        : "Kunde inte spara.",
+                    );
+                  } finally {
+                    setPending(false);
+                  }
+                }}
+              >
+                {!image.deletionPending && (
+                  <Image
+                    src={imageAddress(image.id, true)}
+                    alt={image.alt}
+                    width={360}
+                    height={240}
+                    unoptimized
+                  />
+                )}
+                <p>
+                  {image.width} × {image.height} px · {image.contentType} ·
+                  Originalet behålls
+                </p>
+                <p>
+                  <strong>
+                    {image.deletionPending
+                      ? "Borttagning väntar på lagringstjänsten"
+                      : `Bildversion ${image.fileVersion ?? 1}`}
+                  </strong>
+                </p>
+                {!!image.usage?.length ? (
+                  <>
+                    <p>Kan inte tas bort. Används i:</p>
+                    <ul>
+                      {image.usage.map((use) => (
+                        <li key={`${use.unitId}-${use.snapshot}`}>
+                          {use.label} ·{" "}
+                          {
+                            {
+                              working: "sparat utkast",
+                              current: "publicering (även tillfälligt dold)",
+                            }[use.snapshot]
+                          }
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <p>
+                    Oanvänd version. Inget sparat utkast eller någon bevarad
+                    publicering använder den.
+                  </p>
+                )}
+                <fieldset disabled={pending || image.deletionPending}>
+                  <legend>Bilduppgifter</legend>
+                  <label htmlFor={`alt-${image.id}`}>Bildbeskrivning</label>
+                  <textarea
+                    id={`alt-${image.id}`}
+                    value={alt}
+                    onChange={(event) => setAlt(event.target.value)}
+                    required
+                    maxLength={1000}
+                  />
+                  <label htmlFor={`credit-${image.id}`}>
+                    Fotograf / bildkälla (om känt)
+                  </label>
+                  <input
+                    id={`credit-${image.id}`}
+                    value={credit}
+                    onChange={(event) => setCredit(event.target.value)}
+                    maxLength={1000}
+                  />
+                  <button
+                    className="admin-button admin-secondary"
+                    disabled={pending}
+                  >
+                    Spara bilduppgifter
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-button admin-secondary"
+                    onClick={() => {
+                      setOpen(false);
+                      onReplace();
+                    }}
+                  >
+                    Ladda upp ny version
+                  </button>
+                </fieldset>
+                {!image.usage?.length && (
+                  <>
+                    {confirmRemoval && (
+                      <p>
+                        Ta bort just denna version och dess original permanent?
+                        Åtgärden kan inte ångras.
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      className="admin-button admin-secondary"
+                      disabled={pending}
+                      onClick={async () => {
+                        if (!image.deletionPending && !confirmRemoval) {
+                          setConfirmRemoval(true);
+                          return;
+                        }
+                        setPending(true);
+                        setMessage("");
+                        try {
+                          const result = await change({
+                            operation: "remove",
+                            id: image.id,
+                          });
+                          await onRemoved(
+                            result.retryAt
+                              ? `Versionen är spärrad. Uppladdningsbehörigheten löper ut ${new Date(result.retryAt).toLocaleTimeString("sv-SE")}. Försök slutföra borttagningen därefter.`
+                              : result.cleanupPending
+                                ? "Versionen är spärrad. Lagringstjänsten kunde inte ta bort originalet. Försök slutföra borttagningen igen."
+                                : "Bildversionen och dess lagrade original är borttagna.",
+                          );
+                        } catch (error) {
+                          setMessage(
+                            error instanceof Error
+                              ? error.message
+                              : "Kunde inte ta bort bilden.",
+                          );
+                        } finally {
+                          setPending(false);
+                          setConfirmRemoval(false);
+                        }
+                      }}
+                    >
+                      {image.deletionPending
+                        ? "Försök slutföra borttagningen"
+                        : confirmRemoval
+                          ? "Ja, ta bort versionen permanent"
+                          : "Ta bort oanvänd version"}
+                    </button>
+                    {confirmRemoval && (
+                      <button
+                        type="button"
+                        className="admin-button admin-secondary"
+                        onClick={() => setConfirmRemoval(false)}
+                      >
+                        Avbryt borttagning
+                      </button>
+                    )}
+                  </>
+                )}
+                {message && <p role="status">{message}</p>}
+              </form>
+            </Dialog.Popup>
+          </Dialog.Portal>
+        </Dialog.Root>
+      </td>
+    </tr>
   );
 }

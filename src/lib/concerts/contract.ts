@@ -3,7 +3,10 @@ import type { FocalPoint } from "@/lib/media/contract";
 import { performanceSummary } from "./time";
 import type { PublicationContract } from "@/lib/publication/store";
 import { PublicationError } from "@/lib/publication/store";
+export const performingChoirs = ["kk", "mk", "dk"] as const;
+export type PerformingChoir = (typeof performingChoirs)[number];
 export type ConcertContent = {
+  performingChoirs: PerformingChoir[];
   slug: string;
   title: string;
   description: string;
@@ -14,7 +17,7 @@ export type ConcertContent = {
   paymentNote: string;
   performances: { date: string }[];
   prices: { label: string; price: string }[];
-  // Retained photo metadata belongs to existing snapshots; no editor controls.
+  // Image metadata is captured from the library when selecting a version.
   image: string;
   imageCredit: string;
   featureAlt: string;
@@ -41,6 +44,7 @@ function list(value: unknown): unknown[] {
 export function emptyConcert(slug: string): ConcertContent {
   return {
     slug,
+    performingChoirs: [],
     title: "",
     description: "",
     longDescription: "",
@@ -112,6 +116,21 @@ export const concertContract: PublicationContract<ConcertContent> = {
       )
         throw new PublicationError("Ogiltigt bildfokus.", 422);
       content[key] = { x: focal.x, y: focal.y };
+    }
+    if (raw.performingChoirs !== undefined) {
+      if (
+        !Array.isArray(raw.performingChoirs) ||
+        raw.performingChoirs.some(
+          (choir) => !performingChoirs.includes(choir),
+        ) ||
+        new Set(raw.performingChoirs).size !== raw.performingChoirs.length
+      )
+        throw new PublicationError("Ogiltigt val av körer.", 422);
+      content.performingChoirs = performingChoirs.filter(
+        (choir) =>
+          raw.performingChoirs instanceof Array &&
+          raw.performingChoirs.includes(choir),
+      );
     }
     content.performances = list(raw.performances)
       .map((show) => {

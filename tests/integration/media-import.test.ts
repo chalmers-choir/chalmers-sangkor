@@ -57,17 +57,9 @@ test("explicit image import upgrades every legacy snapshot while preserving edit
       imageCredit: "Recorded attribution",
       image: originalConcert.image,
     });
-    expect(state.previous).toMatchObject({
-      title: "Restorable copy",
-      imageCredit: "Previous attribution",
-      image: originalConcert.image,
-    });
     expect(state.version).toBe(2);
     await importConcertImage(connection.db);
     expect(await store.read(id)).toEqual(state);
-    await expect(store.restore(id, state.version)).rejects.toThrow(
-      "kan inte återställas",
-    );
     expect((await store.read(id)).current?.title).toBe("Edited live");
     expect((await store.read(id)).working.title).toBe("Edited draft");
   } finally {

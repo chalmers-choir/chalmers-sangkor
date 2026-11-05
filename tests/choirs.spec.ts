@@ -1,7 +1,5 @@
 import { expect, test } from "@playwright/test";
-test("owner edits, previews, publishes and restores one choir", async ({
-  page,
-}, info) => {
+test("owner edits, previews, publishes one choir", async ({ page }, info) => {
   await page.goto("/admin/login/");
   await page.getByLabel("E-postadress").fill("owner@example.test");
   await page
@@ -10,7 +8,6 @@ test("owner edits, previews, publishes and restores one choir", async ({
   await page.getByRole("button", { name: "Logga in", exact: true }).click();
   await page.getByRole("link", { name: "Redigera körer →" }).click();
   await page.getByRole("link", { name: "Redigera →" }).first().click();
-  const before = await (await page.request.get("/api/admin/choirs/kk/")).json();
   const description = `Kammarkör ${info.project.name} ny beskrivning`;
   await page.getByLabel("Beskrivning").fill(description);
   await page
@@ -40,15 +37,7 @@ test("owner edits, previews, publishes and restores one choir", async ({
   await page.goto("/sok-till-koren/");
   await expect(page.getByText("Måndagar 19.00").first()).toBeVisible();
   await page.goto("/admin/choirs/kk/");
-  await page
-    .getByRole("button", { name: "Återställ föregående publicering" })
-    .click();
-  await expect(page.getByRole("status")).toContainText(
-    "Publiceringen är sparad",
-  );
-  const restored = await (
-    await page.request.get("/api/admin/choirs/kk/")
-  ).json();
-  expect(restored.current).toEqual(before.current);
-  expect(restored.working.description).toBe(description);
+  await expect(
+    page.getByRole("button", { name: "Återställ föregående publicering" }),
+  ).toHaveCount(0);
 });

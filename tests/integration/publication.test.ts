@@ -29,11 +29,9 @@ test("independent publications preserve a working draft and reject stale saves",
     );
     state = await store.publish(id, state.version);
     expect(state.current).toBe("B");
-    expect(state.previous).toBe("A");
     expect(await store.published(other)).toBeNull();
     state = await store.save(id, state.version, "C");
-    state = await store.restore(id, state.version);
-    expect(state.current).toBe("A");
+    expect(state.current).toBe("B");
     expect(state.working).toBe("C");
     const before = state.version;
     await expect(
@@ -48,12 +46,12 @@ test("independent publications preserve a working draft and reject stale saves",
     await store.refresh(id, async () => {});
     state = await store.read(id);
     expect(state.refreshPending).toBe(false);
-    expect(state.current).toBe("A");
+    expect(state.current).toBe("B");
     expect(state.version).toBe(before);
     await expect(
       store.save(id, state.version, "missing-image"),
     ).rejects.toThrow("Missing reference");
-    expect((await store.read(id)).current).toBe("A");
+    expect((await store.read(id)).current).toBe("B");
   } finally {
     await connection.close();
   }
@@ -94,7 +92,6 @@ test("publication rechecks references atomically, resolves concurrent writers an
     ).toHaveLength(1);
     state = await store.read(id);
     expect(state.current).toBe("B");
-    expect(state.previous).toBe("A");
     expect(state.refreshPending).toBe(true);
   } finally {
     await connection.close();
