@@ -9,6 +9,7 @@ test("owner composes the fixed-hero homepage, previews, publishes", async ({
     .fill("Disposable owner password 42!");
   await page.getByRole("button", { name: "Logga in", exact: true }).click();
   await page.getByRole("link", { name: "Redigera startsidan →" }).click();
+  await expect(page).toHaveURL(/\/admin\/front-page\/$/);
   const before = await (
     await page.request.get("/api/admin/front-page/")
   ).json();
