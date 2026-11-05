@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/app/admin/AdminLink";
 import Image from "next/image";
 import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
@@ -106,6 +106,7 @@ function ContactCard({
                   </select>
                   {editing.image && (
                     <Image
+                      unoptimized
                       className="concert-image-preview"
                       src={editing.image.replace(
                         "/media/",
@@ -133,6 +134,7 @@ function ContactCard({
       <div className="contact-admin-summary">
         {contact.image && (
           <Image
+            unoptimized
             src={imageAddress(contact.image.split("/")[2], true)}
             width={64}
             height={64}
@@ -195,9 +197,7 @@ export function ContactsEditor({
     <section className="admin-panel">
       <div className="faq-panel-top">
         {" "}
-        <Link href="/admin/" prefetch={false}>
-          ← Administration
-        </Link>
+        <Link href="/admin/">← Administration</Link>
         <div className="faq-status-tags" aria-live="polite">
           <span className={dirty ? "faq-tag-warning" : "faq-tag-success"}>
             {dirty ? "Osparade ändringar" : "Utkast sparat"}

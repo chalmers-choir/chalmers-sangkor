@@ -1,5 +1,5 @@
 import { SharedPhoto } from "@/components/SharedPhoto";
-import Image from "next/image";
+import { PublishedImage } from "@/components/PublishedImage";
 import { MapPin, CalendarDays } from "lucide-react";
 import {
   concertPresentation,
@@ -16,10 +16,9 @@ export function ConcertFeature({ content }: { content: ConcertContent }) {
       {concert.image && (
         <SharedPhoto name={`concert-${concert.slug}-photo`}>
           <div className="concert-feature-image">
-            <Image
+            <PublishedImage
               src={concert.image}
               alt={concert.featureAlt}
-              unoptimized
               style={{
                 objectPosition: `${concert.featureFocal?.x ?? 50}% ${concert.featureFocal?.y ?? 50}%`,
               }}

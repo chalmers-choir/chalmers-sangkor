@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/app/admin/AdminLink";
 import { useRouter } from "next/navigation";
 import type { ownerFrontPage } from "@/lib/front-page/server";
 import { sectionLabels } from "@/lib/front-page/contract";
@@ -134,6 +134,7 @@ export function FrontPageEditor({
               ))}
           </select>
           <Image
+            unoptimized
             className="front-page-image-selection"
             src={draft.image.replace("/media/", "/api/admin/media/")}
             alt={draft.alt}

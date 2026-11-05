@@ -1,5 +1,5 @@
 import { SharedPhoto } from "@/components/SharedPhoto";
-import Image from "next/image";
+import { PublishedImage } from "@/components/PublishedImage";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { readPublishedChoirs } from "@/lib/choirs/server";
@@ -20,7 +20,7 @@ export async function ChoirCards() {
           >
             <SharedPhoto name={`choir-photo-${choir.id}`}>
               <div className="choir-image">
-                <Image
+                <PublishedImage
                   src={choir.image}
                   alt={choir.alt}
                   fill

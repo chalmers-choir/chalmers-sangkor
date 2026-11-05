@@ -1668,3 +1668,17 @@ body {
   color: #5b5e64;
   font-size: 0.75rem;
 }
+
+/* Blur-to-sharp transition keeps the placeholder visible until the photo decodes. */
+.soft-image {
+  filter: blur(8px);
+  transition: filter 280ms ease;
+}
+.soft-image[data-image-loaded="true"] {
+  filter: blur(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .soft-image {
+    transition: none;
+  }
+}

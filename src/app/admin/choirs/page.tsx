@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/admin/AdminLink";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";

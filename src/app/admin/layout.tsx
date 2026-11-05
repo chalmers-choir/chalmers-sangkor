@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/admin/AdminLink";
 import type { Metadata } from "next";
 import { LogoutButton } from "./LogoutButton";
 import "./admin.css";

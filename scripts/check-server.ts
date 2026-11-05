@@ -55,7 +55,8 @@ for (const page of pages) {
       continue;
     }
     if (!target.startsWith("/") || target.startsWith("//")) continue;
-    const path = decodeURIComponent(target.split(/[?#]/)[0]);
+    const url = new URL(target.replaceAll("&amp;", "&"), base);
+    const path = url.pathname + url.search;
     if (checked.has(path)) continue;
     checked.add(path);
     const destination = await fetch(new URL(path, base));

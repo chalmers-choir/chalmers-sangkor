@@ -13,7 +13,7 @@ const nextConfig: NextConfig = {
     "/*": ["./scripts/media-import/**", "./tests/**"],
   },
   trailingSlash: true,
-  images: { unoptimized: true },
+  images: { minimumCacheTTL: 60, formats: ["image/webp"] },
   reactCompiler: true,
   turbopack: {
     rules: {

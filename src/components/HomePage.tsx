@@ -2,7 +2,7 @@ import { readPublishedRecruitment } from "@/lib/recruitment/server";
 import { readConcertCollections } from "@/lib/concerts/server";
 import { concertPresentation } from "@/lib/concerts/contract";
 import { PageTransition } from "@/components/PageTransition";
-import Image from "next/image";
+import { PublishedImage } from "@/components/PublishedImage";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { ActionLink } from "@/components/ActionLink";
@@ -138,7 +138,7 @@ export async function HomePage({
           </div>
           <div className="hero-visual">
             <div className="hero-image">
-              <Image
+              <PublishedImage
                 src={
                   preview
                     ? content.image.replace("/media/", "/api/admin/media/")

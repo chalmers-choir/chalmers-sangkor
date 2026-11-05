@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/admin/AdminLink";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ownerContacts } from "@/lib/contacts/server";
@@ -22,9 +22,7 @@ export default async function ContactsPreview() {
           Sparat utkast, version {state.version}. Bara kontakterna
           förhandsvisas.
         </p>
-        <Link href="/admin/contacts/" prefetch={false}>
-          Tillbaka till redigeringen
-        </Link>
+        <Link href="/admin/contacts/">Tillbaka till redigeringen</Link>
       </aside>
       <ContactsPage contacts={state.working} preview />
     </>

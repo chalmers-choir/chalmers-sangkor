@@ -1,5 +1,5 @@
 import { PageTransition } from "@/components/PageTransition";
-import Image from "next/image";
+import { PublishedImage } from "@/components/PublishedImage";
 import { ArrowUpRight } from "lucide-react";
 import { PageIntro } from "@/components/PageIntro";
 import { ActionLink } from "@/components/ActionLink";
@@ -30,7 +30,7 @@ export async function RecruitmentPage({
       />
       <section className="container section recruitment-layout">
         <div className="recruitment-photo">
-          <Image
+          <PublishedImage
             src="/images/choir-community.webp"
             alt="En repetition med körsångare och noter i en ljus lokal."
             fill

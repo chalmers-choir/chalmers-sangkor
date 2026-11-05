@@ -2,14 +2,14 @@ import {
   selectedRecruitment,
   type RecruitmentContent,
 } from "@/lib/recruitment/contract";
-import Image from "next/image";
+import { PublishedImage } from "@/components/PublishedImage";
 import { ActionLink } from "@/components/ActionLink";
 
 export function JoinBanner({ content }: { content: RecruitmentContent }) {
   return (
     <section className="join-banner">
       <div className="join-banner-image">
-        <Image
+        <PublishedImage
           src="/images/choir-community.webp"
           alt="Sångare repeterar tillsammans med sina noter."
           fill

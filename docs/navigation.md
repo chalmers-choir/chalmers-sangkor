@@ -14,6 +14,11 @@ Already-open anonymous pages can remain unchanged until navigation or reload;
 the publication regression test explicitly verifies this behavior. Drafts are
 never part of public cache entries or the public navigation inventory.
 
+Administration links prefetch their loading shells only from within the admin
+area. The owner checks remain in place for each protected read and mutation.
+Admin pages share a small loading indicator while their content is fetched;
+the links also indicate when a navigation is waiting for its shell.
+
 ## Navigation map
 
 | Navigation                                               | Treatment                                                 |

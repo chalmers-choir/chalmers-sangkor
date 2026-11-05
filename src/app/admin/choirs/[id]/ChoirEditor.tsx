@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/app/admin/AdminLink";
 import { useRouter } from "next/navigation";
 import type { ownerChoir } from "@/lib/choirs/server";
 import {

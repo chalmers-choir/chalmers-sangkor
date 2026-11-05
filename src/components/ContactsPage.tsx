@@ -1,5 +1,5 @@
 import { PageTransition } from "@/components/PageTransition";
-import Image from "next/image";
+import { PublishedImage } from "@/components/PublishedImage";
 import { Mail, Phone, ArrowUpRight } from "lucide-react";
 import { PageIntro } from "@/components/PageIntro";
 import { ActionLink } from "@/components/ActionLink";
@@ -62,7 +62,7 @@ export function ContactsPage({
             <article className="contact-person" key={contact.purpose}>
               {contact.image && (
                 <figure className="contact-photo">
-                  <Image
+                  <PublishedImage
                     src={
                       preview
                         ? contact.image.replace("/media/", "/api/admin/media/")

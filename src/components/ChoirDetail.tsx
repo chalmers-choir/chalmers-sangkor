@@ -1,6 +1,6 @@
 import { SharedPhoto } from "@/components/SharedPhoto";
 import { PageTransition } from "@/components/PageTransition";
-import Image from "next/image";
+import { PublishedImage } from "@/components/PublishedImage";
 import Link from "next/link";
 import { ActionLink } from "@/components/ActionLink";
 import { imageAddress, imageVersion } from "@/lib/media/contract";
@@ -48,7 +48,7 @@ export function ChoirDetail({
       <section className="container section history-layout">
         <SharedPhoto name={`choir-photo-${choir.id}`}>
           <figure>
-            <Image
+            <PublishedImage
               src={
                 preview
                   ? imageAddress(imageVersion(choir.image)!, true)

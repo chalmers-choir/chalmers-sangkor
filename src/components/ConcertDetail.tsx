@@ -1,7 +1,7 @@
 import { imageAddress, imageVersion } from "@/lib/media/contract";
 import { SharedPhoto } from "@/components/SharedPhoto";
 import { PageTransition } from "@/components/PageTransition";
-import Image from "next/image";
+import { PublishedImage } from "@/components/PublishedImage";
 import { MapPin, Ticket, CalendarDays } from "lucide-react";
 import {
   concertPresentation,
@@ -40,14 +40,13 @@ export function ConcertDetail({
           {concert.image && (
             <SharedPhoto name={`concert-${concert.slug}-photo`}>
               <figure className="event-photo">
-                <Image
+                <PublishedImage
                   src={
                     preview && imageVersion(concert.image)
                       ? imageAddress(imageVersion(concert.image)!, true)
                       : concert.image
                   }
                   alt={concert.detailAlt}
-                  unoptimized
                   style={{
                     objectPosition: `${concert.detailFocal?.x ?? 50}% ${concert.detailFocal?.y ?? 50}%`,
                   }}

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/admin/AdminLink";
 import { ArrowLeft } from "lucide-react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/app/admin/AdminLink";
 import Image from "next/image";
 import { Dialog } from "@base-ui/react/dialog";
 import { Pencil, Plus, X } from "lucide-react";
@@ -90,9 +90,7 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
   }
   return (
     <section className="admin-panel">
-      <Link href="/admin/" prefetch={false}>
-        ← Administration
-      </Link>
+      <Link href="/admin/">← Administration</Link>
       <Dialog.Root
         open={uploadOpen}
         onOpenChange={(open) => {

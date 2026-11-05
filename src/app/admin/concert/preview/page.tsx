@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/admin/AdminLink";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ownerConcert } from "@/lib/concerts/server";
@@ -27,10 +27,7 @@ export default async function ConcertPreview({
           Sparat utkast, version {state.version}. Bara denna konsert
           förhandsvisas.
         </p>
-        <Link
-          href={`/admin/concert/?id=${encodeURIComponent(state.id)}`}
-          prefetch={false}
-        >
+        <Link href={`/admin/concert/?id=${encodeURIComponent(state.id)}`}>
           Tillbaka till redigeringen
         </Link>
       </aside>

@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/app/admin/AdminLink";
 import { useRouter } from "next/navigation";
 import type { ownerRecruitment } from "@/lib/recruitment/server";
 import { recruitmentAction } from "./actions";
@@ -43,9 +43,7 @@ export function RecruitmentEditor({ initial }: { initial: State }) {
   return (
     <section className="admin-panel">
       <div className="faq-panel-top">
-        <Link href="/admin/" prefetch={false}>
-          ← Administration
-        </Link>
+        <Link href="/admin/">← Administration</Link>
         <div className="faq-status-tags" aria-live="polite">
           <span className={dirty ? "faq-tag-warning" : "faq-tag-success"}>
             {dirty ? "Osparade ändringar" : "Utkast sparat"}

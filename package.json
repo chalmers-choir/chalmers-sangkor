@@ -27,7 +27,8 @@
     "test:server": "bun scripts/test-server.ts",
     "test:lifecycle": "bun test tests/integration/local-db.test.ts",
     "check:server": "bun scripts/check-server.ts",
-    "local:media": "bun scripts/local-media.ts"
+    "local:media": "bun scripts/local-media.ts",
+    "media:placeholders": "bun scripts/generate-static-placeholders.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

@@ -8,7 +8,7 @@ import {
   imageChoiceLabel,
   type LibraryImage,
 } from "@/lib/media/contract";
-import Link from "next/link";
+import Link from "@/app/admin/AdminLink";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import type { ConcertContent } from "@/lib/concerts/contract";
@@ -218,9 +218,7 @@ export function ConcertEditor({
   return (
     <section className="admin-panel">
       <div className="faq-panel-top">
-        <Link href="/admin/concert/" prefetch={false}>
-          ← Alla konserter
-        </Link>
+        <Link href="/admin/concert/">← Alla konserter</Link>
         <div className="faq-status-tags" aria-live="polite">
           <span className={dirty ? "faq-tag-warning" : "faq-tag-success"}>
             {dirty ? "Osparade ändringar" : "Utkast sparat"}
@@ -308,6 +306,7 @@ export function ConcertEditor({
                 </select>
                 {editing.image && (
                   <Image
+                    unoptimized
                     width={800}
                     height={400}
                     className="concert-image-preview"

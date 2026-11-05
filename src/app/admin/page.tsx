@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/admin/AdminLink";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
@@ -25,33 +25,19 @@ export default async function AdminPage() {
           <li key={name}>
             <h2>{name}</h2>
             {name === "Startsida" ? (
-              <Link href="/admin/front-page/" prefetch={false}>
-                Redigera startsidan →
-              </Link>
+              <Link href="/admin/front-page/">Redigera startsidan →</Link>
             ) : name === "Konserter" ? (
-              <Link href="/admin/concert/" prefetch={false}>
-                Redigera konsert →
-              </Link>
+              <Link href="/admin/concert/">Redigera konsert →</Link>
             ) : name === "Rekrytering" ? (
-              <Link href="/admin/recruitment/" prefetch={false}>
-                Redigera rekrytering →
-              </Link>
+              <Link href="/admin/recruitment/">Redigera rekrytering →</Link>
             ) : name === "Körer" ? (
-              <Link href="/admin/choirs/" prefetch={false}>
-                Redigera körer →
-              </Link>
+              <Link href="/admin/choirs/">Redigera körer →</Link>
             ) : name === "Kontakter" ? (
-              <Link href="/admin/contacts/" prefetch={false}>
-                Redigera kontakter →
-              </Link>
+              <Link href="/admin/contacts/">Redigera kontakter →</Link>
             ) : name === "Vanliga frågor" ? (
-              <Link href="/admin/faqs/" prefetch={false}>
-                Redigera vanliga frågor →
-              </Link>
+              <Link href="/admin/faqs/">Redigera vanliga frågor →</Link>
             ) : name === "Bilder" ? (
-              <Link href="/admin/images/" prefetch={false}>
-                Öppna bildbiblioteket →
-              </Link>
+              <Link href="/admin/images/">Öppna bildbiblioteket →</Link>
             ) : (
               <p>Redigering kommer snart.</p>
             )}

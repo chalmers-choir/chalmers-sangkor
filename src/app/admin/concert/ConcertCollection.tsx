@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/app/admin/AdminLink";
 import { Dialog } from "@base-ui/react/dialog";
 import { Plus, X } from "lucide-react";
 import { useState, useTransition } from "react";
@@ -29,9 +29,7 @@ export function ConcertCollection({
   );
   return (
     <section className="admin-panel">
-      <Link href="/admin/" prefetch={false}>
-        ← Administration
-      </Link>
+      <Link href="/admin/">← Administration</Link>
       <div className="concert-overview-heading">
         <h1>Konserter</h1>
         <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -139,7 +137,6 @@ export function ConcertCollection({
                     </span>
                     <Link
                       href={`/admin/concert/?id=${encodeURIComponent(state.id)}`}
-                      prefetch={false}
                       aria-label={`Redigera ${state.working.title || "konsert"}`}
                     >
                       Redigera

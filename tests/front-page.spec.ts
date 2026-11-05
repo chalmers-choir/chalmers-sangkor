@@ -116,10 +116,14 @@ test("owner composes the fixed-hero homepage, previews, publishes", async ({
   await expect(
     publicPage.getByRole("link", { name: "Våra livekonserter" }),
   ).toBeVisible();
-  await expect(publicPage.locator(".hero img")).toHaveAttribute(
-    "src",
-    alternative.value,
-  );
+  await expect
+    .poll(async () => {
+      const src = await publicPage.locator(".hero img").getAttribute("src");
+      return src
+        ? new URL(src, publicPage.url()).searchParams.get("url")
+        : null;
+    })
+    .toBe(alternative.value);
   await expect(publicPage.locator(".join-banner")).toHaveCount(0);
   await publicPage.evaluate(() => window.scrollTo(0, 0));
   await publicPage.screenshot({

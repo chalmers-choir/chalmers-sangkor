@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/app/admin/AdminLink";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ownerRecruitment } from "@/lib/recruitment/server";
@@ -23,9 +23,7 @@ export default async function RecruitmentPreview() {
           Sparat utkast, version {state.version}. Bara rekryteringen
           förhandsvisas.
         </p>
-        <Link href="/admin/recruitment/" prefetch={false}>
-          Tillbaka till redigeringen
-        </Link>
+        <Link href="/admin/recruitment/">Tillbaka till redigeringen</Link>
       </aside>
       <div className="container banner-container">
         <JoinBanner content={state.working} />
