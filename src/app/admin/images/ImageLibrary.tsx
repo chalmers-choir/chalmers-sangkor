@@ -5,6 +5,7 @@ import Image from "next/image";
 import { upload } from "@vercel/blob/client";
 import {
   imageAddress,
+  imageChoiceLabel,
   maximumImageBytes,
   type LibraryImage,
 } from "@/lib/media/contract";
@@ -88,8 +89,9 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
       </Link>
       <h1>Bildbibliotek</h1>
       <p className="admin-help">
-        Bilder är privata tills de används i en publicering. Originalet behålls.
-        Ange en tydlig bildbeskrivning och eventuell fotograf.
+        Bilder är privata tills de används i en publicering. Original behålls
+        tills du tar bort en oanvänd version. Ange en tydlig bildbeskrivning och
+        eventuell fotograf.
       </p>
       <form
         className="admin-form"
@@ -111,9 +113,9 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
             <option value="">Ny bild i biblioteket</option>
             {images
               .filter((image) => !image.deletionPending)
-              .map((image, index) => (
+              .map((image) => (
                 <option key={image.id} value={image.id}>
-                  Ny version av bild {index + 1}: {image.alt}
+                  Ny version av {imageChoiceLabel(image)}
                 </option>
               ))}
           </select>
@@ -275,7 +277,7 @@ function ImageMetadata({
         <strong>
           {image.deletionPending
             ? "Borttagning väntar på lagringstjänsten"
-            : "Bildversion"}
+            : `Bildversion ${image.fileVersion ?? 1}`}
         </strong>
       </p>
       {!!image.usage?.length ? (

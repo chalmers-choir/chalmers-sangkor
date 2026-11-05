@@ -1,5 +1,7 @@
 import { expect, test, setSystemTime } from "bun:test";
 import { readFile } from "node:fs/promises";
+import { inArray } from "drizzle-orm";
+import { mediaVersions, publicationUnits } from "../../src/db/schema";
 import { createDatabase } from "../../src/db/client";
 import { mediaStore } from "../../src/lib/media/store";
 import {
@@ -23,6 +25,8 @@ const contract: PublicationContract<Placement> = {
 };
 test("replacement preserves other placements, restorable originals and hidden current references; unused cleanup retries", async () => {
   const connection = createDatabase(process.env.DATABASE_URL!);
+  const createdImages: string[] = [],
+    createdUnits: string[] = [];
   const bytes = await readFile("scripts/media-import/christmas-concert.webp");
   let unavailable = true;
   const library = mediaStore(connection.db, {
@@ -50,18 +54,23 @@ test("replacement preserves other placements, restorable originals and hidden cu
   };
   try {
     const original = await library.prepare(input);
+    createdImages.push(original.id);
     await library.complete(original.id, original.pathname);
     const replacement = await library.prepare({
       ...input,
       replaces: original.id,
     });
+    createdImages.push(replacement.id);
     await library.complete(replacement.id, replacement.pathname);
     const images = await library.list();
     expect(images.find((i) => i.id === replacement.id)?.mediaId).toBe(
       images.find((i) => i.id === original.id)?.mediaId,
     );
+    expect(images.find((i) => i.id === original.id)?.fileVersion).toBe(1);
+    expect(images.find((i) => i.id === replacement.id)?.fileVersion).toBe(2);
     const one = "media-test:" + crypto.randomUUID(),
       two = "media-test:" + crypto.randomUUID();
+    createdUnits.push(one, two);
     await content.import(
       one,
       { title: "First placement", image: `/media/${original.id}/` },
@@ -94,6 +103,7 @@ test("replacement preserves other placements, restorable originals and hidden cu
         ?.usage?.some((u) => u.snapshot === "current"),
     ).toBe(true);
     const unused = await library.prepare(input);
+    createdImages.push(unused.id);
     await library.complete(unused.id, unused.pathname);
     expect(await library.remove(unused.id)).toMatchObject({
       removed: false,
@@ -137,6 +147,14 @@ test("replacement preserves other placements, restorable originals and hidden cu
     expect((await library.list()).some((i) => i.id === unused.id)).toBe(false);
   } finally {
     setSystemTime();
+    if (createdUnits.length)
+      await connection.db
+        .delete(publicationUnits)
+        .where(inArray(publicationUnits.id, createdUnits));
+    if (createdImages.length)
+      await connection.db
+        .delete(mediaVersions)
+        .where(inArray(mediaVersions.id, createdImages));
     await connection.close();
   }
 });
@@ -150,6 +168,8 @@ function latch() {
 }
 test("a publication in flight keeps its version, and a deletion in flight rejects new references", async () => {
   const connection = createDatabase(process.env.DATABASE_URL!);
+  const createdImages: string[] = [],
+    createdUnits: string[] = [];
   const bytes = await readFile("scripts/media-import/christmas-concert.webp");
   const deleting = latch(),
     finishDeletion = latch();
@@ -174,6 +194,7 @@ test("a publication in flight keeps its version, and a deletion in flight reject
   };
   try {
     const original = await library.prepare(input);
+    createdImages.push(original.id);
     await library.complete(original.id, original.pathname);
     const held = latch(),
       release = latch();
@@ -190,6 +211,7 @@ test("a publication in flight keeps its version, and a deletion in flight reject
     };
     const store = publicationStore(connection.db, "media-test-race", delayed);
     const id = "media-race:" + crypto.randomUUID();
+    createdUnits.push(id);
     await store.import(
       id,
       { title: "Racing placement", image: `/media/${original.id}/` },
@@ -207,6 +229,7 @@ test("a publication in flight keeps its version, and a deletion in flight reject
       `/media/${original.id}/`,
     );
     const unused = await library.prepare(input);
+    createdImages.push(unused.id);
     await library.complete(unused.id, unused.pathname);
     setSystemTime(new Date(Date.now() + 11 * 60 * 1000));
     const removal = library.remove(unused.id);
@@ -222,11 +245,21 @@ test("a publication in flight keeps its version, and a deletion in flight reject
   } finally {
     finishDeletion.resolve();
     setSystemTime();
+    if (createdUnits.length)
+      await connection.db
+        .delete(publicationUnits)
+        .where(inArray(publicationUnits.id, createdUnits));
+    if (createdImages.length)
+      await connection.db
+        .delete(mediaVersions)
+        .where(inArray(mediaVersions.id, createdImages));
     await connection.close();
   }
 });
 test("only a restorable previous shared snapshot retains its original after a replacement", async () => {
   const connection = createDatabase(process.env.DATABASE_URL!);
+  const createdImages: string[] = [],
+    createdUnits: string[] = [];
   const bytes = await readFile("scripts/media-import/christmas-concert.webp");
   const library = mediaStore(connection.db, {
     async get() {
@@ -246,8 +279,10 @@ test("only a restorable previous shared snapshot retains its original after a re
       size: bytes.length,
     };
     const original = await library.prepare(input);
+    createdImages.push(original.id);
     await library.complete(original.id, original.pathname);
     const next = await library.prepare({ ...input, replaces: original.id });
+    createdImages.push(next.id);
     await library.complete(next.id, next.pathname);
     const store = publicationStore(
         connection.db,
@@ -255,6 +290,7 @@ test("only a restorable previous shared snapshot retains its original after a re
         contract,
       ),
       id = "media-previous:" + crypto.randomUUID();
+    createdUnits.push(id);
     await store.import(
       id,
       { title: "Previous-only image", image: `/media/${original.id}/` },
@@ -279,6 +315,14 @@ test("only a restorable previous shared snapshot retains its original after a re
     expect(await library.delivery(original.id, false)).toBeNull();
     await expect(library.remove(original.id)).rejects.toThrow("används");
   } finally {
+    if (createdUnits.length)
+      await connection.db
+        .delete(publicationUnits)
+        .where(inArray(publicationUnits.id, createdUnits));
+    if (createdImages.length)
+      await connection.db
+        .delete(mediaVersions)
+        .where(inArray(mediaVersions.id, createdImages));
     await connection.close();
   }
 });

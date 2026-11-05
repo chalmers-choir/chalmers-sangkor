@@ -1,5 +1,6 @@
 import { and, eq, or, sql, type SQLWrapper } from "drizzle-orm";
 import sharp from "sharp";
+import { choirs } from "@/content/site";
 import { media, mediaVersions, publicationUnits } from "@/db/schema";
 import type {
   PublicationDatabase,
@@ -27,6 +28,8 @@ function editorial(value: unknown, required = true) {
   return value.trim();
 }
 const exposed = {
+  // Retained tombstones still count: deleting an old original never renumbers choices.
+  fileVersion: sql<number>`(select count(*)::integer from media_version as sibling where sibling.media_id = "media_version"."media_id" and (sibling.created_at, sibling.id) <= ("media_version"."created_at", "media_version"."id"))`,
   deletionPending: mediaVersions.deletionPending,
   id: mediaVersions.id,
   mediaId: mediaVersions.mediaId,
@@ -68,7 +71,13 @@ async function imageUsage(
         (snapshot) =>
           row[snapshot] && (snapshot !== "previous" || row.kind !== "concert"),
       )
-      .map((snapshot) => ({ unitId: row.id, label: row.label, snapshot })),
+      .map((snapshot) => ({
+        unitId: row.id,
+        label:
+          choirs.find((choir) => row.id === `choir:${choir.id}`)?.name ??
+          row.label,
+        snapshot,
+      })),
   );
 }
 export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {

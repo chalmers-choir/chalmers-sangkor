@@ -3,7 +3,11 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ownerChoir } from "@/lib/choirs/server";
-import { imageAddress, type LibraryImage } from "@/lib/media/contract";
+import {
+  imageAddress,
+  imageChoiceLabel,
+  type LibraryImage,
+} from "@/lib/media/contract";
 import { choirAction } from "./actions";
 type State = Awaited<ReturnType<typeof ownerChoir>>;
 export function ChoirEditor({
@@ -109,8 +113,7 @@ export function ChoirEditor({
                 )
                 .map((image) => (
                   <option key={image.id} value={imageAddress(image.id)}>
-                    {image.alt}
-                    {image.credit ? ` · ${image.credit}` : ""}
+                    {imageChoiceLabel(image)}
                   </option>
                 ))}
             </select>

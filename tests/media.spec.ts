@@ -97,10 +97,14 @@ test("owner chooses replacement deliberately, sees usage protection and confirms
     .fill("Disposable owner password 42!");
   await page.getByRole("button", { name: "Logga in", exact: true }).click();
   await page.getByRole("link", { name: "Öppna bildbiblioteket →" }).click();
+  const before = await (await page.request.get("/api/admin/choirs/kk/")).json();
+  const originalId = before.current.image.split("/")[2];
   const protectedCard = page
     .locator("form.media-card")
-    .filter({ has: page.getByText("Kan inte tas bort. Används i:") })
-    .first();
+    .filter({ has: page.locator(`#alt-${originalId}`) });
+  await expect(
+    protectedCard.getByText("Kan inte tas bort. Används i:"),
+  ).toBeVisible();
   await expect(
     protectedCard.getByRole("button", { name: "Ta bort oanvänd version" }),
   ).toHaveCount(0);
@@ -123,7 +127,7 @@ test("owner chooses replacement deliberately, sees usage protection and confirms
       data: {
         operation: "prepare",
         replaces,
-        alt: `Oanvänd version ${info.project.name}`,
+        alt: before.current.alt,
         credit: "",
         contentType: "image/webp",
         size: bytes.length,
@@ -153,7 +157,51 @@ test("owner chooses replacement deliberately, sees usage protection and confirms
   } finally {
     await database.close();
   }
-  await page.reload();
+  await page.goto("/admin/choirs/kk/");
+  const originalLabel = await page
+    .getByLabel("Bild", { exact: true })
+    .locator(`option[value="/media/${originalId}/"]`)
+    .textContent();
+  const replacementLabel = await page
+    .getByLabel("Bild", { exact: true })
+    .locator(`option[value="/media/${prepared.id}/"]`)
+    .textContent();
+  expect(originalLabel).toContain("filversion 1");
+  expect(replacementLabel).toMatch(/filversion [2-9]/);
+  await page
+    .getByLabel("Bild", { exact: true })
+    .selectOption(`/media/${prepared.id}/`);
+  await page.getByRole("button", { name: "Spara utkast" }).click();
+  await expect(page.getByRole("status")).toHaveText("Utkast sparat.");
+  await page.getByRole("button", { name: "Publicera", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "Publiceringen är sparad",
+  );
+  expect(
+    (await (await page.request.get("/api/admin/choirs/kk/")).json()).current
+      .image,
+  ).toBe(`/media/${prepared.id}/`);
+  await page
+    .getByRole("button", { name: "Återställ föregående publicering" })
+    .click();
+  await expect(page.getByRole("status")).toContainText(
+    "Publiceringen är sparad",
+  );
+  expect(
+    (await (await page.request.get("/api/admin/choirs/kk/")).json()).current
+      .image,
+  ).toBe(before.current.image);
+  // Release the replacement from the working and restorable previous snapshots deliberately.
+  await page
+    .getByLabel("Bild", { exact: true })
+    .selectOption(before.current.image);
+  await page.getByRole("button", { name: "Spara utkast" }).click();
+  await expect(page.getByRole("status")).toHaveText("Utkast sparat.");
+  await page.getByRole("button", { name: "Publicera", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "Publiceringen är sparad",
+  );
+  await page.goto("/admin/images/");
   const card = page
     .locator("form.media-card")
     .filter({ has: page.locator(`#alt-${prepared.id}`) });
