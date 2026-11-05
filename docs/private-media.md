@@ -16,9 +16,10 @@ Unknown credits remain blank; public captions appear only for recorded credits.
 The original is retained. Existing concert snapshots retain their imported alt
 text, credit and feature/detail focal points; the amended editor does not expose
 controls to replace them. Changing library defaults cannot rewrite those saved
-snapshot values. Current, previous and working snapshots keep their version
-references even though concerts no longer offer restore. This ticket exposes no
-deletion or replacement command.
+snapshot values. Working and current snapshots retain their selected versions, including hidden
+publications. Restorable previous snapshots retain their originals as well.
+Concert previous snapshots do not offer restore and do not retain otherwise
+unused image bytes.
 
 ## Configure and import
 
@@ -48,8 +49,39 @@ an owner-authorized recovery: retrieve the server-recorded key, decode and check
 the stored bytes, then complete the same pending version transactionally. It
 accepts neither an arbitrary object URL nor an unsigned provider callback.
 Retrying verified callbacks and owner recovery is idempotent under concurrent
-requests. Failed/uncompleted uploads remain unavailable; cleanup of unused or
-orphaned objects belongs to the subsequent retention/deletion workflow.
+requests. Failed/uncompleted uploads remain unavailable.
+
+## Reuse, replacement and removal
+
+Use **Ladda upp ny version** on a library card, or choose its version under
+**Spara som**, to upload another original for the same library identity. The
+usual byte/type/decoded-image checks still run before it is selectable. Each file
+has its own address and numbered **filversion**; changing its description or
+credit does not create a new file version. Deleted originals retain a small
+server record, so later versions keep their numbers.
+
+Uploading a replacement changes no saved placements. Select the desired version
+explicitly in the choir editor (and future front-page placements), save and
+publish that content. Other placements keep their original version, alt text and
+credit. Concert image/alt/credit/focal controls remain deferred.
+
+Each library card lists the saved drafts, current publications (including hidden
+ones), and restorable previous publications using that file. **Ta bort oanvänd
+version** appears only for an unused version and asks for permanent confirmation.
+The server checks usage again while locking the version; simultaneous
+save/import/publication/restore cannot leave a reference to deleted bytes. Restore
+a choir publication to recover its original image while it is retained. Concerts
+have no restore action.
+
+Removal immediately prevents selection and delivery. The screen distinguishes
+**queued cleanup** from **original removed**: an already-issued upload permission
+can remain valid for ten minutes, so cleanup waits until that permission expires.
+Use **Försök slutföra borttagningen** after the stated time, or after a temporary
+storage outage. No automatic background worker is required. The server retains
+the original's private key in a nonusable tombstone after cleanup: a late verified
+provider callback removes that object again rather than resurrecting the version.
+Failed late cleanup resurfaces the same owner retry entry. Cleanup and callbacks
+serialize on the retained row; metadata revision checks remain independent.
 
 ## Deliberate delivery policy
 
@@ -74,7 +106,7 @@ No Neon or production Blob credentials are required by `bun run test:server`.
 It creates its own disposable PostgreSQL and test storage directory, applies
 migrations/import twice, builds with database/auth/storage credentials removed,
 then runs real auth/services/HTTP and desktop/mobile browser editing. Only the
-external SDK's `get`/`put` exports are replaced by `tests/media/blob-preload.cjs`.
+external SDK's `get`/`put`/`del` exports are replaced by `tests/media/blob-preload.cjs`.
 The installed client SDK still issues signed test tokens and verifies callback
 HMACs with an explicitly disposable token. Application code has no request or
 environment switch for accepting unsigned callbacks.
@@ -111,5 +143,9 @@ store to verify:
 - Publish/public delivery, hide/show without publishing a draft and withdraw
   a current reference, including conditional requests and response cache headers.
 - Existing/prefetched browser behavior, and retained originals after hide/show.
+- Explicit replacement selection leaves other placements unchanged; deletion
+  refuses working/hidden-current/restorable-previous references.
+- Unused removal, expiry-queued cleanup, storage-outage retry, and a late signed
+  callback after cleanup, using the real private store.
 
 No production deployment, store provisioning or domain switch was performed.
