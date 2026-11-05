@@ -87,7 +87,7 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
       .getByRole("button", { name: "Redigera Biljetter och priser" })
       .click();
     await page
-      .getByLabel("Betalningsinformation", { exact: true })
+      .getByLabel("Betalningsinformation (valfri)", { exact: true })
       .fill("Betala vid entrén.");
     await page
       .getByLabel("Biljettlänk (https, valfri)", { exact: true })

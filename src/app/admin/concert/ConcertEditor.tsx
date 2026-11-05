@@ -26,7 +26,7 @@ const performanceFields: [keyof ConcertContent, string, boolean?][] = [
 ];
 const ticketFields: [keyof ConcertContent, string, boolean?][] = [
   ["ticketUrl", "Biljettlänk (https, valfri)"],
-  ["paymentNote", "Betalningsinformation", true],
+  ["paymentNote", "Betalningsinformation (valfri)", true],
 ];
 const choirs = [
   ["mk", "Manskören (MK)"],
@@ -449,6 +449,10 @@ export function ConcertEditor({
             <dl>
               <FieldSummary fields={ticketFields} draft={draft} />
               <div>
+                <dt>Fri entré</dt>
+                <dd>{draft.isFree ? "Ja" : "Nej"}</dd>
+              </div>
+              <div>
                 <dt>Priser</dt>
                 <dd>
                   {draft.prices.length
@@ -471,6 +475,16 @@ export function ConcertEditor({
                 editing={editing}
                 editField={editField}
               />
+              <label>
+                <input
+                  type="checkbox"
+                  checked={editing.isFree}
+                  onChange={(event) =>
+                    editField("isFree", event.target.checked)
+                  }
+                />
+                Fri entré
+              </label>
               {editing.prices.map((price, index) => (
                 <div className="editor-row" key={index}>
                   <div>

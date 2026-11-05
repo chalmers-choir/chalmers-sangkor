@@ -13,9 +13,11 @@ import { TicketLink } from "@/components/TicketLink";
 export function ConcertDetail({
   content,
   preview = false,
+  isPast = false,
 }: {
   content: ConcertContent;
   preview?: boolean;
+  isPast?: boolean;
 }) {
   const concert = concertPresentation(content);
   return (
@@ -25,7 +27,9 @@ export function ConcertDetail({
         title={concert.title}
         description={concert.description}
       >
-        {concert.ticketUrl && <TicketLink href={concert.ticketUrl} light />}
+        {!isPast && concert.ticketUrl && (
+          <TicketLink href={concert.ticketUrl} light />
+        )}
       </PageIntro>
       <section className="container section event-layout">
         <div>
@@ -91,22 +95,34 @@ export function ConcertDetail({
               {concert.address}
             </p>
           </div>
-          <div>
-            <h3>
-              <Ticket size={19} aria-hidden="true" />
-              Biljetter
-            </h3>
-            <dl>
-              {concert.prices.map((price) => (
-                <div key={price.label}>
-                  <dt>{price.label}</dt>
-                  <dd>{price.price}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="small-copy">{concert.paymentNote}</p>
-          </div>
-          {concert.ticketUrl && <TicketLink href={concert.ticketUrl} />}
+          {!isPast &&
+            (concert.isFree ||
+              concert.prices.length > 0 ||
+              concert.paymentNote) && (
+              <div>
+                <h3>
+                  <Ticket size={19} aria-hidden="true" />
+                  Biljetter
+                </h3>
+                {concert.isFree && <p>Fri entré</p>}
+                {!concert.isFree && concert.prices.length > 0 && (
+                  <dl>
+                    {concert.prices.map((price) => (
+                      <div key={price.label}>
+                        <dt>{price.label}</dt>
+                        <dd>{price.price}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {concert.paymentNote && (
+                  <p className="small-copy">{concert.paymentNote}</p>
+                )}
+              </div>
+            )}
+          {!isPast && concert.ticketUrl && (
+            <TicketLink href={concert.ticketUrl} />
+          )}
         </aside>
       </section>
     </PageTransition>

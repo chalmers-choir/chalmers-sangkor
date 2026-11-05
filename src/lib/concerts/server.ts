@@ -123,6 +123,7 @@ export async function mutateConcert(
       "venue",
       "address",
       "ticketUrl",
+      "isFree",
       "performances",
       "prices",
       "performingChoirs",

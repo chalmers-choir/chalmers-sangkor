@@ -13,6 +13,7 @@ export type ConcertContent = {
   longDescription: string;
   venue: string;
   address: string;
+  isFree: boolean;
   ticketUrl: string;
   paymentNote: string;
   performances: { date: string }[];
@@ -50,6 +51,7 @@ export function emptyConcert(slug: string): ConcertContent {
     longDescription: "",
     venue: "",
     address: "",
+    isFree: false,
     ticketUrl: "",
     paymentNote: "",
     performances: [],
@@ -72,7 +74,10 @@ export const concertContract: PublicationContract<ConcertContent> = {
       "ticketUrl",
       "paymentNote",
     ] as const)
-      content[key] = text(raw[key]);
+      content[key] = text(raw[key] ?? "");
+    if (raw.isFree !== undefined && typeof raw.isFree !== "boolean")
+      throw new PublicationError("Ogiltigt val för fri entré.", 422);
+    content.isFree = raw.isFree === true;
     content.longDescription = text(
       raw.longDescription ??
         (Array.isArray(raw.paragraphs)
@@ -154,7 +159,7 @@ export const concertContract: PublicationContract<ConcertContent> = {
         return { date };
       })
       .sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
-    content.prices = list(raw.prices).map((price) => {
+    content.prices = list(raw.prices ?? []).map((price) => {
       const row = object(price);
       return { label: text(row.label), price: text(row.price) };
     });
@@ -171,11 +176,10 @@ export const concertContract: PublicationContract<ConcertContent> = {
       !content.venue ||
       !content.address ||
       !content.performances.length ||
-      !content.prices.length ||
       content.prices.some((price) => !price.label || !price.price)
     )
       throw new PublicationError(
-        "Fyll i namn, kort och lång beskrivning, plats, föreställningar och priser före publicering.",
+        "Fyll i namn, kort och lång beskrivning, plats och föreställningar före publicering.",
         422,
       );
   },

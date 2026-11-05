@@ -1,3 +1,4 @@
+import { concertCollections } from "@/lib/concerts/contract";
 import type { Metadata } from "next";
 import Link from "@/app/admin/AdminLink";
 import { headers } from "next/headers";
@@ -31,7 +32,11 @@ export default async function ConcertPreview({
           Tillbaka till redigeringen
         </Link>
       </aside>
-      <ConcertDetail content={state.working} preview />
+      <ConcertDetail
+        content={state.working}
+        preview
+        isPast={concertCollections([state.working]).archive.length > 0}
+      />
     </>
   );
 }

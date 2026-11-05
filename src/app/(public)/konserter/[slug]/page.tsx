@@ -5,6 +5,7 @@ import { ConcertDetail } from "@/components/ConcertDetail";
 import {
   readPublishedConcert,
   readPublishedConcerts,
+  readConcertCollections,
 } from "@/lib/concerts/server";
 import { warmPublicImages } from "@/lib/media/warm-public";
 export async function generateStaticParams() {
@@ -32,6 +33,8 @@ export default async function ConcertPage({
 }) {
   const concert = await readPublishedConcert((await params).slug);
   if (!concert) notFound();
+  const { archive } = await readConcertCollections();
+  const isPast = archive.some((item) => item.slug === concert.slug);
   const events = concert.performances.map((show) => ({
     "@context": "https://schema.org",
     "@type": "MusicEvent",
@@ -53,7 +56,7 @@ export default async function ConcertPage({
           __html: JSON.stringify(events).replace(/</g, "\\u003c"),
         }}
       />
-      <ConcertDetail content={concert} />
+      <ConcertDetail content={concert} isPast={isPast} />
     </>
   );
 }
