@@ -10,17 +10,7 @@ declare global {
   }
 }
 
-const requestTimePaths = new Set([
-  "/",
-  "/konserter/",
-  "/konserter/julkonsert-2026/",
-  "/om-oss/",
-  "/om-oss/kammarkorens-historia/",
-  "/om-oss/manskorens-historia/",
-  "/om-oss/damkorens-historia/",
-  "/kontakta-oss/",
-  "/sok-till-koren/",
-]);
+const requestTimePaths = new Set<string>();
 
 const destinations = [
   { path: "/konserter/", heading: "Vi ses framför scenen.", menu: "Konserter" },
@@ -95,9 +85,8 @@ async function blockUncachedNavigation(page: Page) {
   // or document can arrive. Images are allowed: they do not gate the content.
   await page.route("**/*", (route) => {
     const request = route.request();
-    // Full Link prefetch may prepare a live concert in the background while a static page navigates.
     const path = new URL(request.url()).pathname;
-    if (requestTimePaths.has(path) || /^\/konserter\/[^/]+\/$/.test(path))
+    if (requestTimePaths.has(path))
       return route.continue();
     if (request.isNavigationRequest() || request.headers()["rsc"] === "1") {
       blocked.push(path);

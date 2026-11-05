@@ -1,13 +1,19 @@
 import "server-only";
-import { connection } from "next/server";
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
+import { publicationTag, publishedContentTag } from "@/lib/publication/cache";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import { faqsContract, faqsId } from "./contract";
 function store() {
   return publicationStore(authServices().db, "faqs", faqsContract);
 }
 export async function readPublishedFaqs() {
-  await connection();
+  return publishedFaqs();
+}
+async function publishedFaqs() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(publishedContentTag, publicationTag("faqs"));
   return store().published(faqsId);
 }
 export async function ownerFaqs(headers: Headers) {
@@ -44,6 +50,8 @@ export async function mutateFaqs(
         "Publiceringen är sparad, men uppdatering av publika sidor väntar.",
     };
   }
+  revalidateTag(publishedContentTag, "max");
+  revalidateTag(publicationTag("faqs"), "max");
   return {
     state: await publication.read(faqsId),
     message: "Publiceringen är sparad. Redan öppna sidor kan behöva laddas om.",

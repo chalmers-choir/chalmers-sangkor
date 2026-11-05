@@ -1,6 +1,7 @@
 import "server-only";
-import { connection } from "next/server";
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
+import { publicationTag, publishedContentTag } from "@/lib/publication/cache";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import {
   recruitmentContract,
@@ -15,7 +16,12 @@ function store() {
   );
 }
 export async function readPublishedRecruitment() {
-  await connection();
+  return publishedRecruitment();
+}
+async function publishedRecruitment() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(publishedContentTag, publicationTag("recruitment"));
   return store().published(recruitmentId);
 }
 export async function ownerRecruitment(headers: Headers) {
@@ -60,6 +66,8 @@ export async function mutateRecruitment(
         "Publiceringen är sparad, men uppdateringen av publika sidor väntar. Försök uppdatera igen.",
     };
   }
+  revalidateTag(publishedContentTag, "max");
+  revalidateTag(publicationTag("recruitment"), "max");
   return {
     state: await publication.read(recruitmentId),
     message:

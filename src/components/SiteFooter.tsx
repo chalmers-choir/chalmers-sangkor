@@ -3,6 +3,8 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { navigation, site } from "@/content/site";
 
+const buildYear = new Date().getFullYear();
+
 export function SiteFooter() {
   return (
     <footer className="site-footer">
@@ -46,7 +48,7 @@ export function SiteFooter() {
           <div>
             <h2>Upptäck</h2>
             {navigation.map((item) => (
-              <Link key={item.href} href={item.href}>
+              <Link key={item.href} href={item.href} prefetch={true}>
                 {item.label}
               </Link>
             ))}
@@ -68,7 +70,7 @@ export function SiteFooter() {
           </div>
         </div>
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} Chalmers Sångkör</span>
+          <span>© {buildYear} Chalmers Sångkör</span>
           <span className="footer-partner">
             I samarbete med{" "}
             <Image

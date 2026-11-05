@@ -1,10 +1,9 @@
 import "server-only";
-import { and, eq, sql } from "drizzle-orm";
-import { publicationUnits } from "@/db/schema";
-import { connection } from "next/server";
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { library } from "@/lib/media/server";
 import { imageVersion } from "@/lib/media/contract";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
+import { publicationTag, publishedContentTag } from "@/lib/publication/cache";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import {
   concertContract,
@@ -16,24 +15,20 @@ function store() {
   return publicationStore(authServices().db, "concert", concertContract);
 }
 export async function readPublishedConcerts() {
-  await connection();
+  return publishedConcerts();
+}
+async function publishedConcerts() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(publishedContentTag, publicationTag("concerts"));
   return store().publishedList();
 }
 export async function readPublishedConcert(slug?: string) {
   if (!slug) return concertCollections(await readPublishedConcerts()).featured;
-  await connection();
-  const [row] = await authServices()
-    .db.select({ current: publicationUnits.current })
-    .from(publicationUnits)
-    .where(
-      and(
-        eq(publicationUnits.kind, "concert"),
-        eq(publicationUnits.hidden, false),
-        sql`${publicationUnits.current}->>'slug' = ${slug}`,
-      ),
-    )
-    .limit(1);
-  return row?.current ? concertContract.parse(row.current) : null;
+  return (
+    (await readPublishedConcerts()).find((concert) => concert.slug === slug) ??
+    null
+  );
 }
 export async function ownerConcerts(headers: Headers) {
   await requireWebsiteOwner(headers);
@@ -172,6 +167,8 @@ export async function mutateConcert(
         "Ändringen är sparad, men uppdateringen av publika sidor väntar. Försök uppdatera igen.",
     };
   }
+  revalidateTag(publishedContentTag, "max");
+  revalidateTag(publicationTag("concerts"), "max");
   const state = await publication.read(id);
   return {
     state,

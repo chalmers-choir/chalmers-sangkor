@@ -1,8 +1,9 @@
 import "server-only";
-import { connection } from "next/server";
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
 import { library } from "@/lib/media/server";
 import { imageVersion } from "@/lib/media/contract";
+import { publicationTag, publishedContentTag } from "@/lib/publication/cache";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import { choirContract, choirId, choirIds } from "./contract";
 import { choirs } from "@/content/site";
@@ -10,7 +11,12 @@ function store() {
   return publicationStore(authServices().db, "choir", choirContract);
 }
 export async function readPublishedChoirs() {
-  await connection();
+  return publishedChoirs();
+}
+async function publishedChoirs() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(publishedContentTag, publicationTag("choirs"));
   const contents = await Promise.all(
     choirIds.map((id) => store().published(`choir:${id}`)),
   );
@@ -71,6 +77,8 @@ export async function mutateChoir(
         "Publiceringen är sparad, men uppdatering av publika sidor väntar.",
     };
   }
+  revalidateTag(publishedContentTag, "max");
+  revalidateTag(publicationTag("choirs"), "max");
   return {
     state: await publication.read(key),
     message: "Publiceringen är sparad. Redan öppna sidor kan behöva laddas om.",

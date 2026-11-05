@@ -48,6 +48,7 @@ export function SiteHeader() {
             <Link
               key={item.href}
               href={item.href}
+              prefetch={true}
               className={index === 3 ? "nav-join" : ""}
               aria-current={isActive(item.href) ? "page" : undefined}
             >
@@ -81,6 +82,7 @@ export function SiteHeader() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={true}
                   onNavigate={() => startTransition(() => setOpen(false))}
                   aria-current={isActive(item.href) ? "page" : undefined}
                 >

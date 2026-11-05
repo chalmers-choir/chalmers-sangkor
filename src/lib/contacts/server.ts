@@ -1,15 +1,21 @@
 import "server-only";
-import { connection } from "next/server";
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { library } from "@/lib/media/server";
 import { imageVersion } from "@/lib/media/contract";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
+import { publicationTag, publishedContentTag } from "@/lib/publication/cache";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import { contactsContract, contactsId } from "./contract";
 function store() {
   return publicationStore(authServices().db, "contacts", contactsContract);
 }
 export async function readPublishedContacts() {
-  await connection();
+  return publishedContacts();
+}
+async function publishedContacts() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(publishedContentTag, publicationTag("contacts"));
   return store().published(contactsId);
 }
 export async function ownerContacts(headers: Headers) {
@@ -71,6 +77,8 @@ export async function mutateContacts(
         "Publiceringen är sparad, men uppdateringen av publika sidor väntar. Försök uppdatera igen.",
     };
   }
+  revalidateTag(publishedContentTag, "max");
+  revalidateTag(publicationTag("contacts"), "max");
   return {
     state: await publication.read(contactsId),
     message:

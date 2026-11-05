@@ -1,15 +1,21 @@
 import "server-only";
-import { connection } from "next/server";
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
 import { library } from "@/lib/media/server";
 import { imageVersion } from "@/lib/media/contract";
+import { publicationTag, publishedContentTag } from "@/lib/publication/cache";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import { frontPageContract, frontPageId } from "./contract";
 function store() {
   return publicationStore(authServices().db, "front-page", frontPageContract);
 }
 export async function readPublishedFrontPage() {
-  await connection();
+  return publishedFrontPage();
+}
+async function publishedFrontPage() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(publishedContentTag, publicationTag("front-page"));
   return store().published(frontPageId);
 }
 export async function ownerFrontPage(headers: Headers) {
@@ -64,6 +70,8 @@ export async function mutateFrontPage(
         "Publiceringen är sparad, men uppdatering av publika sidor väntar.",
     };
   }
+  revalidateTag(publishedContentTag, "max");
+  revalidateTag(publicationTag("front-page"), "max");
   return {
     state: await publication.read(key),
     message: "Publiceringen är sparad. Redan öppna sidor kan behöva laddas om.",

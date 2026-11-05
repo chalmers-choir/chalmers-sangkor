@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { choirs } from "@/content/site";
 import { readPublishedChoirs } from "@/lib/choirs/server";
 import { ChoirDetail } from "@/components/ChoirDetail";
-export const dynamicParams = false;
 export function generateStaticParams() {
   return choirs.map((choir) => ({ slug: choir.slug }));
 }
