@@ -1,0 +1,144 @@
+import { expect, test } from "@playwright/test";
+test("owner composes the fixed-hero homepage, previews, publishes and restores", async ({
+  page,
+}, info) => {
+  await page.goto("/admin/login/");
+  await page.getByLabel("E-postadress").fill("owner@example.test");
+  await page
+    .getByLabel("Lösenord", { exact: true })
+    .fill("Disposable owner password 42!");
+  await page.getByRole("button", { name: "Logga in", exact: true }).click();
+  await page.getByRole("link", { name: "Redigera startsidan →" }).click();
+  const before = await (
+    await page.request.get("/api/admin/front-page/")
+  ).json();
+  // Start each project with the published composition, then exercise actual UI movement.
+  expect(
+    (
+      await page.request.post("/api/admin/front-page/", {
+        headers: { Origin: new URL(page.url()).origin },
+        data: {
+          operation: "save",
+          expected: before.version,
+          content: before.current,
+        },
+      })
+    ).ok(),
+  ).toBe(true);
+  await page.reload();
+  const initial = await (
+    await page.request.get("/api/admin/front-page/")
+  ).json();
+  const title = `Röster ${info.project.name}\nför oss\nsamman.`;
+  await page.getByLabel("Rubrik", { exact: true }).fill(title);
+  await page.getByLabel("Inledningstext").fill("Vår nya gemenskap i musiken.");
+  await page.getByLabel("Knapp 1 · text").fill("Våra livekonserter");
+  const photo = page.getByLabel("Huvudbild", { exact: true });
+  const options = await photo.locator("option").evaluateAll((options) =>
+    options.map((option) => ({
+      value: (option as HTMLOptionElement).value,
+      label: option.textContent,
+    })),
+  );
+  const alternative = options.find(
+    (option) => option.value !== initial.working.image,
+  )!;
+  expect(alternative.label).toContain("filversion");
+  await photo.selectOption(alternative.value);
+  const recruitment = page.getByLabel("Visa rekrytering", { exact: true });
+  await recruitment.uncheck();
+  const bookingUp = page.getByRole("button", {
+    name: "Flytta bokning uppåt",
+    exact: true,
+  });
+  while (!(await bookingUp.isDisabled())) {
+    await bookingUp.focus();
+    await page.keyboard.press("Enter");
+  }
+  await page.getByRole("button", { name: "Spara utkast" }).click();
+  await expect(page.getByRole("status")).toHaveText("Utkast sparat.");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: `.local/screenshots/${info.project.name}-front-page-editor-afterScrollTop.png`,
+    fullPage: true,
+  });
+  const popup = page.waitForEvent("popup");
+  await page.getByRole("link", { name: "Förhandsvisa sparat utkast" }).click();
+  const preview = await popup;
+  await expect(preview.getByRole("heading", { level: 1 })).toHaveAccessibleName(
+    title.replaceAll("\n", " "),
+  );
+  await expect(preview.locator(".hero img")).toHaveAttribute(
+    "src",
+    alternative.value.replace("/media/", "/api/admin/media/"),
+  );
+  await expect(preview.locator(".join-banner")).toHaveCount(0);
+  expect(
+    await preview
+      .locator("[data-home-section]")
+      .evaluateAll((nodes) =>
+        nodes.map((n) => n.getAttribute("data-home-section")),
+      ),
+  ).toEqual([
+    "booking",
+    ...initial.working.sections
+      .filter(
+        (s: { id: string }) => s.id !== "booking" && s.id !== "recruitment",
+      )
+      .map((s: { id: string }) => s.id),
+  ]);
+  await expect(preview.locator("header.site-header")).toBeVisible();
+  await expect(preview.locator(".site-footer")).toBeVisible();
+  await preview.emulateMedia({ reducedMotion: "reduce" });
+  await expect(preview.getByRole("heading", { level: 1 })).toHaveAccessibleName(
+    title.replaceAll("\n", " "),
+  );
+  await preview.evaluate(() => window.scrollTo(0, 0));
+  await preview.screenshot({
+    path: `.local/screenshots/${info.project.name}-front-page-preview-afterScrollTop.png`,
+    fullPage: true,
+  });
+  await preview.close();
+  const publicPage = await page.context().newPage();
+  await publicPage.goto("/");
+  await expect(
+    publicPage.getByRole("heading", { level: 1 }),
+  ).not.toHaveAccessibleName(title.replaceAll("\n", " "));
+  await page.getByRole("button", { name: "Publicera", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "Publiceringen är sparad",
+  );
+  await publicPage.reload();
+  await expect(
+    publicPage.getByRole("heading", { level: 1 }),
+  ).toHaveAccessibleName(title.replaceAll("\n", " "));
+  await expect(
+    publicPage.getByRole("link", { name: "Våra livekonserter" }),
+  ).toBeVisible();
+  await expect(publicPage.locator(".hero img")).toHaveAttribute(
+    "src",
+    alternative.value,
+  );
+  await expect(publicPage.locator(".join-banner")).toHaveCount(0);
+  await publicPage.evaluate(() => window.scrollTo(0, 0));
+  await publicPage.screenshot({
+    path: `.local/screenshots/${info.project.name}-front-page-public-afterScrollTop.png`,
+    fullPage: true,
+  });
+  await page
+    .getByRole("button", { name: "Återställ föregående publicering" })
+    .click();
+  await expect(page.getByRole("status")).toContainText(
+    "Publiceringen är sparad",
+  );
+  const restored = await (
+    await page.request.get("/api/admin/front-page/")
+  ).json();
+  expect(restored.current).toEqual(initial.current);
+  expect(restored.working.title).toBe(title);
+  await publicPage.reload();
+  await expect(
+    publicPage.getByRole("heading", { level: 1 }),
+  ).not.toHaveAccessibleName(title.replaceAll("\n", " "));
+  await publicPage.close();
+});
