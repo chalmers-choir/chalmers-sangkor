@@ -5,8 +5,7 @@ identity, and blue (KK), green (MK), and yellow (DK) subchoir accents. Built wit
 Next.js App Router, React, shadcn/ui, Tailwind CSS, Motion, and an adapted React
 Bits BlurText animation.
 
-The site runs as one server-backed Next.js application. The concert can be edited, privately previewed, published and restored at
-`/admin/concert/`; other public content remains curated in code. Ticket purchases go to Nortic and booking uses email.
+The site runs as one server-backed Next.js application. The owner can edit and publish concerts, choirs, front-page content, FAQs, contacts and recruitment through `/admin/`. Ticket purchases go to Nortic and booking uses email.
 
 ## Run locally
 
@@ -18,9 +17,9 @@ database/application ports. Existing Compose databases and volumes are untouched
 bun install --frozen-lockfile
 bun run local:up
 bun --env-file=.local/runtime.env run db:migrate
-bun --env-file=.local/runtime.env run db:seed
+bun run local:media seed
 bun --env-file=.local/runtime.env run owner create you@example.com
-bun --env-file=.local/runtime.env run dev
+bun run local:media dev
 ```
 
 `local:up` prints the application port and writes a permission-restricted,
@@ -39,21 +38,21 @@ persistent volume. Data is discarded on cleanup. Never use Docker prune for
 this workflow. `compose.yaml` and legacy `db:up`/`db:down` remain available for
 existing persistent databases, but are not used by disposable development/tests.
 Multiple worktrees can run `local:up` concurrently. A second `up` in the same
-checkout refuses to overwrite its environment; stop the app before cleanup.
+checkout refuses to overwrite its environment; stop the app before cleanup. The simulated media fixture is separate; capture its
+ownership token and remove only its matching directory as shown in
+[operations](docs/operations.md).
 
-The explicit `db:seed` imports the complete curated Christmas concert, including
-conductor and payment copy, only when its publication unit is absent. Repeated
+The explicit seed imports the initial concert, choirs, FAQs, contacts, recruitment, front page and their images when their publication units are absent. Repeated
 runs preserve edited drafts, publications and credentials. Additive migrations
 retain existing concert/performance rows and associate the original concert
 with its publication unit. Versioned snapshots are authoritative for rendering.
 
 ## Concert editing and publication
 
-Save draft validates copy, prices, performances and image references without
-altering live content. Preview is owner-only, private and unindexed. Swedish
+Each concert has a private draft and an independent published version. Save draft validates copy, prices and performances without altering live content. Preview is owner-only, private and unindexed. Swedish
 date/time controls preserve timezone-aware instants; public times are always
 rendered in Europe/Stockholm. Concert copy, prices and performances move as one
-independent snapshot. Restore swaps current/previous and preserves the saved draft.
+independent snapshot. Hide and show preserve the published version and do not publish a draft. Concert restore and concert image/presentation controls are not available.
 
 Every protected read and mutation validates the session and owner permission.
 Saving or activating a stale version rejects the change. The shared publication
@@ -65,7 +64,7 @@ cache or Full Route Cache. Server Actions request `revalidatePath` for home, lis
 and detail to invalidate the owner's previously visited/prefetched route state.
 A durable pending revision is committed with activation. A synchronous refresh
 failure reports that publication succeeded but refresh is pending; the editor's
-retry only requests invalidation and never repeats publication/restore. Pending
+retry only requests invalidation and never repeats publication. Pending
 work remains available after a process restart. A successful request does not
 verify global propagation. Other already-open browsers receive no invalidation
 push and can need another navigation or reload. The owner browser test exercises
@@ -84,14 +83,14 @@ the seed twice, creates only an `example.test` owner through the real CLI, build
 without database/auth environment variables, starts the production server and
 runs transactional publication/concurrency/recovery and HTTP authorization checks,
 public link/landmark checks, and Playwright desktop/mobile workflows. Browser
-workflows run serially because this first editor shares one concert fixture.
+workflows run serially against shared fixtures.
 The same server/database restarts between the deliberate authentication burst
 and browser tests, preserving the real login rate limit. It stops its server and removes only its
 own container in `finally`. A failed check leaves traces in `test-results/`.
 It uses `.next-build` so a running development server's `.next` stays intact.
 Install a browser once with `bunx playwright install chromium` if needed.
 
-For manual production-server checks using your disposable database:
+For manual production-server checks using your disposable database and a real configured private Blob store (the local fixture launcher only runs `dev` and `seed`):
 
 ```sh
 bun run build
@@ -99,8 +98,7 @@ bun --env-file=.local/runtime.env run start
 bun --env-file=.local/runtime.env run check:server
 ```
 
-Deploy the server build to Vercel, with a separate Neon database and explicit
-`BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` and `DATABASE_URL`. This is not a static
+Deploy the server build to Vercel only after the checks in [operations](docs/operations.md), using a separate Neon database and explicit `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` and `DATABASE_URL`. This is not a static
 export; `out/` is no longer produced. Normal builds neither seed nor connect to
 the database and use local fonts/photos. No production deployment or domain
 switch has occurred. Hosted login/media/publication proof remains a later gate.
@@ -144,7 +142,7 @@ compatibility package does not replace the native `tsc` command.
 
 ## Private images
 
-The concert photo is imported explicitly into a private Blob store. `db:seed`
+The initial concert, choir and front-page photos are imported explicitly into a private Blob store. `db:seed`
 requires its server-only `BLOB_READ_WRITE_TOKEN`; normal builds need no database,
 auth or Blob credentials. For disposable local editing with simulated storage,
 use `bun run local:media seed` and `bun run local:media dev` after local migration.
@@ -164,15 +162,13 @@ Review generated SQL before applying it. The existing concert/performance
 foundation is preserved. Auth adds user/session/account/verification tables and
 a separate singleton owner permission. No migration creates a user. Use a
 separate administrative connection for reviewed Neon migrations and a runtime
-connection for the application. Backups/restore and final hosted verification
-are covered by the final handoff ticket.
+connection for the application. See [operations](docs/operations.md) for connection separation, backup and recovery.
 
 ## Content and structure
 
 - `src/app/(public)/`: home, concert listing/detail, recruitment, booking/contacts, about,
   three choir histories, sitemap, robots, and 404.
-- `src/content/site.ts`: curated non-concert content and the original concert
-  import source. Concert public rendering reads only published database snapshots.
+- `src/content/`: initial import data and fixed presentation copy. Editable public content renders published database snapshots.
 - `src/lib/publication/`: reusable typed working/current/previous contract with
   expected-version conflicts, transactional reference checks and durable refresh state.
 - `src/lib/concerts/`, `src/app/admin/concert/`: concert validation, owner editor
