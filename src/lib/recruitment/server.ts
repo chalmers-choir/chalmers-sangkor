@@ -1,6 +1,7 @@
 import "server-only";
+import { contentDatabase } from "@/db/server";
 import { cacheLife, cacheTag } from "next/cache";
-import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
+import { requireWebsiteOwner } from "@/lib/auth/server";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import {
   recruitmentContract,
@@ -9,7 +10,7 @@ import {
 } from "./contract";
 function store() {
   return publicationStore(
-    authServices().db,
+    contentDatabase(),
     "recruitment",
     recruitmentContract,
   );

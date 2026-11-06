@@ -110,8 +110,11 @@ delivery.
 
 No Neon or production Blob credentials are required by `bun run test:server`.
 It creates its own disposable PostgreSQL and test storage directory, applies
-migrations/import twice, builds with database/auth/storage credentials removed,
-then runs real auth/services/HTTP and desktop/mobile browser editing. Only the
+migrations/import twice, builds and serves public pages/images with authentication
+configuration removed (using its disposable database and storage), then restarts
+with local password authentication for real owner/services/HTTP and desktop/mobile
+browser editing. Published-image warming uses content persistence directly and
+requires no authentication configuration. Only the
 external SDK's `get`/`put`/`del` exports are replaced by `tests/media/blob-preload.cjs`.
 The installed client SDK still issues signed test tokens and verifies callback
 HMACs with an explicitly disposable token. Application code has no request or

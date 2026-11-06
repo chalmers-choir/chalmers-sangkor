@@ -99,9 +99,26 @@ bun --env-file=.local/runtime.env run check:server
 ```
 
 Deploy the server build to Vercel only after the checks in [operations](docs/operations.md), using a separate Neon database and explicit `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` and `DATABASE_URL`. This is not a static
-export; `out/` is no longer produced. Normal builds neither seed nor connect to
-the database and use local fonts/photos. No production deployment or domain
+export; `out/` is no longer produced. Builds never migrate, seed or create an owner and use local fonts/photos.
+Current prerendering requires content database and private Blob access; the
+service-free-build requirement remains blocked as documented in
+[operations](docs/operations.md#known-verification-blockers). No production deployment or domain
 switch has occurred. Hosted login/media/publication proof remains a later gate.
+
+## Content persistence and authentication
+
+Public content and published media use `DATABASE_URL` independently of owner
+login. The server lazily shares one database connection pool across editorial,
+publication, media and authentication services; stores and requests do not open
+new pools. CLI commands own and close their separate connections. Keep runtime
+and migration URLs selected as described in [operations](docs/operations.md).
+Private originals additionally require the private Blob configuration.
+
+`BETTER_AUTH_URL` and `BETTER_AUTH_SECRET` configure the existing password login
+and protected owner workflows. They are not required to initialize content
+storage, serve public content/media or warm published images. Keep them configured
+for administration. This separation does not enable Hub login or change owner
+permissions, account tables, publications or media objects.
 
 ## Owner setup and recovery
 

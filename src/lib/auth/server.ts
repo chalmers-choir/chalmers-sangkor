@@ -2,21 +2,16 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { eq } from "drizzle-orm";
-import { createDatabase } from "@/db/client";
+import { contentDatabase } from "@/db/server";
 import * as schema from "@/db/schema";
 
 function configure() {
-  const { DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL } = process.env;
-  if (
-    !DATABASE_URL ||
-    !BETTER_AUTH_SECRET ||
-    BETTER_AUTH_SECRET.length < 32 ||
-    !BETTER_AUTH_URL
-  )
+  const { BETTER_AUTH_SECRET, BETTER_AUTH_URL } = process.env;
+  if (!BETTER_AUTH_SECRET || BETTER_AUTH_SECRET.length < 32 || !BETTER_AUTH_URL)
     throw new Error(
-      "Configure DATABASE_URL, BETTER_AUTH_URL and a random BETTER_AUTH_SECRET of at least 32 characters.",
+      "Configure BETTER_AUTH_URL and a random BETTER_AUTH_SECRET of at least 32 characters.",
     );
-  const { db } = createDatabase(DATABASE_URL);
+  const db = contentDatabase();
   const auth = betterAuth({
     database: drizzleAdapter(db, { provider: "pg", schema }),
     secret: BETTER_AUTH_SECRET,

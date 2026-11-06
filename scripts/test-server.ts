@@ -15,7 +15,10 @@ async function run(args: string[], env = process.env) {
   if ((await child.exited) !== 0)
     throw new Error(`Check failed: ${args.slice(0, 3).join(" ")}`);
 }
-async function startServer(env: NodeJS.ProcessEnv) {
+async function startServer(
+  env: NodeJS.ProcessEnv,
+  base = env.BETTER_AUTH_URL!,
+) {
   server = Bun.spawn(
     [
       "node",
@@ -37,7 +40,7 @@ async function startServer(env: NodeJS.ProcessEnv) {
     if (server.exitCode !== null)
       throw new Error("Production server exited before readiness.");
     try {
-      if ((await fetch(env.BETTER_AUTH_URL!)).ok) {
+      if ((await fetch(base)).ok) {
         ready = true;
         break;
       }
@@ -97,7 +100,19 @@ try {
     ],
     env,
   );
-  await run(["bun", "run", "build"], env);
+  // Content builds and public delivery must work without authentication setup.
+  const publicEnv = { ...env };
+  // Empty values also prevent Next.js from loading local .env credentials.
+  publicEnv.BETTER_AUTH_SECRET = "";
+  publicEnv.BETTER_AUTH_URL = "";
+  await run(["bun", "run", "build"], publicEnv);
+  await startServer(publicEnv, env.BETTER_AUTH_URL!);
+  await run(
+    ["bun", "test", "tests/integration/public-content-boundary.test.ts"],
+    env,
+  );
+  server!.kill("SIGTERM");
+  await server!.exited;
   await startServer(env);
   await run(
     [

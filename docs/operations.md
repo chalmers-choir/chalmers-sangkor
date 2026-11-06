@@ -22,11 +22,24 @@ migration process, and inject the pooled URL into the application. Do not pass
 connection strings on command lines or print them. The disposable local setup
 uses the same variable with its own local connection.
 
+Content persistence is initialized independently of authentication. Public pages,
+published image delivery and public-image warming use the environment's
+`DATABASE_URL` (and private Blob configuration for image bytes), without requiring
+`BETTER_AUTH_URL` or `BETTER_AUTH_SECRET`. A lazy process-lifetime pool is shared
+by all server content stores and the existing local auth adapter, with the same
+five-connection limit and connection timeout as before. CLI processes continue
+to create and close their own connections.
+
+Administration still requires both Better Auth settings and the existing local
+password/owner records in that same database. Hub login is not available yet.
+No account/content schema changes or data cleanup accompany this separation.
+
 1. Back up the target database and matching private originals; record the
    revision and recovery point. Review migrations and establish rollback plans.
 2. Apply reviewed migrations with the administrative connection before rolling
-   out compatible server code. Builds need no DB, auth or Blob secrets and never
-   migrate, seed or create an owner. A rollback of application code does not
+   out compatible server code. Builds need no auth secrets and never migrate, seed or create an owner.
+   Content prerendering currently needs the runtime database and private Blob
+   configuration; see the service-free-build blocker below. A rollback of application code does not
    reverse migrations or publications; restore to an isolated database first
    and assess data loss and schema compatibility before any recovery cutover.
 3. On a first setup only, explicitly run `db:seed` with the target database and
@@ -132,3 +145,23 @@ rg 'scripts/media-import/|tests/' .next/server/app --glob '*.nft.json'
 
 The second command should print nothing. Inspect the native module and libvips
 entries as well as the package names; a local trace is platform-specific.
+
+## Known verification blockers
+
+Ticket 01 separates content persistence from authentication. The following
+pre-existing requirements remain outside this focused refactor, as agreed during
+implementation on 6 November 2026:
+
+- **Service-free builds:** `generateStaticParams` for concert details calls
+  `warmPublicImages` and reads published concerts; public rendering also reads
+  published database snapshots. A build with `DATABASE_URL`, `BLOB_READ_WRITE_TOKEN`,
+  `BETTER_AUTH_URL` and `BETTER_AUTH_SECRET` explicitly empty fails while collecting
+  concert page data. Changing build/prerender behavior needs separate work.
+  Removing authentication configuration alone now succeeds with isolated content
+  storage. No build performs migrations, seeding or account creation.
+- **Combined server suite:** after HTTP tests change concert visibility and
+  replace a choir image, `check:server` can find stale prerendered pages linking
+  to the now-hidden concert or withdrawn media after a server restart. The link
+  check and browser workflows should also be run against fresh disposable
+  fixtures to distinguish this cache/fixture problem from authorization failures.
+  Do not treat a passing isolated run as a passing combined pipeline.

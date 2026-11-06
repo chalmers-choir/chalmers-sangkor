@@ -1,15 +1,12 @@
 import "server-only";
+import { contentDatabase } from "@/db/server";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
-import {
-  authServices,
-  requireWebsiteOwner,
-  AdminAccessError,
-} from "@/lib/auth/server";
+import { requireWebsiteOwner, AdminAccessError } from "@/lib/auth/server";
 import { PublicationError } from "@/lib/publication/store";
 import { mediaStore } from "./store";
 import { privateStorage } from "./storage";
 export function library() {
-  return mediaStore(authServices().db, privateStorage);
+  return mediaStore(contentDatabase(), privateStorage);
 }
 export async function ownerImages(headers: Headers) {
   await requireWebsiteOwner(headers);
