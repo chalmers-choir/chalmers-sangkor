@@ -16,6 +16,13 @@ export async function ownerImages(headers: Headers) {
   await requireWebsitePermission(headers, "media.manage");
   return library().list();
 }
+export async function editorImages(
+  headers: Headers,
+  permission: WebsitePermission,
+) {
+  const actor = await requireWebsitePermission(headers, permission);
+  return actor.permissions.includes("media.manage") ? library().list() : [];
+}
 export async function ownerMediaWrite(
   request: Request,
   permission: WebsitePermission = "media.manage",
@@ -76,6 +83,7 @@ export async function uploadRequest(request: Request) {
           "Behörigheten behöver kontrolleras igen innan uppladdningen kan starta. Försök igen.",
           503,
         );
+      await library().constrainPending(pending.id, new Date(validUntil));
       return {
         allowedContentTypes: [pending.contentType],
         maximumSizeInBytes: pending.size,

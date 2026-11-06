@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { redirectForAdminAccess } from "@/lib/auth/server";
 import { ownerChoir } from "@/lib/choirs/server";
-import { ownerImages } from "@/lib/media/server";
+import { editorImages } from "@/lib/media/server";
 import { choirs } from "@/content/site";
 import { ChoirEditor } from "./ChoirEditor";
 export default async function ChoirEditorPage({
@@ -13,7 +13,7 @@ export default async function ChoirEditorPage({
   const h = await headers();
   const [state, images] = await Promise.all([
     ownerChoir(h, id),
-    ownerImages(h),
+    editorImages(h, "choir.manage"),
   ]).catch((e) => {
     redirectForAdminAccess(e);
   });

@@ -43,6 +43,12 @@ export async function POST(request: Request) {
           { status: 409 },
         );
       await library().complete(pending.id, pending.pathname);
+      const completed = await library().pending(pending.id);
+      if (!completed.ready)
+        return Response.json(
+          { error: "Uppladdningen har löpt ut. Välj filen igen." },
+          { status: 409 },
+        );
       return Response.json({ ready: true });
     }
     return Response.json({ error: "Ogiltig åtgärd." }, { status: 422 });

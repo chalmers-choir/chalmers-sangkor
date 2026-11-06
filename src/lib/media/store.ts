@@ -151,6 +151,34 @@ export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
       if (!row) throw new PublicationError("Bilden saknas.", 404);
       return row;
     },
+    async constrainPending(id: string, expiresAt: Date) {
+      return db.transaction(async (tx) => {
+        const [row] = await tx
+          .select()
+          .from(mediaVersions)
+          .where(eq(mediaVersions.id, id))
+          .for("update");
+        if (
+          !row ||
+          row.ready ||
+          row.deletionPending ||
+          row.expiresAt.getTime() <= Date.now()
+        )
+          throw new PublicationError(
+            "Uppladdningen har löpt ut eller stämmer inte. Välj filen igen.",
+            422,
+          );
+        const deadline = new Date(
+          Math.min(row.expiresAt.getTime(), expiresAt.getTime()),
+        );
+        const [updated] = await tx
+          .update(mediaVersions)
+          .set({ expiresAt: deadline })
+          .where(eq(mediaVersions.id, id))
+          .returning();
+        return updated;
+      });
+    },
     async complete(id: string, pathname: string) {
       // The caller is a verified SDK callback or an authorized owner recovery.
       // Lock before reading bytes so concurrent callback retries commit once.
@@ -167,6 +195,21 @@ export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
             "Uppladdningen stämmer inte med beställningen.",
             422,
           );
+        if (!row.deletionPending && row.expiresAt.getTime() <= Date.now()) {
+          let cleanupComplete = false;
+          try {
+            if (!storage.del) throw new Error("Storage cleanup unavailable");
+            await storage.del(row.pathname);
+            cleanupComplete = true;
+          } catch {
+            /* Keep a retryable tombstone if cleanup is unavailable. */
+          }
+          await tx
+            .update(mediaVersions)
+            .set({ deletionPending: true, cleanupComplete })
+            .where(eq(mediaVersions.id, id));
+          return;
+        }
         if (row.deletionPending) {
           // A valid provider callback may arrive after a token expired or a prior cleanup.
           // Keep the tombstone so a late upload can only trigger another cleanup.

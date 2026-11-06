@@ -82,13 +82,35 @@ function requiredEnvironment() {
       "Configure OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, OIDC_REDIRECT_URI, WEBSITE_SESSION_SECRET (32+ characters), and WEBSITE_URL.",
     );
   const appUrl = new URL(WEBSITE_URL);
-  if (appUrl.pathname !== "/" || appUrl.search || appUrl.hash)
+  if (
+    appUrl.pathname !== "/" ||
+    appUrl.search ||
+    appUrl.hash ||
+    appUrl.username ||
+    appUrl.password
+  )
     throw new Error("WEBSITE_URL must be an origin without a path.");
   const issuer = OIDC_ISSUER;
   const issuerUrl = new URL(issuer);
   const isolatedLoopback =
     process.env.CHOIR_DISPOSABLE_DATABASE === "true" &&
     ["localhost", "127.0.0.1", "[::1]"].includes(issuerUrl.hostname);
+  const isolatedWebsiteLoopback =
+    process.env.CHOIR_DISPOSABLE_DATABASE === "true" &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(appUrl.hostname);
+  if (
+    process.env.NODE_ENV === "production" &&
+    appUrl.protocol !== "https:" &&
+    !isolatedWebsiteLoopback
+  )
+    throw new Error("WEBSITE_URL must use HTTPS in production.");
+  if (
+    issuerUrl.username ||
+    issuerUrl.password ||
+    issuerUrl.search ||
+    issuerUrl.hash
+  )
+    throw new Error("OIDC_ISSUER must be a clean issuer URL.");
   if (
     issuerUrl.protocol !== "https:" &&
     process.env.NODE_ENV !== "development" &&
@@ -96,7 +118,7 @@ function requiredEnvironment() {
   )
     throw new Error("OIDC_ISSUER must use HTTPS outside local development.");
   const callbackUrl = new URL("/api/auth/callback/", appUrl.origin);
-  if (new URL(OIDC_REDIRECT_URI).href !== callbackUrl.href)
+  if (OIDC_REDIRECT_URI !== callbackUrl.href)
     throw new Error(
       "OIDC_REDIRECT_URI must be the exact website callback URL ending in /api/auth/callback/.",
     );
@@ -279,11 +301,11 @@ function parsePermissions(value: unknown, subject: string, startedAt: number) {
   const checkedAt = (claim.checked_at as number) * 1000;
   if (checkedAt <= 0 || checkedAt > startedAt + 30_000) return null;
   const known = new Set<string>(PERMISSIONS);
-  const permissions = [
-    ...new Set(
-      claim.permissions.filter((p): p is string => typeof p === "string"),
-    ),
-  ].filter((permission) => known.has(permission)) as WebsitePermission[];
+  if (claim.permissions.some((permission) => typeof permission !== "string"))
+    return null;
+  const permissions = [...new Set(claim.permissions as string[])].filter(
+    (permission) => known.has(permission),
+  ) as WebsitePermission[];
   return { subject, permissions, checkedAt: Math.min(startedAt, checkedAt) };
 }
 
@@ -369,6 +391,8 @@ export async function finishHubLogin(request: Request) {
   }
   if (!authorization || authorization.permissions.length === 0)
     return loginFailure("denied");
+  if (startedAt - authorization.checkedAt >= PERMISSION_MAX_AGE * 1000)
+    return loginFailure("unavailable");
 
   const createdAt = Date.now();
   const session: WebsiteSession = {
@@ -452,6 +476,8 @@ async function currentSession(headers: Headers) {
     throw new AdminAccessError(503);
   }
   if (!authorization) throw new AdminAccessError(401);
+  if (startedAt - authorization.checkedAt >= PERMISSION_MAX_AGE * 1000)
+    throw new AdminAccessError(503);
   const renewed: WebsiteSession = {
     ...session,
     permissions: authorization.permissions,

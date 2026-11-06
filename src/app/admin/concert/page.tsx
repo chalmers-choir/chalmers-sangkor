@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { ownerConcert, ownerConcerts } from "@/lib/concerts/server";
-import { ownerImages } from "@/lib/media/server";
+import { editorImages } from "@/lib/media/server";
 import { redirectForAdminAccess } from "@/lib/auth/server";
 import { ConcertEditor } from "./ConcertEditor";
 import { ConcertCollection } from "./ConcertCollection";
@@ -17,7 +17,7 @@ export default async function ConcertEditorPage({
     const h = await headers();
     const [state, images] = await Promise.all([
       ownerConcert(h, id),
-      ownerImages(h),
+      editorImages(h, "concert.manage"),
     ]).catch(accessFailure);
     return <ConcertEditor key={id} initial={state} images={images} />;
   }

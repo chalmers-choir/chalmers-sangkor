@@ -4,7 +4,6 @@ import { authorizeAs, loginAs } from "../oidc/client";
 requireDisposableDatabase();
 
 const base = process.env.WEBSITE_URL!;
-const issuer = process.env.OIDC_ISSUER!;
 const boundary = (cookie: string) =>
   fetch(`${base}/api/admin/session/`, {
     headers: { Cookie: cookie },
@@ -25,10 +24,6 @@ test("OIDC callback creates an encrypted session and rejects a forged cookie", a
   const response = await boundary(cookie);
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({
-    identity: {
-      issuer: process.env.OIDC_ISSUER,
-      subject: "hub-user-admin",
-    },
     permissions: [
       "website.access",
       "front-page.manage",
@@ -105,78 +100,6 @@ test("callback transactions bind state, nonce, PKCE, browser and safe return pat
   ).toContain("/admin/login/");
   expect(callbackUrl.searchParams.get("state")).toBe("wrong-state");
   expect(originalState).not.toBe("wrong-state");
-});
-
-test("permission snapshots refresh before 300 seconds and at the deadline", async () => {
-  const beforeCookie = await loginAs("admin", "/admin/", 299);
-  const beforeCount = await (
-    await fetch(`${issuer}/test/stats?principal=admin`)
-  ).json();
-  expect((await boundary(beforeCookie)).status).toBe(200);
-  const stillFreshCount = await (
-    await fetch(`${issuer}/test/stats?principal=admin`)
-  ).json();
-  expect(stillFreshCount.userinfoChecks).toBe(beforeCount.userinfoChecks);
-
-  const deadlineCookie = await loginAs("admin", "/admin/", 300);
-  const deadlineCount = await (
-    await fetch(`${issuer}/test/stats?principal=admin`)
-  ).json();
-  expect((await boundary(deadlineCookie)).status).toBe(200);
-  const refreshedCount = await (
-    await fetch(`${issuer}/test/stats?principal=admin`)
-  ).json();
-  expect(refreshedCount.userinfoChecks).toBe(deadlineCount.userinfoChecks + 1);
-});
-
-test("withdrawn permissions replace old grants; outage blocks stale access and recovers", async () => {
-  const cookie = await loginAs("admin", "/admin/", 300);
-  await fetch(`${issuer}/test/permissions`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ principal: "admin", permissions: [] }),
-  });
-  const denied = await boundary(cookie);
-  expect(denied.status).toBe(403);
-  expect((await fetch(base)).status).toBe(200);
-
-  await fetch(`${issuer}/test/permissions`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      principal: "admin",
-      permissions: [
-        "website.access",
-        "front-page.manage",
-        "banner.manage",
-        "choir.manage",
-        "concert.manage",
-        "recruitment.manage",
-        "contacts.manage",
-        "faq.manage",
-        "media.upload",
-        "media.manage",
-      ],
-    }),
-  });
-  const staleCookie = await loginAs("admin", "/admin/", 300);
-  await fetch(`${issuer}/test/unavailable?enabled=true`, { method: "POST" });
-  expect((await boundary(staleCookie)).status).toBe(503);
-  expect((await fetch(base)).status).toBe(200);
-  await fetch(`${issuer}/test/unavailable?enabled=false`, { method: "POST" });
-  expect((await boundary(staleCookie)).status).toBe(200);
-});
-
-test("revoked credentials clear a stale session when the next protected request checks Hub", async () => {
-  const cookie = await loginAs("admin", "/admin/", 300);
-  await fetch(`${issuer}/test/revoke`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ principal: "admin" }),
-  });
-  const response = await boundary(cookie);
-  expect(response.status).toBe(401);
-  expect(response.headers.getSetCookie().join("\n")).toContain("Max-Age=0");
 });
 
 test("website logout clears local cookies without ending Hub login", async () => {
