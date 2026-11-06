@@ -106,7 +106,6 @@ try {
       "test",
       "--preload",
       "./tests/media/blob-preload.cjs",
-      "tests/integration/owner-command.test.ts",
       "tests/integration/publication.test.ts",
       "tests/integration/concert-collection.test.ts",
       "tests/integration/contacts-contract.test.ts",

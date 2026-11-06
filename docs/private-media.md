@@ -1,6 +1,6 @@
 # Private image operations
 
-The owner opens **Images** to upload a JPEG, PNG or WebP (maximum 12 MiB),
+The Hub Admin opens **Images** to upload a JPEG, PNG or WebP (maximum 12 MiB),
 enter its image description and any known credit. Concerts can select an image
 from the library; a new concert needs no image. Image descriptions and credits
 are captured from the library, while focal controls are not exposed. The browser sends original bytes directly to private
@@ -22,7 +22,7 @@ publications. Earlier publications do not retain otherwise unused image bytes.
 Use separate **private** Blob stores/tokens for preview and production. Set the
 server-only `BLOB_READ_WRITE_TOKEN`; never expose it with `NEXT_PUBLIC_`. The
 installed SDK verifies provider callback signatures independently of browser
-sessions. Normal token issuance requires both a valid owner session and explicit
+sessions. Normal token issuance requires both a valid Hub session and explicit
 website permission, including inside `onBeforeGenerateToken`. SDK callbacks must
 be reachable through any preview deployment protection. Configure a callback
 base URL through the SDK's `VERCEL_BLOB_CALLBACK_URL` only when its normal Vercel
@@ -41,10 +41,10 @@ Repeating it preserves subsequent edits, including library defaults.
 
 If upload transfer finishes but callback persistence fails, the UI reports a
 pending check, not a successful usable image. **Check the original again** runs
-an owner-authorized recovery: retrieve the server-recorded key, decode and check
+a Hub Admin-authorized recovery: retrieve the server-recorded key, decode and check
 the stored bytes, then complete the same pending version transactionally. It
 accepts neither an arbitrary object URL nor an unsigned provider callback.
-Retrying verified callbacks and owner recovery is idempotent under concurrent
+Retrying verified callbacks and Hub Admin recovery is idempotent under concurrent
 requests. Failed/uncompleted uploads remain unavailable.
 
 ## Reuse, replacement and removal
@@ -73,16 +73,16 @@ Use **Försök slutföra borttagningen** after the stated time, or after a tempo
 storage outage. No automatic background worker is required. The server retains
 the original's private key in a nonusable tombstone after cleanup: a late verified
 provider callback removes that object again rather than resurrecting the version.
-Failed late cleanup resurfaces the same owner retry entry. Cleanup and callbacks
+Failed late cleanup resurfaces the same authorized retry entry. Cleanup and callbacks
 serialize on the retained row; metadata revision checks remain independent.
 
 ## Deliberate delivery policy
 
-`/api/admin/media/<version>/` requires owner permission on every request.
+`/api/admin/media/<version>/` requires the matching Hub permission on every request.
 `/media/<version>/` permits bytes only while an actual `image` reference exists in
 a **current, visible** published snapshot. It does not accept storage keys or private
 object URLs. Authorization precedes conditional ETag responses, including 304.
-Owner previews send `Cache-Control: private, no-store, max-age=0`. Successful
+Admin previews send `Cache-Control: private, no-store, max-age=0`. Successful
 public responses allow 120 seconds of browser caching and 60 seconds of shared
 CDN caching. Cache misses recheck visibility; withdrawal may remain visible in
 existing caches for several minutes. Drafts, missing images and failed responses
@@ -112,8 +112,8 @@ No Neon or production Blob credentials are required by `bun run test:server`.
 It creates its own disposable PostgreSQL and test storage directory, applies
 migrations/import twice, builds and serves public pages/images with authentication
 configuration removed (using its disposable database and storage), then restarts
-with local password authentication for real owner/services/HTTP and desktop/mobile
-browser editing. Published-image warming uses content persistence directly and
+with a controlled local OIDC issuer for Hub-compatible services/HTTP and
+desktop/mobile browser editing. Published-image warming uses content persistence directly and
 requires no authentication configuration. Only the
 external SDK's `get`/`put`/`del` exports are replaced by `tests/media/blob-preload.cjs`.
 The installed client SDK still issues signed test tokens and verifies callback
@@ -126,7 +126,6 @@ For a manual local editor, first create a disposable database and migrate it:
 bun run local:up
 bun --env-file=.local/runtime.env run db:migrate
 bun run local:media seed
-# Create a disposable owner using the documented owner command.
 bun run local:media dev
 ```
 
@@ -146,9 +145,9 @@ readiness. Before launch, use an isolated Vercel preview database and private Bl
 store to verify:
 
 - Real direct browser upload, provider signature/callback reachability and DB
-  completion; both normal completion and owner recovery after a callback failure.
-- Anonymous/non-owner token denial; oversized, corrupt and disallowed file denial.
-- Anonymous private-object denial, anonymous draft-image denial, owner preview.
+  completion; both normal completion and Hub Admin recovery after a callback failure.
+- Anonymous/non-admin token denial; oversized, corrupt and disallowed file denial.
+- Anonymous private-object denial, anonymous draft-image denial, Hub Admin preview.
 - Publish/public delivery, hide/show without publishing a draft and withdraw
   a current reference, including conditional requests and response cache headers.
 - Existing/prefetched browser behavior, and retained originals after hide/show.
@@ -160,8 +159,8 @@ store to verify:
 No production deployment, store provisioning or domain switch was performed.
 
 Before the same preview is considered ready, configure its own HTTPS auth URL and
-secret, isolated database and private store, and reachable callback; verify owner
-login, non-owner denial, editing and publication across each editor, public URLs
+secret, isolated database and private store, and reachable callback; verify Hub Admin
+login, ordinary User denial, editing and publication across each editor, public URLs
 and metadata at desktop/mobile widths. Record the deployment revision, test date,
 results and named resources without credentials. Remove only those named preview
 resources after retaining the agreed evidence. This checklist remains deferred.

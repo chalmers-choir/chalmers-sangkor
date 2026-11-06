@@ -98,7 +98,7 @@ bun --env-file=.local/runtime.env run check:server
 ```
 
 Deploy the server build to Vercel only after the checks in [operations](docs/operations.md), using a separate Neon database and environment-specific `WEBSITE_URL`, OIDC client settings, `WEBSITE_SESSION_SECRET` and `DATABASE_URL`. This is not a static
-export; `out/` is no longer produced. Builds never migrate, seed or create an owner and use local fonts/photos.
+export; `out/` is no longer produced. Builds never migrate, seed or create accounts and use local fonts/photos.
 Current prerendering requires content database and private Blob access; the
 service-free-build requirement remains blocked as documented in
 [operations](docs/operations.md#known-verification-blockers). No production deployment or domain
@@ -106,9 +106,9 @@ switch has occurred. Hosted login/media/publication proof remains a later gate.
 
 ## Content persistence and authentication
 
-Public content and published media use `DATABASE_URL` independently of owner
+Public content and published media use `DATABASE_URL` independently of Hub
 login. The server lazily shares one database connection pool across editorial,
-publication, media and authentication services; stores and requests do not open
+publication and media services; stores and requests do not open
 new pools. CLI commands own and close their separate connections. Keep runtime
 and migration URLs selected as described in [operations](docs/operations.md).
 Private originals additionally require the private Blob configuration.
@@ -116,8 +116,8 @@ Private originals additionally require the private Blob configuration.
 CSK Hub settings configure login and current website permissions. They are not
 required to initialize content storage, serve public content/media or warm
 published images. The encrypted website cookie stores no local user, account or
-session row. The older auth tables remain unused until their separately reviewed
-cleanup ticket.
+session row. The Hub-only schema contains no local user, account, session,
+verification or website-administrator tables.
 
 ## CSK Hub login and permissions
 
@@ -138,9 +138,8 @@ available. Website logout does not end the Hub session; copied stateless cookies
 cannot be revoked immediately. No independent website password recovery remains.
 
 Protected content services enforce granular grants beside reads and writes.
-The proxy and navigation only provide convenience gates. Old authentication
-tables and owner setup tooling are unused by the runtime and will be removed in
-the separate database cleanup ticket.
+The proxy and navigation only provide convenience gates. There is no local
+account setup or password recovery command.
 
 ### TypeScript 7
 
@@ -157,7 +156,7 @@ requires its server-only `BLOB_READ_WRITE_TOKEN`; normal builds need no database
 auth or Blob credentials. For disposable local editing with simulated storage,
 use `bun run local:media seed` and `bun run local:media dev` after local migration.
 The full test-server pipeline selects its own isolated storage fixture boundary.
-See [private image operations](docs/private-media.md) for upload limits, owner
+See [private image operations](docs/private-media.md) for upload limits, editor
 recovery, cache/reference behavior and the deferred hosted pre-launch checklist.
 
 ## Database migrations
@@ -168,11 +167,12 @@ bun --env-file=.local/runtime.env run db:migrate
 bun --env-file=.local/runtime.env run db:check
 ```
 
-Review generated SQL before applying it. The existing concert/performance
-foundation is preserved. Auth adds user/session/account/verification tables and
-a separate singleton owner permission. No migration creates a user. Use a
+Review generated SQL before applying it. The existing concert/performance,
+publication, and media tables are preserved. The named Hub cutover cleanup
+migration drops only the obsolete local identity tables. Back up first and use a
 separate administrative connection for reviewed Neon migrations and a runtime
-connection for the application. See [operations](docs/operations.md) for connection separation, backup and recovery.
+connection for the application. See [operations](docs/operations.md) for the
+required recovery procedure.
 
 ## Content and structure
 
@@ -181,13 +181,13 @@ connection for the application. See [operations](docs/operations.md) for connect
 - `src/content/`: initial import data and fixed presentation copy. Editable public content renders published database snapshots.
 - `src/lib/publication/`: reusable typed working/current contract with
   expected-version conflicts, transactional reference checks and durable refresh state.
-- `src/lib/concerts/`, `src/app/admin/concert/`: concert validation, owner editor
+- `src/lib/concerts/`, `src/app/admin/concert/`: concert validation, Hub-authorized editor
   and private noindex preview using the real public presentation.
 - `src/components/`: shared site sections, responsive navigation, accessible FAQ,
   shadcn primitives, Motion interactions, and React Bits text animation.
 - `src/app/globals.css`: responsive design and KK/MK/DK color tokens.
 - `src/app/admin/`, `src/lib/auth/`: CSK Hub login and protected administration.
-- `src/db/`, `drizzle/`: PostgreSQL foundation and reviewed auth migrations.
+- `src/db/`, `drizzle/`: PostgreSQL content schema and reviewed migrations.
 - `docs/source-inventory.json`: public URLs, image references and links captured
   from the live WordPress site on 3 November 2026.
 - `docs/asset-sources.json`: origin of each reused choir image/logo.

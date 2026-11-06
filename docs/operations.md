@@ -35,14 +35,14 @@ by server content stores. Authentication uses no local database adapter or auth
 tables. CLI processes continue to create and close their own connections.
 
 Administration uses the configured Hub client and validates fresh application
-permissions at each protected service boundary. The previous password/owner
-endpoints are disabled. Legacy auth tables remain unused until the separately
-reviewed cleanup ticket.
+permissions at each protected service boundary. There are no local password
+endpoints, account setup tools, auth adapter or local identity tables.
 
 1. Back up the target database and matching private originals; record the
    revision and recovery point. Review migrations and establish rollback plans.
-2. Apply reviewed content migrations with the administrative connection before
-   rolling out compatible server code. Builds need no Hub or cookie secrets and
+   The account-retirement migration permanently removes local identity rows.
+2. Roll out and verify Hub-only server code while the old tables are still
+   present. Builds need no Hub or cookie secrets and
    never migrate, seed or create an account. Content prerendering currently needs
    the runtime database and private Blob configuration; see the service-free-build
    blocker below. A rollback of application code does not
@@ -57,22 +57,24 @@ reviewed cleanup ticket.
    protected editing and upload, and permission withdrawal at the five-minute
    deadline. Wait for the Hub permission claim in `oidc-provider-spec.md` to be
    deployed; the website must not map Hub roles on its own.
-5. Deploy with isolated OIDC and cookie secrets. This replaces all old website
-   cookies, disables local password/owner endpoints and provides no fallback
-   account. Verify Hub Admin access, ordinary User denial, public pages and
-   publications. Keep old auth tables until the separately reviewed cleanup
-   ticket; back up before that destructive step.
+5. Apply the named identity cleanup migration with the administrative
+   connection only after the Hub-only deployment and its acceptance checks
+   succeed. Verify that editorial rows, publication snapshots and media metadata
+   are unchanged. This migration drops only local identity tables.
 6. Complete the deferred real preview checklist in
-   [private-media.md](private-media.md) before launch. Before table cleanup,
-   rollback can restore the previous compatible server build. After cleanup,
-   restore the old schema into an isolated database and assess intervening writes
-   before any explicit recovery cutover.
+   [private-media.md](private-media.md) before launch. After cleanup, do not
+   redeploy password-based code against the migrated database. Recovery requires
+   restoring the pre-cleanup backup into an isolated database, rehearsing a
+   schema-compatible rollback there, checking intervening content/media writes,
+   and planning an explicit operator-controlled cutover. Recreating empty auth
+   tables does not recover deleted credentials or sessions.
 
 ## Backup and isolated restore drill
 
-A PostgreSQL custom-format `pg_dump` is a consistent database snapshot. It
-contains sensitive content, password hashes and sessions: encrypt it, restrict
-access, set retention, and test recovery. It does **not** contain Blob bytes.
+A PostgreSQL custom-format `pg_dump` is a consistent database snapshot. A
+pre-cleanup backup may contain sensitive content, old password hashes and
+sessions: encrypt it, restrict access, set retention, and test recovery. It does
+**not** contain Blob bytes.
 Keep a separately protected backup of every required original using its immutable
 object key, including versions referenced by drafts, visible or hidden current
 publications. Coordinate the database
@@ -108,11 +110,11 @@ cmp "$src/compare.sql" "$dst/compare.sql"
 ```
 
 The comparison removes only PostgreSQL's random `\restrict` and `\unrestrict`
-lines. It covers schema, publications, retained legacy authentication rows and
-media-reference rows; the current website runtime ignores those legacy rows. It
-does not verify object bytes or browser delivery. Check those separately with the
-matching private originals, Hub login and public/private media requests in an
-isolated environment. This is not a hosted restore test.
+lines. It covers schema, publications and media-reference rows and confirms the
+pre-cleanup database restores intact. It does not verify object bytes or browser
+delivery. Check those separately with the matching private originals, Hub login
+and public/private media requests in an isolated environment. This is not a
+hosted restore test.
 
 After stopping any drill server, remove only its owned resources and sensitive
 artifacts (the token identifies the fixture created by the source):
@@ -127,9 +129,12 @@ rmdir "$src" "$dst"
 
 For real recovery, use provider-supported backup/export tooling and an empty,
 isolated target with compatible PostgreSQL tooling; do not copy the local Docker
-credentials or restore blindly over production. Verify schema, content, owner
-access and private/public media with the corresponding originals before an
-explicitly planned cutover. Preserve the old system until recovery is accepted.
+credentials or restore blindly over production. Verify schema, editorial
+content, Hub access and private/public media with the corresponding originals
+before an explicitly planned cutover. A backup restoration must precede any
+rollback to password-based code because that code requires the dropped schema
+and old identity rows. Preserve the backup and originals until recovery is
+accepted.
 
 ## Build trace inspection
 

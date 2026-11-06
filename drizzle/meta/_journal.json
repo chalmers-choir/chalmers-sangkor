@@ -50,6 +50,13 @@
       "when": 1793865282477,
       "tag": "0006_media_retention",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793990749019,
+      "tag": "0007_retire_local_website_accounts",
+      "breakpoints": true
     }
   ]
 }
