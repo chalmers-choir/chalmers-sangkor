@@ -5,6 +5,7 @@ import {
   calculatePKCECodeChallenge,
   ClientSecretBasic,
   discovery,
+  allowInsecureRequests,
   fetchUserInfo,
   randomNonce,
   randomPKCECodeVerifier,
@@ -37,6 +38,7 @@ const PERMISSIONS = [
   "media.upload",
   "media.manage",
 ] as const;
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 export type WebsitePermission = (typeof PERMISSIONS)[number];
 export type WebsiteActor = {
   issuer: string;
@@ -94,10 +96,10 @@ function requiredEnvironment() {
   const issuerUrl = new URL(issuer);
   const isolatedLoopback =
     process.env.CHOIR_DISPOSABLE_DATABASE === "true" &&
-    ["localhost", "127.0.0.1", "[::1]"].includes(issuerUrl.hostname);
+    LOOPBACK_HOSTS.has(issuerUrl.hostname);
   const isolatedWebsiteLoopback =
     process.env.CHOIR_DISPOSABLE_DATABASE === "true" &&
-    ["localhost", "127.0.0.1", "[::1]"].includes(appUrl.hostname);
+    LOOPBACK_HOSTS.has(appUrl.hostname);
   if (
     process.env.NODE_ENV === "production" &&
     appUrl.protocol !== "https:" &&
@@ -129,6 +131,7 @@ function requiredEnvironment() {
     secret: WEBSITE_SESSION_SECRET,
     appOrigin: appUrl.origin,
     callbackUrl,
+    allowInsecureLocalEndpoints: isolatedLoopback && isolatedWebsiteLoopback,
   };
 }
 
@@ -136,14 +139,32 @@ function oidc(): Promise<Configuration> {
   if (provider) return provider;
   const attempt = (async () => {
     const env = requiredEnvironment();
+    const options = env.allowInsecureLocalEndpoints
+      ? { execute: [allowInsecureRequests] }
+      : undefined;
     const config = await discovery(
       new URL(env.issuer),
       env.clientId,
       env.clientSecret,
       ClientSecretBasic(env.clientSecret),
+      options,
     );
-    if (config.serverMetadata().issuer !== env.issuer)
+    const metadata = config.serverMetadata();
+    if (metadata.issuer !== env.issuer)
       throw new Error("The discovered OIDC issuer does not match OIDC_ISSUER.");
+    if (env.allowInsecureLocalEndpoints) {
+      const insecureEndpoints = Object.entries(metadata).filter(
+        ([name, value]) =>
+          (name.endsWith("_endpoint") || name === "jwks_uri") &&
+          typeof value === "string" &&
+          new URL(value).protocol === "http:" &&
+          !LOOPBACK_HOSTS.has(new URL(value).hostname),
+      );
+      if (insecureEndpoints.length > 0)
+        throw new Error(
+          "Local OIDC endpoints must use HTTPS or loopback HTTP.",
+        );
+    }
     return config;
   })();
   provider = attempt.catch((error) => {
@@ -338,19 +359,24 @@ export async function finishHubLogin(request: Request) {
 
   const config = await oidc();
   const startedAt = Date.now();
+  const callbackUrl = new URL(env.callbackUrl);
+  callbackUrl.search = url.search;
   let tokens: Awaited<ReturnType<typeof authorizationCodeGrant>>;
   try {
-    tokens = await authorizationCodeGrant(
-      config,
-      url,
-      {
-        pkceCodeVerifier: transaction.codeVerifier,
-        expectedState: transaction.state,
-        expectedNonce: transaction.nonce,
-      },
-      { redirect_uri: env.callbackUrl.href },
+    tokens = await authorizationCodeGrant(config, callbackUrl, {
+      pkceCodeVerifier: transaction.codeVerifier,
+      expectedState: transaction.state,
+      expectedNonce: transaction.nonce,
+    });
+  } catch (error) {
+    console.warn(
+      "CSK Hub token exchange failed:",
+      error instanceof ResponseBodyError
+        ? (error.error_description ?? error.error)
+        : error instanceof Error
+          ? error.name
+          : "UnknownError",
     );
-  } catch {
     return loginFailure("login");
   }
   if (
