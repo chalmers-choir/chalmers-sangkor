@@ -148,9 +148,9 @@ entries as well as the package names; a local trace is platform-specific.
 
 ## Known verification blockers
 
-Ticket 01 separates content persistence from authentication. The following
-pre-existing requirements remain outside this focused refactor, as agreed during
-implementation on 6 November 2026:
+Ticket 01 separates content persistence from authentication. The service-free-build requirement remains outside this focused refactor, as
+agreed during implementation on 6 November 2026. Verification also exposed the
+following pipeline limitations:
 
 - **Service-free builds:** `generateStaticParams` for concert details calls
   `warmPublicImages` and reads published concerts; public rendering also reads
@@ -159,9 +159,15 @@ implementation on 6 November 2026:
   concert page data. Changing build/prerender behavior needs separate work.
   Removing authentication configuration alone now succeeds with isolated content
   storage. No build performs migrations, seeding or account creation.
-- **Combined server suite:** after HTTP tests change concert visibility and
+- **Combined server suite (observed, attribution unresolved):** after HTTP tests change concert visibility and
   replace a choir image, `check:server` can find stale prerendered pages linking
   to the now-hidden concert or withdrawn media after a server restart. The link
   check and browser workflows should also be run against fresh disposable
   fixtures to distinguish this cache/fixture problem from authorization failures.
   Do not treat a passing isolated run as a passing combined pipeline.
+
+- **Browser workflows:** unchanged `main` and this branch both time out in
+  `tests/choirs.spec.ts` while looking for the former “Redigera körer →” admin
+  link. The current admin shell labels that link “Körer”; other editorial browser
+  tests also use former shell labels. The existing HTTP tests cover protected
+  owner editing, while the browser suite needs separate selector maintenance.
