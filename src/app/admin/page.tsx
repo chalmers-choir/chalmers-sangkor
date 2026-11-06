@@ -1,36 +1,43 @@
 import Link from "@/app/admin/AdminLink";
 import { Pencil } from "lucide-react";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
-import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
+import {
+  redirectForAdminAccess,
+  requireWebsitePermission,
+} from "@/lib/auth/server";
 
 export default async function AdminPage() {
-  await requireWebsiteOwner(await headers()).catch((error) => {
-    if (error instanceof AdminAccessError) redirect("/admin/login/");
-    throw error;
+  const actor = await requireWebsitePermission(
+    await headers(),
+    "website.access",
+  ).catch((error) => {
+    redirectForAdminAccess(error);
   });
+  const sections = [
+    ["banner.manage", "Tillfällig banner", "/admin/banner/"],
+    ["front-page.manage", "Startsida", "/admin/front-page/"],
+    ["concert.manage", "Konserter", "/admin/concert/"],
+    ["recruitment.manage", "Rekrytering", "/admin/recruitment/"],
+    ["choir.manage", "Körer", "/admin/choirs/"],
+    ["contacts.manage", "Kontakter", "/admin/contacts/"],
+    ["faq.manage", "Vanliga frågor", "/admin/faqs/"],
+    ["media.manage", "Bilder", "/admin/images/"],
+  ] as const;
   return (
     <section className="admin-overview">
       <p className="admin-eyebrow">Chalmers Sångkör · Administration</p>
       <h1>Administrera webbplatsen</h1>
       <ul className="admin-sections">
-        {[
-          ["Tillfällig banner", "/admin/banner/"],
-          ["Startsida", "/admin/front-page/"],
-          ["Konserter", "/admin/concert/"],
-          ["Rekrytering", "/admin/recruitment/"],
-          ["Körer", "/admin/choirs/"],
-          ["Kontakter", "/admin/contacts/"],
-          ["Vanliga frågor", "/admin/faqs/"],
-          ["Bilder", "/admin/images/"],
-        ].map(([name, href]) => (
-          <li key={name}>
-            <Link href={href}>
-              <h2>{name}</h2>
-              <Pencil aria-hidden="true" />
-            </Link>
-          </li>
-        ))}
+        {sections.map(([permission, name, href]) =>
+          actor.permissions.includes(permission) ? (
+            <li key={permission}>
+              <Link href={href}>
+                <h2>{name}</h2>
+                <Pencil aria-hidden="true" />
+              </Link>
+            </li>
+          ) : null,
+        )}
       </ul>
       <Link className="admin-public-link" href="/" prefetch={false}>
         Visa den publika webbplatsen →

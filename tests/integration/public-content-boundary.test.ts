@@ -3,7 +3,7 @@ import { publicPaths } from "../../src/content/site";
 import { requireDisposableDatabase } from "./disposable";
 
 requireDisposableDatabase();
-const base = process.env.BETTER_AUTH_URL!;
+const base = process.env.WEBSITE_URL!;
 
 // test:server starts a separate process with no auth URL or secret for this test.
 test("published pages and private-store public images work without authentication configuration", async () => {

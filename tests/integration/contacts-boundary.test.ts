@@ -1,28 +1,18 @@
 import { expect, test } from "bun:test";
 import { requireDisposableDatabase } from "./disposable";
+import { loginAs } from "../oidc/client";
 requireDisposableDatabase();
-const base = process.env.BETTER_AUTH_URL!;
+const base = process.env.WEBSITE_URL!;
 test("contacts protect drafts, reject conflicts and preserve other units", async () => {
   expect((await fetch(base + "/api/admin/contacts/")).status).toBe(401);
   expect(
     (await fetch(base + "/admin/contacts/preview/", { redirect: "manual" }))
       .status,
   ).toBe(307);
-  const login = await fetch(base + "/api/auth/sign-in/email/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Origin: base },
-    body: JSON.stringify({
-      email: "owner@example.test",
-      password: "Disposable owner password 42!",
-    }),
-  });
   const headers = {
     "Content-Type": "application/json",
     Origin: base,
-    Cookie: login.headers
-      .getSetCookie()
-      .map((v) => v.split(";")[0])
-      .join("; "),
+    Cookie: await loginAs(),
   };
   const read = async () =>
     (await fetch(base + "/api/admin/contacts/", { headers })).json();

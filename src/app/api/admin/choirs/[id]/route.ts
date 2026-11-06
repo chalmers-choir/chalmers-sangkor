@@ -1,7 +1,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { ownerChoir, mutateChoir } from "@/lib/choirs/server";
 import { PublicationError } from "@/lib/publication/store";
-import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
+import { AdminAccessError, requireWebsitePermission } from "@/lib/auth/server";
 function failure(error: unknown) {
   if (error instanceof PublicationError || error instanceof AdminAccessError)
     return Response.json({ error: error.message }, { status: error.status });
@@ -24,10 +24,9 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    await requireWebsiteOwner(request.headers);
+    await requireWebsitePermission(request.headers, "choir.manage");
     if (
-      request.headers.get("origin") !==
-      new URL(process.env.BETTER_AUTH_URL!).origin
+      request.headers.get("origin") !== new URL(process.env.WEBSITE_URL!).origin
     )
       return Response.json({ error: "Otillåtet ursprung." }, { status: 403 });
     const input = await request.json();

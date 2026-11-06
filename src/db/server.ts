@@ -3,7 +3,7 @@ import { createDatabase } from "./client";
 
 let connection: ReturnType<typeof createDatabase> | undefined;
 
-/** Shared process-lifetime connection for content stores and local authentication. */
+/** Shared process-lifetime connection for content stores. */
 export function contentDatabase() {
   if (!connection) {
     const { DATABASE_URL } = process.env;

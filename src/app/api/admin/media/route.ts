@@ -4,6 +4,7 @@ import {
   library,
   mediaFailure,
 } from "@/lib/media/server";
+import type { WebsitePermission } from "@/lib/auth/server";
 export async function GET(request: Request) {
   try {
     return Response.json(await ownerImages(request.headers));
@@ -13,8 +14,10 @@ export async function GET(request: Request) {
 }
 export async function POST(request: Request) {
   try {
-    await ownerMediaWrite(request);
     const input = await request.json();
+    const permission: WebsitePermission =
+      input.operation === "prepare" ? "media.upload" : "media.manage";
+    await ownerMediaWrite(request, permission);
     if (input.operation === "remove" && typeof input.id === "string")
       return Response.json(await library().remove(input.id));
     if (input.operation === "prepare")

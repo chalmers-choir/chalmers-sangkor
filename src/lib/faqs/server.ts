@@ -1,7 +1,7 @@
 import "server-only";
 import { contentDatabase } from "@/db/server";
 import { cacheLife, cacheTag } from "next/cache";
-import { requireWebsiteOwner } from "@/lib/auth/server";
+import { requireWebsitePermission } from "@/lib/auth/server";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import { faqsContract, faqsId } from "./contract";
 function store() {
@@ -14,7 +14,7 @@ export async function readPublishedFaqs() {
   return store().published(faqsId);
 }
 export async function ownerFaqs(headers: Headers) {
-  await requireWebsiteOwner(headers);
+  await requireWebsitePermission(headers, "faq.manage");
   return store().read(faqsId);
 }
 export async function mutateFaqs(
@@ -24,7 +24,7 @@ export async function mutateFaqs(
   content: unknown,
   invalidate: (paths: string[]) => Promise<void>,
 ) {
-  await requireWebsiteOwner(headers);
+  await requireWebsitePermission(headers, "faq.manage");
   if (
     !["save", "publish", "refresh"].includes(operation) ||
     !Number.isSafeInteger(expected) ||

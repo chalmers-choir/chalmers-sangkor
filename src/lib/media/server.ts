@@ -1,7 +1,11 @@
 import "server-only";
 import { contentDatabase } from "@/db/server";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
-import { requireWebsiteOwner, AdminAccessError } from "@/lib/auth/server";
+import {
+  requireWebsitePermission,
+  AdminAccessError,
+  type WebsitePermission,
+} from "@/lib/auth/server";
 import { PublicationError } from "@/lib/publication/store";
 import { mediaStore } from "./store";
 import { privateStorage } from "./storage";
@@ -9,16 +13,19 @@ export function library() {
   return mediaStore(contentDatabase(), privateStorage);
 }
 export async function ownerImages(headers: Headers) {
-  await requireWebsiteOwner(headers);
+  await requireWebsitePermission(headers, "media.manage");
   return library().list();
 }
-export async function ownerMediaWrite(request: Request) {
-  await requireWebsiteOwner(request.headers);
+export async function ownerMediaWrite(
+  request: Request,
+  permission: WebsitePermission = "media.manage",
+) {
+  const actor = await requireWebsitePermission(request.headers, permission);
   if (
-    request.headers.get("origin") !==
-    new URL(process.env.BETTER_AUTH_URL!).origin
+    request.headers.get("origin") !== new URL(process.env.WEBSITE_URL!).origin
   )
     throw new AdminAccessError(403);
+  return actor;
 }
 export function mediaFailure(error: unknown) {
   if (error instanceof PublicationError || error instanceof AdminAccessError)
@@ -43,13 +50,11 @@ export async function uploadRequest(request: Request) {
   )
     throw new PublicationError("Ogiltig uppladdning.", 422);
   // Provider callbacks are authenticated by the SDK signature, separately from browser sessions.
-  if (body.type === "blob.generate-client-token")
-    await ownerMediaWrite(request);
   return handleUpload({
     request,
     body,
     async onBeforeGenerateToken(pathname, payload) {
-      await ownerMediaWrite(request);
+      const actor = await ownerMediaWrite(request, "media.upload");
       const pending = await library().pending(payload ?? "");
       if (
         pending.pathname !== pathname ||
@@ -61,10 +66,20 @@ export async function uploadRequest(request: Request) {
           "Uppladdningen har löpt ut eller stämmer inte. Välj filen igen.",
           422,
         );
+      const validUntil = Math.min(
+        pending.expiresAt.getTime(),
+        actor.permissionCheckedAt + 299_999,
+        actor.sessionExpiresAt,
+      );
+      if (validUntil <= Date.now())
+        throw new PublicationError(
+          "Behörigheten behöver kontrolleras igen innan uppladdningen kan starta. Försök igen.",
+          503,
+        );
       return {
         allowedContentTypes: [pending.contentType],
         maximumSizeInBytes: pending.size,
-        validUntil: pending.expiresAt.getTime(),
+        validUntil,
         addRandomSuffix: false,
         allowOverwrite: false,
         tokenPayload: pending.id,
@@ -88,7 +103,8 @@ export async function deliverImage(
     "X-Robots-Tag": "noindex, nofollow, noarchive",
   });
   try {
-    if (preview) await requireWebsiteOwner(request.headers);
+    if (preview)
+      await requireWebsitePermission(request.headers, "media.manage");
     const result = await library().delivery(
       id,
       preview,

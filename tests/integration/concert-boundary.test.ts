@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { requireDisposableDatabase } from "./disposable";
+import { loginAs } from "../oidc/client";
 requireDisposableDatabase();
-const base = process.env.BETTER_AUTH_URL!;
+const base = process.env.WEBSITE_URL!;
 test("concert read, every mutation and preview require owner permission", async () => {
   expect((await fetch(base + "/api/admin/concert/")).status).toBe(401);
   for (const operation of [
@@ -27,18 +28,7 @@ test("concert read, every mutation and preview require owner permission", async 
   expect(preview.headers.get("x-robots-tag")).toContain("noindex");
 });
 test("authorized concert writes reject stale versions, invalid URLs and timezone-less shows; invalid images are rejected", async () => {
-  const login = await fetch(base + "/api/auth/sign-in/email/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Origin: base },
-    body: JSON.stringify({
-      email: "owner@example.test",
-      password: "Disposable owner password 42!",
-    }),
-  });
-  const cookie = login.headers
-    .getSetCookie()
-    .map((v) => v.split(";")[0])
-    .join("; ");
+  const cookie = await loginAs();
   const headers = {
     "Content-Type": "application/json",
     Origin: base,
@@ -192,19 +182,7 @@ test("a second concert draft remains private when the existing concert is publis
 });
 
 test("visible published collection drives details, metadata, sitemap and all upcoming homepage entries; archive fallback excludes drafts and hidden concerts", async () => {
-  const cookie = (
-    await fetch(base + "/api/auth/sign-in/email/", {
-      method: "POST",
-      headers: { Origin: base, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: "owner@example.test",
-        password: "Disposable owner password 42!",
-      }),
-    })
-  ).headers
-    .getSetCookie()
-    .map((value) => value.split(";")[0])
-    .join("; ");
+  const cookie = await loginAs();
   const headers = {
     Cookie: cookie,
     Origin: base,

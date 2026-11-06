@@ -5,7 +5,7 @@ identity, and blue (KK), green (MK), and yellow (DK) subchoir accents. Built wit
 Next.js App Router, React, shadcn/ui, Tailwind CSS, Motion, and an adapted React
 Bits BlurText animation.
 
-The site runs as one server-backed Next.js application. The owner can edit and publish concerts, choirs, front-page content, FAQs, contacts and recruitment through `/admin/`. Ticket purchases go to Nortic and booking uses email.
+The site runs as one server-backed Next.js application. Maintainers sign in with CSK Hub and use granted permissions to edit concerts, choirs, front-page content, FAQs, contacts and recruitment through `/admin/`. Ticket purchases go to Nortic and booking uses email.
 
 ## Run locally
 
@@ -18,14 +18,13 @@ bun install --frozen-lockfile
 bun run local:up
 bun --env-file=.local/runtime.env run db:migrate
 bun run local:media seed
-bun --env-file=.local/runtime.env run owner create you@example.com
 bun run local:media dev
 ```
 
 `local:up` prints the application port and writes a permission-restricted,
-ignored `.local/runtime.env`. Open its `BETTER_AUTH_URL` and add `/admin/` for
-login. The owner command prompts twice for a hidden password (12–128 characters).
-No real owner is created by install, build, start, migration or seed.
+ignored `.local/runtime.env`. Local sign-in uses a controlled OIDC issuer on the
+adjacent port; it is only for local development and automated checks. No local
+password account or website session is created in PostgreSQL.
 
 ```sh
 bun run local:status
@@ -49,12 +48,12 @@ with its publication unit. Versioned snapshots are authoritative for rendering.
 
 ## Concert editing and publication
 
-Each concert has a private draft and an independent published version. Save draft validates copy, prices and performances without altering live content. Preview is owner-only, private and unindexed. Swedish
+Each concert has a private draft and an independent published version. Save draft validates copy, prices and performances without altering live content. Preview requires the concert management grant, is private and unindexed. Swedish
 date/time controls preserve timezone-aware instants; public times are always
 rendered in Europe/Stockholm. Concert copy, prices and performances move as one
 independent snapshot. Hide and show preserve the published version and do not publish a draft. Previous publications cannot be restored; image selection uses the image library.
 
-Every protected read and mutation validates the session and owner permission.
+Every protected read and mutation validates the session and the matching Hub grant.
 Saving or activating a stale version rejects the change. The shared publication
 contract invokes reference validation inside each save/import/activation
 transaction, including locked ready immutable image references.
@@ -79,9 +78,9 @@ bun run test:server
 ```
 
 `test:server` creates fresh disposable Docker PostgreSQL, migrates twice, runs
-the seed twice, creates only an `example.test` owner through the real CLI, builds
-with the disposable database and fixture storage, starts the production server and
-runs transactional publication/concurrency/recovery and HTTP authorization checks,
+the seed twice, builds with the disposable database and fixture storage, starts
+the production server and a controlled OIDC issuer, and runs publication,
+concurrency, recovery and HTTP authorization checks,
 public link/landmark checks, and Playwright desktop/mobile workflows. Browser
 workflows run serially against shared fixtures.
 The same server/database restarts between the deliberate authentication burst
@@ -98,7 +97,7 @@ bun --env-file=.local/runtime.env run start
 bun --env-file=.local/runtime.env run check:server
 ```
 
-Deploy the server build to Vercel only after the checks in [operations](docs/operations.md), using a separate Neon database and explicit `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` and `DATABASE_URL`. This is not a static
+Deploy the server build to Vercel only after the checks in [operations](docs/operations.md), using a separate Neon database and environment-specific `WEBSITE_URL`, OIDC client settings, `WEBSITE_SESSION_SECRET` and `DATABASE_URL`. This is not a static
 export; `out/` is no longer produced. Builds never migrate, seed or create an owner and use local fonts/photos.
 Current prerendering requires content database and private Blob access; the
 service-free-build requirement remains blocked as documented in
@@ -114,40 +113,34 @@ new pools. CLI commands own and close their separate connections. Keep runtime
 and migration URLs selected as described in [operations](docs/operations.md).
 Private originals additionally require the private Blob configuration.
 
-`BETTER_AUTH_URL` and `BETTER_AUTH_SECRET` configure the existing password login
-and protected owner workflows. They are not required to initialize content
-storage, serve public content/media or warm published images. Keep them configured
-for administration. This separation does not enable Hub login or change owner
-permissions, account tables, publications or media objects.
+CSK Hub settings configure login and current website permissions. They are not
+required to initialize content storage, serve public content/media or warm
+published images. The encrypted website cookie stores no local user, account or
+session row. The older auth tables remain unused until their separately reviewed
+cleanup ticket.
 
-## Owner setup and recovery
+## CSK Hub login and permissions
 
-Public registration is disabled. Identity records and the single website-owner
-permission are separate; signing in alone never grants website administration.
-Implicit account linking is disabled. OIDC is future work.
+Each isolated environment needs a confidential Hub client and its exact callback
+`https://<website-host>/api/auth/callback/` registered. Set `OIDC_ISSUER`,
+`OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_REDIRECT_URI`, `WEBSITE_URL` and a
+unique random `WEBSITE_SESSION_SECRET` (at least 32 characters) in the host's
+secret manager. Never share client credentials or cookie secrets between local,
+preview and production. The client requests `openid profile csk:website`; the
+Hub UserInfo permission claim decides each operation. See [operations](docs/operations.md)
+for the cutover and recovery sequence.
 
-```sh
-bun --env-file=.local/runtime.env run owner reset-password you@example.com
-```
+Website sessions are encrypted, host-only, HttpOnly, Secure in hosted environments,
+SameSite=Lax and expire after eight hours. Each protected request checks Hub
+authority at least every five minutes. Hub outages block administration after
+the last successful check expires, while public pages and published media remain
+available. Website logout does not end the Hub session; copied stateless cookies
+cannot be revoked immediately. No independent website password recovery remains.
 
-Recovery requires the exact existing owner's email, prompts for a hidden new
-password, uses Better Auth's password hashing, updates transactionally and
-revokes all existing sessions. A second owner creation is refused. Unknown
-emails do not acquire permission or change credentials. Store deployment secrets
-outside Git. Use a fresh random `BETTER_AUTH_SECRET` of at least 32 characters
-and an HTTPS `BETTER_AUTH_URL` in hosted environments. Never pass a password as
-an argument or environment variable. For controlled automation only,
-`--password-stdin` accepts one password line from a protected pipe; passwords
-are never printed by the command. Email recovery is deferred until mail delivery
-is configured.
-
-Every admin endpoint must call `requireWebsiteOwner` beside the protected
-operation. Layout redirects and privacy headers do not authorize data access.
-Sessions are validated against PostgreSQL, not a cookie cache. Owner sessions
-expire after eight hours; recovery and logout invalidate the server session.
-Admin/auth responses are private/no-store and noindex, admin routes are absent
-from public navigation, sitemap and prefetch, and robots excludes admin/API.
-The login form uses POST even before hydration or with JavaScript unavailable.
+Protected content services enforce granular grants beside reads and writes.
+The proxy and navigation only provide convenience gates. Old authentication
+tables and owner setup tooling are unused by the runtime and will be removed in
+the separate database cleanup ticket.
 
 ### TypeScript 7
 
@@ -193,7 +186,7 @@ connection for the application. See [operations](docs/operations.md) for connect
 - `src/components/`: shared site sections, responsive navigation, accessible FAQ,
   shadcn primitives, Motion interactions, and React Bits text animation.
 - `src/app/globals.css`: responsive design and KK/MK/DK color tokens.
-- `src/app/admin/`, `src/lib/auth/`: owner login and protected administration.
+- `src/app/admin/`, `src/lib/auth/`: CSK Hub login and protected administration.
 - `src/db/`, `drizzle/`: PostgreSQL foundation and reviewed auth migrations.
 - `docs/source-inventory.json`: public URLs, image references and links captured
   from the live WordPress site on 3 November 2026.

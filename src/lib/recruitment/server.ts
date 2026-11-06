@@ -1,7 +1,7 @@
 import "server-only";
 import { contentDatabase } from "@/db/server";
 import { cacheLife, cacheTag } from "next/cache";
-import { requireWebsiteOwner } from "@/lib/auth/server";
+import { requireWebsitePermission } from "@/lib/auth/server";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import {
   recruitmentContract,
@@ -22,7 +22,7 @@ export async function readPublishedRecruitment() {
   return store().published(recruitmentId);
 }
 export async function ownerRecruitment(headers: Headers) {
-  await requireWebsiteOwner(headers);
+  await requireWebsitePermission(headers, "recruitment.manage");
   return store().read(recruitmentId);
 }
 export async function mutateRecruitment(
@@ -32,7 +32,7 @@ export async function mutateRecruitment(
   content: unknown,
   invalidate: (paths: string[]) => Promise<void>,
 ) {
-  await requireWebsiteOwner(headers);
+  await requireWebsitePermission(headers, "recruitment.manage");
   if (
     !["save", "publish", "refresh"].includes(operation) ||
     !Number.isSafeInteger(expected) ||

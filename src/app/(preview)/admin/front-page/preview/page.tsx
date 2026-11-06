@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { ownerFrontPage } from "@/lib/front-page/server";
-import { AdminAccessError } from "@/lib/auth/server";
+import { redirectForAdminAccess } from "@/lib/auth/server";
 import { HomePage } from "@/components/HomePage";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -14,8 +13,7 @@ export const metadata: Metadata = {
 };
 export default async function FrontPagePreview() {
   const state = await ownerFrontPage(await headers()).catch((error) => {
-    if (error instanceof AdminAccessError) redirect("/admin/login/");
-    throw error;
+    redirectForAdminAccess(error);
   });
   return (
     <>

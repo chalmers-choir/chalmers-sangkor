@@ -33,7 +33,7 @@ const env = {
   TEST_BLOB_DIRECTORY: directory,
   BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_disposable_000000000000000000000000",
   NODE_OPTIONS: `--require=${preload}`,
-  VERCEL_BLOB_CALLBACK_URL: local.BETTER_AUTH_URL,
+  VERCEL_BLOB_CALLBACK_URL: local.WEBSITE_URL,
 };
 const args =
   action === "seed"
@@ -50,6 +50,34 @@ const args =
 console.log(
   "Local media fixtures selected: storage responses are simulated; hosted uploads are unverified.",
 );
+const issuer =
+  action === "dev"
+    ? Bun.spawn(["bun", "tests/oidc/issuer.ts"], {
+        env,
+        stdin: "ignore",
+        stdout: "inherit",
+        stderr: "inherit",
+      })
+    : undefined;
+if (issuer) {
+  let ready = false;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    try {
+      const response = await fetch(
+        `${local.OIDC_ISSUER}/.well-known/openid-configuration`,
+      );
+      if (response.ok) {
+        ready = true;
+        break;
+      }
+    } catch {}
+    await Bun.sleep(100);
+  }
+  if (!ready) {
+    issuer.kill("SIGTERM");
+    throw new Error("Local OIDC issuer did not become ready.");
+  }
+}
 const child = Bun.spawn(args, {
   env,
   stdin: "inherit",
@@ -57,5 +85,13 @@ const child = Bun.spawn(args, {
   stderr: "inherit",
 });
 for (const signal of ["SIGINT", "SIGTERM"] as const)
-  process.on(signal, () => child.kill(signal));
-process.exitCode = await child.exited;
+  process.on(signal, () => {
+    child.kill(signal);
+    issuer?.kill(signal);
+  });
+try {
+  process.exitCode = await child.exited;
+} finally {
+  issuer?.kill("SIGTERM");
+  if (issuer) await issuer.exited;
+}

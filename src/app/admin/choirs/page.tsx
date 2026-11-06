@@ -1,12 +1,13 @@
 import Link from "@/app/admin/AdminLink";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
-import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
+import {
+  redirectForAdminAccess,
+  requireWebsitePermission,
+} from "@/lib/auth/server";
 import { choirs } from "@/content/site";
 export default async function ChoirsAdmin() {
-  await requireWebsiteOwner(await headers()).catch((e) => {
-    if (e instanceof AdminAccessError) redirect("/admin/login/");
-    throw e;
+  await requireWebsitePermission(await headers(), "choir.manage").catch((e) => {
+    redirectForAdminAccess(e);
   });
   return (
     <section className="admin-panel">

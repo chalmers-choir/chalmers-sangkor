@@ -1,12 +1,10 @@
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { ownerFaqs } from "@/lib/faqs/server";
-import { AdminAccessError } from "@/lib/auth/server";
+import { redirectForAdminAccess } from "@/lib/auth/server";
 import { FaqsEditor } from "./FaqsEditor";
 export default async function FaqsEditorPage() {
   const state = await ownerFaqs(await headers()).catch((error) => {
-    if (error instanceof AdminAccessError) redirect("/admin/login/");
-    throw error;
+    redirectForAdminAccess(error);
   });
   return <FaqsEditor initial={state} />;
 }

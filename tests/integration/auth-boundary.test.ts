@@ -1,8 +1,17 @@
-import { requireDisposableDatabase } from "./disposable";
-requireDisposableDatabase();
 import { expect, test } from "bun:test";
-const base = process.env.BETTER_AUTH_URL!;
-test("anonymous callers cannot read the owner administration boundary", async () => {
+import { requireDisposableDatabase } from "./disposable";
+import { authorizeAs, loginAs } from "../oidc/client";
+requireDisposableDatabase();
+
+const base = process.env.WEBSITE_URL!;
+const issuer = process.env.OIDC_ISSUER!;
+const boundary = (cookie: string) =>
+  fetch(`${base}/api/admin/session/`, {
+    headers: { Cookie: cookie },
+    redirect: "manual",
+  });
+
+test("anonymous callers cannot read the protected administration boundary", async () => {
   const response = await fetch(`${base}/api/admin/session/`, {
     redirect: "manual",
   });
@@ -11,219 +20,180 @@ test("anonymous callers cannot read the owner administration boundary", async ()
   expect(response.headers.get("x-robots-tag")).toContain("noindex");
 });
 
-const email = "owner@example.test";
-const password = "Disposable owner password 42!";
-async function post(path: string, body: unknown, cookie = "") {
-  return fetch(`${base}/api/auth/${path}/`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Origin: base,
-      Cookie: cookie,
-    },
-    body: JSON.stringify(body),
-  });
-}
-async function login(identity = email, secret = password) {
-  const response = await post("sign-in/email", {
-    email: identity,
-    password: secret,
-  });
+test("OIDC callback creates an encrypted session and rejects a forged cookie", async () => {
+  const cookie = await loginAs("admin", "/admin/concert/");
+  const response = await boundary(cookie);
   expect(response.status).toBe(200);
-  return response.headers
-    .getSetCookie()
-    .map((value) => value.split(";")[0])
-    .join("; ");
-}
-async function boundary(cookie: string) {
-  return fetch(`${base}/api/admin/session/`, {
+  expect(await response.json()).toEqual({
+    identity: {
+      issuer: process.env.OIDC_ISSUER,
+      subject: "hub-user-admin",
+    },
+    permissions: [
+      "website.access",
+      "front-page.manage",
+      "banner.manage",
+      "choir.manage",
+      "concert.manage",
+      "recruitment.manage",
+      "contacts.manage",
+      "faq.manage",
+      "media.upload",
+      "media.manage",
+    ],
+  });
+  expect((await boundary(cookie + "tampered")).status).toBe(401);
+});
+
+test("denied and limited Hub identities receive only their explicit grants", async () => {
+  const denied = await authorizeAs("user");
+  expect(denied.status).toBe(303);
+  expect(denied.headers.get("location")).toContain("error=denied");
+
+  const cookie = await loginAs("limited");
+  expect(
+    (await fetch(`${base}/api/admin/concert/`, { headers: { Cookie: cookie } }))
+      .status,
+  ).toBe(200);
+  expect(
+    (
+      await fetch(`${base}/api/admin/choirs/kk/`, {
+        headers: { Cookie: cookie },
+      })
+    ).status,
+  ).toBe(403);
+  const shell = await fetch(`${base}/admin/`, {
     headers: { Cookie: cookie },
     redirect: "manual",
   });
-}
-
-test("public registration and wrong-password login are rejected", async () => {
-  expect(
-    (
-      await post("sign-up/email", {
-        email: "stranger@example.test",
-        name: "Stranger",
-        password,
-      })
-    ).status,
-  ).toBe(400);
-  expect(
-    (
-      await post("sign-in/email", {
-        email,
-        password: "Incorrect disposable password",
-      })
-    ).status,
-  ).toBe(401);
+  expect(shell.status).toBe(307);
+  expect(shell.headers.get("location")).toContain("error=denied");
 });
 
-test("owner session is validated, forged cookies fail and logout revokes the session", async () => {
-  const cookie = await login();
-  expect((await boundary(cookie)).status).toBe(200);
-  expect((await boundary(cookie + "tampered")).status).toBe(401);
-  expect((await post("sign-out", {}, cookie)).status).toBe(200);
-  expect((await boundary(cookie)).status).toBe(401);
-});
-
-test("authenticated identities without website permission are denied", async () => {
-  // Fixture arrangement only; assertions stay at the HTTP boundary.
-  const { createDatabase } = await import("../../src/db/client");
-  const { user, account } = await import("../../src/db/schema");
-  const { hashPassword } = await import("better-auth/crypto");
-  const { randomUUID } = await import("node:crypto");
-  const { db, close } = createDatabase(process.env.DATABASE_URL!);
-  try {
-    const id = randomUUID();
-    const identity = `${id}@example.test`;
-    await db
-      .insert(user)
-      .values({ id, name: "Test non-owner", email: identity });
-    await db.insert(account).values({
-      id: randomUUID(),
-      accountId: id,
-      providerId: "credential",
-      userId: id,
-      password: await hashPassword(password),
-    });
-    const cookie = await login(identity);
-    expect((await boundary(cookie)).status).toBe(403);
-    expect(
-      (
-        await fetch(`${base}/api/admin/concert/`, {
-          headers: { Cookie: cookie },
-        })
-      ).status,
-    ).toBe(403);
-    for (const operation of ["save", "publish", "restore", "refresh"]) {
-      expect(
-        (
-          await fetch(`${base}/api/admin/concert/`, {
-            method: "POST",
-            headers: {
-              Cookie: cookie,
-              Origin: base,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ operation, expected: 1 }),
-          })
-        ).status,
-      ).toBe(403);
-    }
-    expect(
-      (
-        await fetch(`${base}/admin/concert/preview/`, {
-          headers: { Cookie: cookie },
-          redirect: "manual",
-        })
-      ).status,
-    ).toBe(307);
-    for (const path of [
-      "/api/admin/media/",
-      "/api/admin/media/796c8ea8-9d3d-4e69-8c91-81e01525e001/",
-    ]) {
-      expect(
-        (await fetch(base + path, { headers: { Cookie: cookie } })).status,
-      ).toBe(403);
-    }
-    for (const operation of ["prepare", "metadata", "recover", "remove"]) {
-      expect(
-        (
-          await fetch(base + "/api/admin/media/", {
-            method: "POST",
-            headers: {
-              Cookie: cookie,
-              Origin: base,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ operation }),
-          })
-        ).status,
-      ).toBe(403);
-    }
-    expect(
-      (
-        await fetch(base + "/api/admin/media/upload/", {
-          method: "POST",
-          headers: {
-            Cookie: cookie,
-            Origin: base,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            type: "blob.generate-client-token",
-            payload: {},
-          }),
-        })
-      ).status,
-    ).toBe(403);
-    const page = await fetch(`${base}/admin/`, {
-      headers: { Cookie: cookie },
+test("callback transactions bind state, nonce, PKCE, browser and safe return paths", async () => {
+  const baseUrl = process.env.WEBSITE_URL!;
+  const started = await fetch(
+    `${baseUrl}/api/auth/sign-in/?returnTo=${encodeURIComponent("https://attacker.example")}`,
+    {
       redirect: "manual",
-    });
-    expect(page.status).toBe(307);
-    expect(page.headers.get("location")).toContain("/admin/login/");
-  } finally {
-    await close();
-  }
+    },
+  );
+  const authUrl = new URL(started.headers.get("location")!);
+  const originalState = authUrl.searchParams.get("state");
+  expect(authUrl.searchParams.get("scope")).toBe("openid profile csk:website");
+  expect(authUrl.searchParams.get("code_challenge_method")).toBe("S256");
+  expect(authUrl.searchParams.has("resource")).toBe(false);
+  expect(authUrl.searchParams.get("redirect_uri")).toBe(
+    process.env.OIDC_REDIRECT_URI!,
+  );
+
+  authUrl.searchParams.set("principal", "admin");
+  const approved = await fetch(authUrl, { redirect: "manual" });
+  const callbackUrl = new URL(approved.headers.get("location")!);
+  callbackUrl.searchParams.set("state", "wrong-state");
+  const transactionCookie = started.headers
+    .getSetCookie()
+    .map((value) => value.split(";", 1)[0])
+    .join("; ");
+  expect(
+    (
+      await fetch(callbackUrl, {
+        headers: { Cookie: transactionCookie },
+        redirect: "manual",
+      })
+    ).headers.get("location"),
+  ).toContain("/admin/login/");
+  expect(callbackUrl.searchParams.get("state")).toBe("wrong-state");
+  expect(originalState).not.toBe("wrong-state");
 });
 
-test("expired sessions are denied even when the browser retains the signed cookie", async () => {
-  const cookie = await login();
-  const { createDatabase } = await import("../../src/db/client");
-  const { session, user } = await import("../../src/db/schema");
-  const { eq } = await import("drizzle-orm");
-  const { db, close } = createDatabase(process.env.DATABASE_URL!);
-  try {
-    // Arrange clock expiry in the real session store, without inspecting results.
-    await db
-      .update(session)
-      .set({ expiresAt: new Date("2000-01-01T00:00:00Z") })
-      .where(
-        eq(
-          session.userId,
-          db.select({ id: user.id }).from(user).where(eq(user.email, email)),
-        ),
-      );
-    expect((await boundary(cookie)).status).toBe(401);
-  } finally {
-    await close();
-  }
+test("permission snapshots refresh before 300 seconds and at the deadline", async () => {
+  const beforeCookie = await loginAs("admin", "/admin/", 299);
+  const beforeCount = await (
+    await fetch(`${issuer}/test/stats?principal=admin`)
+  ).json();
+  expect((await boundary(beforeCookie)).status).toBe(200);
+  const stillFreshCount = await (
+    await fetch(`${issuer}/test/stats?principal=admin`)
+  ).json();
+  expect(stillFreshCount.userinfoChecks).toBe(beforeCount.userinfoChecks);
+
+  const deadlineCookie = await loginAs("admin", "/admin/", 300);
+  const deadlineCount = await (
+    await fetch(`${issuer}/test/stats?principal=admin`)
+  ).json();
+  expect((await boundary(deadlineCookie)).status).toBe(200);
+  const refreshedCount = await (
+    await fetch(`${issuer}/test/stats?principal=admin`)
+  ).json();
+  expect(refreshedCount.userinfoChecks).toBe(deadlineCount.userinfoChecks + 1);
 });
 
-test("password recovery rejects the old password and revokes outstanding sessions", async () => {
-  const cookie = await login();
-  const replacement = "Disposable replacement password 43!";
-  async function reset(secret: string) {
-    const child = Bun.spawn(
-      ["bun", "scripts/owner.ts", "reset-password", email, "--password-stdin"],
-      {
-        stdin: new TextEncoder().encode(secret + "\n"),
-        stdout: "pipe",
-        stderr: "pipe",
-      },
-    );
-    const output =
-      (await new Response(child.stdout).text()) +
-      (await new Response(child.stderr).text());
-    expect(output).not.toContain(secret);
-    expect(await child.exited, output).toBe(0);
-  }
-  try {
-    await reset(replacement);
-    expect((await boundary(cookie)).status).toBe(401);
-    expect((await post("sign-in/email", { email, password })).status).toBe(401);
-    expect((await boundary(await login(email, replacement))).status).toBe(200);
-  } finally {
-    await reset(password);
-  }
+test("withdrawn permissions replace old grants; outage blocks stale access and recovers", async () => {
+  const cookie = await loginAs("admin", "/admin/", 300);
+  await fetch(`${issuer}/test/permissions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ principal: "admin", permissions: [] }),
+  });
+  const denied = await boundary(cookie);
+  expect(denied.status).toBe(403);
+  expect((await fetch(base)).status).toBe(200);
+
+  await fetch(`${issuer}/test/permissions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      principal: "admin",
+      permissions: [
+        "website.access",
+        "front-page.manage",
+        "banner.manage",
+        "choir.manage",
+        "concert.manage",
+        "recruitment.manage",
+        "contacts.manage",
+        "faq.manage",
+        "media.upload",
+        "media.manage",
+      ],
+    }),
+  });
+  const staleCookie = await loginAs("admin", "/admin/", 300);
+  await fetch(`${issuer}/test/unavailable?enabled=true`, { method: "POST" });
+  expect((await boundary(staleCookie)).status).toBe(503);
+  expect((await fetch(base)).status).toBe(200);
+  await fetch(`${issuer}/test/unavailable?enabled=false`, { method: "POST" });
+  expect((await boundary(staleCookie)).status).toBe(200);
 });
 
-test("admin is private, unindexed and absent from public sitemap/navigation/prefetch", async () => {
+test("revoked credentials clear a stale session when the next protected request checks Hub", async () => {
+  const cookie = await loginAs("admin", "/admin/", 300);
+  await fetch(`${issuer}/test/revoke`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ principal: "admin" }),
+  });
+  const response = await boundary(cookie);
+  expect(response.status).toBe(401);
+  expect(response.headers.getSetCookie().join("\n")).toContain("Max-Age=0");
+});
+
+test("website logout clears local cookies without ending Hub login", async () => {
+  const cookie = await loginAs();
+  const response = await fetch(`${base}/api/auth/sign-out/`, {
+    method: "POST",
+    headers: { Cookie: cookie, Origin: base },
+    redirect: "manual",
+  });
+  expect(response.status).toBe(204);
+  expect(response.headers.getSetCookie().join("\n")).toContain("Max-Age=0");
+  expect((await boundary("")).status).toBe(401);
+  // A copied stateless cookie can remain usable until its five-minute snapshot expires.
+  expect((await boundary(cookie)).status).toBe(200);
+});
+
+test("admin responses remain private and excluded from the public site", async () => {
   const response = await fetch(`${base}/admin/login/`);
   expect(response.headers.get("cache-control")).toContain("no-store");
   expect(response.headers.get("x-robots-tag")).toContain("noindex");

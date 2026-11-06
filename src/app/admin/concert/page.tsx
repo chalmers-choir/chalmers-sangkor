@@ -1,8 +1,7 @@
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { ownerConcert, ownerConcerts } from "@/lib/concerts/server";
 import { ownerImages } from "@/lib/media/server";
-import { AdminAccessError } from "@/lib/auth/server";
+import { redirectForAdminAccess } from "@/lib/auth/server";
 import { ConcertEditor } from "./ConcertEditor";
 import { ConcertCollection } from "./ConcertCollection";
 export default async function ConcertEditorPage({
@@ -12,8 +11,7 @@ export default async function ConcertEditorPage({
 }) {
   const { id } = await searchParams;
   const accessFailure = (error: unknown): never => {
-    if (error instanceof AdminAccessError) redirect("/admin/login/");
-    throw error;
+    redirectForAdminAccess(error);
   };
   if (id) {
     const h = await headers();

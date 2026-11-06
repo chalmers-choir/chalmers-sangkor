@@ -3,7 +3,7 @@ import { contentDatabase } from "@/db/server";
 import { cacheLife, cacheTag } from "next/cache";
 import { library } from "@/lib/media/server";
 import { imageVersion } from "@/lib/media/contract";
-import { requireWebsiteOwner } from "@/lib/auth/server";
+import { requireWebsitePermission } from "@/lib/auth/server";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import { contactsContract, contactsId } from "./contract";
 function store() {
@@ -16,7 +16,7 @@ export async function readPublishedContacts() {
   return store().published(contactsId);
 }
 export async function ownerContacts(headers: Headers) {
-  await requireWebsiteOwner(headers);
+  await requireWebsitePermission(headers, "contacts.manage");
   return store().read(contactsId);
 }
 export async function mutateContacts(
@@ -26,7 +26,7 @@ export async function mutateContacts(
   content: unknown,
   invalidate: (paths: string[]) => Promise<void>,
 ) {
-  await requireWebsiteOwner(headers);
+  await requireWebsitePermission(headers, "contacts.manage");
   if (
     !["save", "publish", "refresh"].includes(operation) ||
     !Number.isSafeInteger(expected) ||

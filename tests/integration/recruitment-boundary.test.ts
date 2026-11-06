@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { requireDisposableDatabase } from "./disposable";
+import { loginAs } from "../oidc/client";
 requireDisposableDatabase();
-const base = process.env.BETTER_AUTH_URL!;
+const base = process.env.WEBSITE_URL!;
 test("recruitment boundaries protect drafts and publish one joint round", async () => {
   expect((await fetch(base + "/api/admin/recruitment/")).status).toBe(401);
   for (const operation of ["save", "publish", "restore", "refresh"]) {
@@ -20,18 +21,7 @@ test("recruitment boundaries protect drafts and publish one joint round", async 
   });
   expect(preview.status).toBe(307);
   expect(preview.headers.get("x-robots-tag")).toContain("noindex");
-  const login = await fetch(base + "/api/auth/sign-in/email/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Origin: base },
-    body: JSON.stringify({
-      email: "owner@example.test",
-      password: "Disposable owner password 42!",
-    }),
-  });
-  const cookie = login.headers
-    .getSetCookie()
-    .map((v) => v.split(";")[0])
-    .join("; ");
+  const cookie = await loginAs();
   const headers = {
     "Content-Type": "application/json",
     Origin: base,

@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "@/app/admin/AdminLink";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { ownerRecruitment } from "@/lib/recruitment/server";
-import { AdminAccessError } from "@/lib/auth/server";
+import { redirectForAdminAccess } from "@/lib/auth/server";
 import { RecruitmentPage } from "@/components/RecruitmentPage";
 import { JoinBanner } from "@/components/JoinBanner";
 export const metadata: Metadata = {
@@ -12,8 +11,7 @@ export const metadata: Metadata = {
 };
 export default async function RecruitmentPreview() {
   const state = await ownerRecruitment(await headers()).catch((error) => {
-    if (error instanceof AdminAccessError) redirect("/admin/login/");
-    throw error;
+    redirectForAdminAccess(error);
   });
   return (
     <>

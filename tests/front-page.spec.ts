@@ -1,14 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { signInWithHub } from "./oidc/browser";
 test("owner composes the fixed-hero homepage, previews, publishes", async ({
   page,
 }, info) => {
   await page.goto("/admin/login/");
-  await page.getByLabel("E-postadress").fill("owner@example.test");
-  await page
-    .getByLabel("Lösenord", { exact: true })
-    .fill("Disposable owner password 42!");
-  await page.getByRole("button", { name: "Logga in", exact: true }).click();
-  await page.getByRole("link", { name: "Redigera startsidan →" }).click();
+  await signInWithHub(page);
+  await page.getByRole("link", { name: "Startsida" }).click();
   await expect(page).toHaveURL(/\/admin\/front-page\/$/);
   const before = await (
     await page.request.get("/api/admin/front-page/")

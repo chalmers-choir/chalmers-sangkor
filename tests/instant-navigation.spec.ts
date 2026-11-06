@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { instant } from "@next/playwright";
+import { signInWithHub } from "./oidc/browser";
 
 test.skip(
   process.env.EXPOSE_TESTING_API !== "1",
@@ -40,12 +41,8 @@ test("admin navigation shows a loading state while the editor loads", async ({
   page,
 }) => {
   await page.goto("/admin/login/");
-  await page.getByLabel("E-postadress").fill("owner@example.test");
-  await page
-    .getByLabel("Lösenord", { exact: true })
-    .fill("Disposable owner password 42!");
-  await page.getByRole("button", { name: "Logga in", exact: true }).click();
-  const link = page.getByRole("link", { name: "Redigera startsidan →" });
+  await signInWithHub(page);
+  const link = page.getByRole("link", { name: "Startsida" });
   await expect(link).toBeVisible();
   await instant(page, async () => {
     await link.click();

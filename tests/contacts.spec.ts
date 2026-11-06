@@ -1,12 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { signInWithHub } from "./oidc/browser";
 test("owner edits, previews, publishes contacts", async ({ page }, info) => {
   await page.goto("/admin/login/");
-  await page.getByLabel("E-postadress").fill("owner@example.test");
-  await page
-    .getByLabel("Lösenord", { exact: true })
-    .fill("Disposable owner password 42!");
-  await page.getByRole("button", { name: "Logga in", exact: true }).click();
-  await page.getByRole("link", { name: "Redigera kontakter →" }).click();
+  await signInWithHub(page);
+  await page.getByRole("link", { name: "Kontakter" }).click();
 
   await page.getByRole("button", { name: "Redigera Bokning" }).click();
   await page.locator("#name-booking").fill(`Bokning ${info.project.name}`);

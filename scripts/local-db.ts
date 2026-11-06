@@ -12,6 +12,7 @@ type State = {
   token: string;
   databasePort: number;
   appPort: number;
+  issuerPort: number;
 };
 async function docker(...args: string[]) {
   const child = Bun.spawn(["docker", ...args], {
@@ -97,14 +98,16 @@ try {
       const mapping = await docker("port", container, "5432/tcp");
       const databasePort = Number(mapping.split(":").at(-1));
       const appPort = await freePort();
-      const next = { container, token, databasePort, appPort };
+      let issuerPort = await freePort();
+      while (issuerPort === appPort) issuerPort = await freePort();
+      const next = { container, token, databasePort, appPort, issuerPort };
       await writeFile(stateFile, JSON.stringify(next), {
         mode: 0o600,
         flag: "wx",
       });
       await writeFile(
         join(root, "runtime.env"),
-        `CHOIR_DISPOSABLE_DATABASE=true\nDATABASE_URL=postgres://choir:${password}@127.0.0.1:${databasePort}/choir\nBETTER_AUTH_SECRET=${randomBytes(32).toString("hex")}\nBETTER_AUTH_URL=http://127.0.0.1:${appPort}\nPORT=${appPort}\n`,
+        `CHOIR_DISPOSABLE_DATABASE=true\nDATABASE_URL=postgres://choir:${password}@127.0.0.1:${databasePort}/choir\nWEBSITE_SESSION_SECRET=${randomBytes(32).toString("hex")}\nWEBSITE_URL=http://127.0.0.1:${appPort}\nOIDC_ISSUER=http://127.0.0.1:${issuerPort}\nOIDC_ISSUER_PORT=${issuerPort}\nOIDC_CLIENT_ID=chalmers-sangkor-test\nOIDC_CLIENT_SECRET=disposable-test-client-secret\nOIDC_REDIRECT_URI=http://127.0.0.1:${appPort}/api/auth/callback/\nPORT=${appPort}\n`,
         { mode: 0o600, flag: "wx" },
       );
       let ready = false;

@@ -1,15 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { signInWithHub } from "./oidc/browser";
 test("owner creates independent concert drafts, previews, publishes and hides/shows without publishing a working draft", async ({
   page,
   browser,
 }, info) => {
   await page.goto("/admin/login/");
-  await page.getByLabel("E-postadress").fill("owner@example.test");
-  await page
-    .getByLabel("Lösenord", { exact: true })
-    .fill("Disposable owner password 42!");
-  await page.getByRole("button", { name: "Logga in", exact: true }).click();
-  await page.getByRole("link", { name: "Redigera konsert →" }).click();
+  await signInWithHub(page);
+  await page.getByRole("link", { name: "Konserter" }).click();
   await expect(
     page.getByRole("heading", { name: "Konserter", exact: true }),
   ).toBeVisible();
@@ -50,7 +47,7 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
   await page.getByRole("button", { name: "Publicera", exact: true }).click();
   await expect(page.locator("p[role=alert]")).toContainText("före publicering");
   const visitor = await browser.newContext({
-    baseURL: process.env.BETTER_AUTH_URL,
+    baseURL: process.env.WEBSITE_URL,
   });
   try {
     expect((await visitor.request.get(path)).status()).toBe(404);
@@ -192,7 +189,7 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
     expect(
       (
         await page.request.post("/api/admin/concert/", {
-          headers: { Origin: process.env.BETTER_AUTH_URL! },
+          headers: { Origin: process.env.WEBSITE_URL! },
           data: { operation: "restore", id, expected: current.version },
         })
       ).status(),
@@ -242,7 +239,7 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
     const state = await (await page.request.get(endpoint)).json();
     if (!state.hidden && state.current)
       await page.request.post("/api/admin/concert/", {
-        headers: { Origin: process.env.BETTER_AUTH_URL! },
+        headers: { Origin: process.env.WEBSITE_URL! },
         data: { operation: "hide", id, expected: state.version },
       });
     await visitor.close();

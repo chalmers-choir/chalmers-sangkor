@@ -2,9 +2,8 @@ import { concertCollections } from "@/lib/concerts/contract";
 import type { Metadata } from "next";
 import Link from "@/app/admin/AdminLink";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { ownerConcert } from "@/lib/concerts/server";
-import { AdminAccessError } from "@/lib/auth/server";
+import { redirectForAdminAccess } from "@/lib/auth/server";
 import { ConcertDetail } from "@/components/ConcertDetail";
 export const metadata: Metadata = {
   title: "Förhandsvisning av konsert",
@@ -17,8 +16,7 @@ export default async function ConcertPreview({
 }) {
   const { id } = await searchParams;
   const state = await ownerConcert(await headers(), id).catch((error) => {
-    if (error instanceof AdminAccessError) redirect("/admin/login/");
-    throw error;
+    redirectForAdminAccess(error);
   });
   return (
     <>

@@ -3,24 +3,13 @@ import { createHmac, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { get, put } from "@vercel/blob";
 import { requireDisposableDatabase } from "./disposable";
+import { loginAs } from "../oidc/client";
 requireDisposableDatabase();
-const base = process.env.BETTER_AUTH_URL!;
+const base = process.env.WEBSITE_URL!;
 let ownerCookie: string | undefined;
 async function login() {
   if (ownerCookie) return ownerCookie;
-  const response = await fetch(`${base}/api/auth/sign-in/email/`, {
-    method: "POST",
-    headers: { Origin: base, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      email: "owner@example.test",
-      password: "Disposable owner password 42!",
-    }),
-  });
-  expect(response.status).toBe(200);
-  ownerCookie = response.headers
-    .getSetCookie()
-    .map((cookie) => cookie.split(";")[0])
-    .join("; ");
+  ownerCookie = await loginAs();
   return ownerCookie;
 }
 async function post(

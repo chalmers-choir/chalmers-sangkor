@@ -5,7 +5,7 @@ import { publicationUnits } from "@/db/schema";
 import { cacheLife, cacheTag } from "next/cache";
 import { library } from "@/lib/media/server";
 import { imageVersion } from "@/lib/media/contract";
-import { requireWebsiteOwner } from "@/lib/auth/server";
+import { requireWebsitePermission } from "@/lib/auth/server";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import {
   concertContract,
@@ -47,11 +47,11 @@ export async function readConcertCollections() {
   return concertCollections(await readPublishedConcerts());
 }
 export async function ownerConcerts(headers: Headers) {
-  await requireWebsiteOwner(headers);
+  await requireWebsitePermission(headers, "concert.manage");
   return store().list();
 }
 export async function ownerConcert(headers: Headers, id = concertId) {
-  await requireWebsiteOwner(headers);
+  await requireWebsitePermission(headers, "concert.manage");
   return store().read(id);
 }
 export type ConcertOperation =
@@ -64,7 +64,7 @@ export async function mutateConcert(
   invalidate: (paths: string[]) => Promise<void>,
   id = concertId,
 ) {
-  await requireWebsiteOwner(headers);
+  await requireWebsitePermission(headers, "concert.manage");
   if (
     !["create", "save", "publish", "hide", "show", "refresh"].includes(
       operation,

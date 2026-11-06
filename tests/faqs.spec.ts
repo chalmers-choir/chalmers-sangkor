@@ -1,14 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { signInWithHub } from "./oidc/browser";
 test("owner edits, orders, previews, publishes FAQs", async ({
   page,
 }, info) => {
   await page.goto("/admin/login/");
-  await page.getByLabel("E-postadress").fill("owner@example.test");
-  await page
-    .getByLabel("Lösenord", { exact: true })
-    .fill("Disposable owner password 42!");
-  await page.getByRole("button", { name: "Logga in", exact: true }).click();
-  await page.getByRole("link", { name: "Redigera vanliga frågor →" }).click();
+  await signInWithHub(page);
+  await page.getByRole("link", { name: "Vanliga frågor" }).click();
   const baseline = await (await page.request.get("/api/admin/faqs/")).json();
   await page.getByRole("button", { name: "Lägg till fråga" }).click();
   const added = page.locator(".faq-editor-card").last();

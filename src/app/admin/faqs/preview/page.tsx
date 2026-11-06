@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import Link from "@/app/admin/AdminLink";
 import { ArrowLeft } from "lucide-react";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { ownerFaqs } from "@/lib/faqs/server";
-import { AdminAccessError } from "@/lib/auth/server";
+import { redirectForAdminAccess } from "@/lib/auth/server";
 import { RecruitmentPage } from "@/components/RecruitmentPage";
 import { readPublishedRecruitment } from "@/lib/recruitment/server";
 export const metadata: Metadata = {
@@ -13,8 +12,7 @@ export const metadata: Metadata = {
 };
 export default async function FaqPreview() {
   const state = await ownerFaqs(await headers()).catch((error) => {
-    if (error instanceof AdminAccessError) redirect("/admin/login/");
-    throw error;
+    redirectForAdminAccess(error);
   });
   const recruitment = await readPublishedRecruitment();
   return (

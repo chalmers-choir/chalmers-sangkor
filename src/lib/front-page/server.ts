@@ -1,7 +1,7 @@
 import "server-only";
 import { contentDatabase } from "@/db/server";
 import { cacheLife, cacheTag } from "next/cache";
-import { requireWebsiteOwner } from "@/lib/auth/server";
+import { requireWebsitePermission } from "@/lib/auth/server";
 import { library } from "@/lib/media/server";
 import { imageVersion } from "@/lib/media/contract";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
@@ -16,7 +16,7 @@ export async function readPublishedFrontPage() {
   return store().published(frontPageId);
 }
 export async function ownerFrontPage(headers: Headers) {
-  await requireWebsiteOwner(headers);
+  await requireWebsitePermission(headers, "front-page.manage");
   return store().read(frontPageId);
 }
 export async function mutateFrontPage(
@@ -26,7 +26,7 @@ export async function mutateFrontPage(
   content: unknown,
   invalidate: (paths: string[]) => Promise<void>,
 ) {
-  await requireWebsiteOwner(headers);
+  await requireWebsitePermission(headers, "front-page.manage");
   const key = frontPageId;
   if (
     !Number.isSafeInteger(expected) ||

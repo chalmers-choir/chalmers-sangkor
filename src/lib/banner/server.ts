@@ -1,7 +1,7 @@
 import "server-only";
 import { contentDatabase } from "@/db/server";
 import { cacheLife, cacheTag } from "next/cache";
-import { requireWebsiteOwner } from "@/lib/auth/server";
+import { requireWebsitePermission } from "@/lib/auth/server";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import { bannerContract, bannerId, defaultBanner } from "./contract";
 function store() {
@@ -14,7 +14,7 @@ export async function readPublishedBanner() {
   return store().published(bannerId);
 }
 export async function ownerBanner(headers: Headers) {
-  await requireWebsiteOwner(headers);
+  await requireWebsitePermission(headers, "banner.manage");
   const publication = store();
   await publication.import(bannerId, defaultBanner, false, ["/"]);
   return publication.read(bannerId);
@@ -26,7 +26,7 @@ export async function mutateBanner(
   content: unknown,
   invalidate: (paths: string[]) => Promise<void>,
 ) {
-  await requireWebsiteOwner(headers);
+  await requireWebsitePermission(headers, "banner.manage");
   if (
     !["save", "publish", "refresh"].includes(operation) ||
     !Number.isSafeInteger(expected) ||

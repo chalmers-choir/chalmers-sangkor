@@ -1,7 +1,6 @@
 import Link from "@/app/admin/AdminLink";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
-import { AdminAccessError } from "@/lib/auth/server";
+import { redirectForAdminAccess } from "@/lib/auth/server";
 import { ownerChoir } from "@/lib/choirs/server";
 import { choirs } from "@/content/site";
 import { ChoirDetail } from "@/components/ChoirDetail";
@@ -16,8 +15,7 @@ export default async function ChoirPreview({
 }) {
   const { id } = await params;
   const state = await ownerChoir(await headers(), id).catch((e) => {
-    if (e instanceof AdminAccessError) redirect("/admin/login/");
-    throw e;
+    redirectForAdminAccess(e);
   });
   const choir = choirs.find((c) => c.id === id)!;
   return (

@@ -8,7 +8,7 @@ export default defineConfig({
   workers: 1,
   reporter: process.env.CI ? "github" : "list",
   use: {
-    baseURL: process.env.BETTER_AUTH_URL ?? "http://127.0.0.1:3012",
+    baseURL: process.env.WEBSITE_URL ?? "http://127.0.0.1:3012",
     trace: "retain-on-failure",
     launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
@@ -19,7 +19,7 @@ export default defineConfig({
     : {
         command: "bun run start --hostname 127.0.0.1",
         env: { PORT: process.env.PORT ?? "3012" },
-        url: process.env.BETTER_AUTH_URL ?? "http://127.0.0.1:3012",
+        url: process.env.WEBSITE_URL ?? "http://127.0.0.1:3012",
         reuseExistingServer: false,
       },
   projects: [

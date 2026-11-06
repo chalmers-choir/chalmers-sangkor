@@ -5,6 +5,7 @@ import { join } from "node:path";
 const directory = await mkdtemp(join(tmpdir(), "choir-server-test-"));
 const script = join(process.cwd(), "scripts/local-db.ts");
 let server: ReturnType<typeof Bun.spawn> | undefined;
+let oidcIssuer: ReturnType<typeof Bun.spawn> | undefined;
 async function run(args: string[], env = process.env) {
   const child = Bun.spawn(args, {
     env,
@@ -15,10 +16,7 @@ async function run(args: string[], env = process.env) {
   if ((await child.exited) !== 0)
     throw new Error(`Check failed: ${args.slice(0, 3).join(" ")}`);
 }
-async function startServer(
-  env: NodeJS.ProcessEnv,
-  base = env.BETTER_AUTH_URL!,
-) {
+async function startServer(env: NodeJS.ProcessEnv, base = env.WEBSITE_URL!) {
   server = Bun.spawn(
     [
       "node",
@@ -70,8 +68,28 @@ try {
     NODE_OPTIONS: `--require=${join(process.cwd(), "tests/media/blob-preload.cjs")}`,
     TEST_BLOB_DIRECTORY: join(directory, "blobs"),
     BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_disposable_000000000000000000000000",
-    VERCEL_BLOB_CALLBACK_URL: local.BETTER_AUTH_URL,
+    VERCEL_BLOB_CALLBACK_URL: local.WEBSITE_URL,
   };
+  oidcIssuer = Bun.spawn(["bun", "tests/oidc/issuer.ts"], {
+    env,
+    stdin: "ignore",
+    stdout: "inherit",
+    stderr: "inherit",
+  });
+  let issuerReady = false;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    try {
+      const response = await fetch(
+        `${env.OIDC_ISSUER}/.well-known/openid-configuration`,
+      );
+      if (response.ok) {
+        issuerReady = true;
+        break;
+      }
+    } catch {}
+    await Bun.sleep(100);
+  }
+  if (!issuerReady) throw new Error("Controlled OIDC issuer did not start.");
   await run(["bun", "run", "db:migrate"], env);
   await run(["bun", "run", "db:migrate"], env);
   await run(
@@ -103,10 +121,14 @@ try {
   // Content builds and public delivery must work without authentication setup.
   const publicEnv = { ...env };
   // Empty values also prevent Next.js from loading local .env credentials.
-  publicEnv.BETTER_AUTH_SECRET = "";
-  publicEnv.BETTER_AUTH_URL = "";
+  publicEnv.WEBSITE_URL = "";
+  publicEnv.OIDC_ISSUER = "";
+  publicEnv.OIDC_CLIENT_ID = "";
+  publicEnv.OIDC_CLIENT_SECRET = "";
+  publicEnv.OIDC_REDIRECT_URI = "";
+  publicEnv.WEBSITE_SESSION_SECRET = "";
   await run(["bun", "run", "build"], publicEnv);
-  await startServer(publicEnv, env.BETTER_AUTH_URL!);
+  await startServer(publicEnv, env.WEBSITE_URL!);
   await run(
     ["bun", "test", "tests/integration/public-content-boundary.test.ts"],
     env,
@@ -177,6 +199,10 @@ try {
   if (server) {
     server.kill("SIGTERM");
     await server.exited;
+  }
+  if (oidcIssuer) {
+    oidcIssuer.kill("SIGTERM");
+    await oidcIssuer.exited;
   }
   await run(["bun", script, "down", directory]);
   await rm(directory, { recursive: true, force: true });

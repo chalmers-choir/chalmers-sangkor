@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "@/app/admin/AdminLink";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { ownerContacts } from "@/lib/contacts/server";
-import { AdminAccessError } from "@/lib/auth/server";
+import { redirectForAdminAccess } from "@/lib/auth/server";
 import { ContactsPage } from "@/components/ContactsPage";
 export const metadata: Metadata = {
   title: "Förhandsvisning av kontakter",
@@ -11,8 +10,7 @@ export const metadata: Metadata = {
 };
 export default async function ContactsPreview() {
   const state = await ownerContacts(await headers()).catch((error) => {
-    if (error instanceof AdminAccessError) redirect("/admin/login/");
-    throw error;
+    redirectForAdminAccess(error);
   });
   return (
     <>

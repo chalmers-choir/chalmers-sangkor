@@ -1,6 +1,5 @@
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
-import { AdminAccessError } from "@/lib/auth/server";
+import { redirectForAdminAccess } from "@/lib/auth/server";
 import { ownerChoir } from "@/lib/choirs/server";
 import { ownerImages } from "@/lib/media/server";
 import { choirs } from "@/content/site";
@@ -16,8 +15,7 @@ export default async function ChoirEditorPage({
     ownerChoir(h, id),
     ownerImages(h),
   ]).catch((e) => {
-    if (e instanceof AdminAccessError) redirect("/admin/login/");
-    throw e;
+    redirectForAdminAccess(e);
   });
   return (
     <ChoirEditor

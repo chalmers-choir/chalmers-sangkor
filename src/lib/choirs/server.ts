@@ -1,7 +1,7 @@
 import "server-only";
 import { contentDatabase } from "@/db/server";
 import { cacheLife, cacheTag } from "next/cache";
-import { requireWebsiteOwner } from "@/lib/auth/server";
+import { requireWebsitePermission } from "@/lib/auth/server";
 import { library } from "@/lib/media/server";
 import { imageVersion } from "@/lib/media/contract";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
@@ -22,7 +22,7 @@ export async function readPublishedChoirs() {
   );
 }
 export async function ownerChoir(headers: Headers, id: string) {
-  await requireWebsiteOwner(headers);
+  await requireWebsitePermission(headers, "choir.manage");
   return store().read(`choir:${choirId(id)}`);
 }
 export async function mutateChoir(
@@ -33,7 +33,7 @@ export async function mutateChoir(
   content: unknown,
   invalidate: (paths: string[]) => Promise<void>,
 ) {
-  await requireWebsiteOwner(headers);
+  await requireWebsitePermission(headers, "choir.manage");
   const key = `choir:${choirId(id)}`;
   if (
     !Number.isSafeInteger(expected) ||

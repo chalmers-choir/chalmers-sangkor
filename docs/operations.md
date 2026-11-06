@@ -7,13 +7,18 @@ been performed.
 ## Environments and deployment
 
 Keep local, preview and production in separate databases, private Blob stores,
-auth secrets and auth base URLs. Preview must use isolated test content and an
-HTTPS `BETTER_AUTH_URL` matching its deployment. Store credentials in the host's
-secret manager, never in Git, logs or browser variables. Use unique random
-`BETTER_AUTH_SECRET` values of at least 32 characters. Restrict access to each
-store, database and deployment environment. Confirm the runtime role has the
-read/write permissions required by the application and the migration role can
-apply the reviewed DDL; validate grants in the target environment.
+Hub clients, OIDC credentials and website cookie secrets. Each Hub client must
+register exactly `https://<website-host>/api/auth/callback/` (including the final
+slash), use the matching exact issuer and client ID, and enable the trusted-client
+consent policy in CSK Hub. Configure the confidential client's secret with
+`client_secret_basic`. The website requests `openid profile csk:website`, without
+`offline_access` or a resource audience. Store `OIDC_ISSUER`, `OIDC_CLIENT_ID`,
+`OIDC_CLIENT_SECRET`, `OIDC_REDIRECT_URI`, `WEBSITE_URL` and a unique random
+`WEBSITE_SESSION_SECRET` of at least 32 characters in the host's secret manager,
+never in Git, logs or browser variables. Restrict access to each store, database
+and deployment environment. Confirm the runtime role has the read/write
+permissions required by the application and the migration role can apply the
+reviewed DDL; validate grants in the target environment.
 
 For Neon use a pooled connection for the server runtime and a separate direct
 administrative connection for migrations. Drizzle reads **`DATABASE_URL`** for
@@ -25,39 +30,43 @@ uses the same variable with its own local connection.
 Content persistence is initialized independently of authentication. Public pages,
 published image delivery and public-image warming use the environment's
 `DATABASE_URL` (and private Blob configuration for image bytes), without requiring
-`BETTER_AUTH_URL` or `BETTER_AUTH_SECRET`. A lazy process-lifetime pool is shared
-by all server content stores and the existing local auth adapter, with the same
-five-connection limit and connection timeout as before. CLI processes continue
-to create and close their own connections.
+OIDC settings or `WEBSITE_SESSION_SECRET`. A lazy process-lifetime pool is shared
+by server content stores. Authentication uses no local database adapter or auth
+tables. CLI processes continue to create and close their own connections.
 
-Administration still requires both Better Auth settings and the existing local
-password/owner records in that same database. Hub login is not available yet.
-No account/content schema changes or data cleanup accompany this separation.
+Administration uses the configured Hub client and validates fresh application
+permissions at each protected service boundary. The previous password/owner
+endpoints are disabled. Legacy auth tables remain unused until the separately
+reviewed cleanup ticket.
 
 1. Back up the target database and matching private originals; record the
    revision and recovery point. Review migrations and establish rollback plans.
-2. Apply reviewed migrations with the administrative connection before rolling
-   out compatible server code. Builds need no auth secrets and never migrate, seed or create an owner.
-   Content prerendering currently needs the runtime database and private Blob
-   configuration; see the service-free-build blocker below. A rollback of application code does not
+2. Apply reviewed content migrations with the administrative connection before
+   rolling out compatible server code. Builds need no Hub or cookie secrets and
+   never migrate, seed or create an account. Content prerendering currently needs
+   the runtime database and private Blob configuration; see the service-free-build
+   blocker below. A rollback of application code does not
    reverse migrations or publications; restore to an isolated database first
    and assess data loss and schema compatibility before any recovery cutover.
 3. On a first setup only, explicitly run `db:seed` with the target database and
    private Blob token in a protected operator environment. It imports initial
    content and originals, preserving existing edited publication units; it is
-   not a normal build or deploy step. Then create the first owner using the
-   documented CLI, selecting the target environment deliberately.
-4. Deploy the server with its runtime secrets; check login, owner permissions,
-   public pages and publications. Complete the deferred real preview checklist
-   in [private-media.md](private-media.md) before launch.
-
-Owner creation and password recovery must be performed by an authorized operator
-in a protected environment connected to the intended database. `owner create`
-refuses a second owner; `owner reset-password` needs the exact existing email,
-revokes sessions and does not grant an unknown user permission. Passwords are
-prompted without echo; do not put passwords in arguments or environment variables.
-The optional `--password-stdin` is for a protected pipe. There is no email-based
-recovery yet; protect access to the administrative connection and backup.
+   not a normal build or deploy step.
+4. Run the controlled-issuer HTTP and browser checks. Before cutover, complete
+   the CSK Hub acceptance flow for fresh/two-factor and existing-session login,
+   protected editing and upload, and permission withdrawal at the five-minute
+   deadline. Wait for the Hub permission claim in `oidc-provider-spec.md` to be
+   deployed; the website must not map Hub roles on its own.
+5. Deploy with isolated OIDC and cookie secrets. This replaces all old website
+   cookies, disables local password/owner endpoints and provides no fallback
+   account. Verify Hub Admin access, ordinary User denial, public pages and
+   publications. Keep old auth tables until the separately reviewed cleanup
+   ticket; back up before that destructive step.
+6. Complete the deferred real preview checklist in
+   [private-media.md](private-media.md) before launch. Before table cleanup,
+   rollback can restore the previous compatible server build. After cleanup,
+   restore the old schema into an isolated database and assess intervening writes
+   before any explicit recovery cutover.
 
 ## Backup and isolated restore drill
 
@@ -87,7 +96,6 @@ bun scripts/local-db.ts up "$src"
 bun scripts/local-db.ts up "$dst"
 bun --env-file="$src/runtime.env" run db:migrate
 bun run local:media seed "$src"
-bun --env-file="$src/runtime.env" run owner create owner@example.test
 source_container=$(bun -e 'console.log(JSON.parse(await Bun.file(process.argv[1]).text()).container)' "$src/state.json")
 target_container=$(bun -e 'console.log(JSON.parse(await Bun.file(process.argv[1]).text()).container)' "$dst/state.json")
 fixture_token=$(bun -e 'console.log(JSON.parse(await Bun.file(process.argv[1]).text()).token)' "$src/state.json")
@@ -97,16 +105,14 @@ bun --env-file="$dst/runtime.env" run db:check
 docker exec "$source_container" pg_dump -U choir -d choir --no-owner --no-privileges | sed '/^\\restrict /d; /^\\unrestrict /d' > "$src/compare.sql"
 docker exec "$target_container" pg_dump -U choir -d choir --no-owner --no-privileges | sed '/^\\restrict /d; /^\\unrestrict /d' > "$dst/compare.sql"
 cmp "$src/compare.sql" "$dst/compare.sql"
-bun --env-file="$dst/runtime.env" run owner reset-password owner@example.test
 ```
 
 The comparison removes only PostgreSQL's random `\restrict` and `\unrestrict`
-lines. It covers schema, publications, owner permission and
-media-reference rows; it does not verify object bytes or browser delivery. Check
-those separately with the matching private originals, login and public/owner media
-requests in an isolated environment. The local drill has been exercised with
-PostgreSQL 18, including identical normalized dumps and owner password recovery;
-this is not a hosted restore test.
+lines. It covers schema, publications, retained legacy authentication rows and
+media-reference rows; the current website runtime ignores those legacy rows. It
+does not verify object bytes or browser delivery. Check those separately with the
+matching private originals, Hub login and public/private media requests in an
+isolated environment. This is not a hosted restore test.
 
 After stopping any drill server, remove only its owned resources and sensitive
 artifacts (the token identifies the fixture created by the source):
@@ -155,7 +161,7 @@ following pipeline limitations:
 - **Service-free builds:** `generateStaticParams` for concert details calls
   `warmPublicImages` and reads published concerts; public rendering also reads
   published database snapshots. A build with `DATABASE_URL`, `BLOB_READ_WRITE_TOKEN`,
-  `BETTER_AUTH_URL` and `BETTER_AUTH_SECRET` explicitly empty fails while collecting
+  OIDC and website-cookie settings explicitly empty fails while collecting
   concert page data. Changing build/prerender behavior needs separate work.
   Removing authentication configuration alone now succeeds with isolated content
   storage. No build performs migrations, seeding or account creation.
@@ -166,8 +172,7 @@ following pipeline limitations:
   fixtures to distinguish this cache/fixture problem from authorization failures.
   Do not treat a passing isolated run as a passing combined pipeline.
 
-- **Browser workflows:** unchanged `main` and this branch both time out in
-  `tests/choirs.spec.ts` while looking for the former “Redigera körer →” admin
-  link. The current admin shell labels that link “Körer”; other editorial browser
-  tests also use former shell labels. The existing HTTP tests cover protected
-  owner editing, while the browser suite needs separate selector maintenance.
+- **Hub acceptance:** this change has not yet been exercised against the deployed
+  CSK Hub provider. Complete the cross-repository login, two-factor, consent,
+  permission withdrawal and real upload acceptance flow before production
+  cutover. Local controlled-issuer checks are not a substitute.
