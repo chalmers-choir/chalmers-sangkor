@@ -52,10 +52,11 @@ test("subchoirs keep drafts private and publish independently", async () => {
     ).status,
   ).toBe(200);
   const saved = await read("kk");
-  const seed = Bun.spawn(
-    ["bun", "--preload", "./tests/media/blob-preload.cjs", "scripts/seed.ts"],
-    { env: process.env, stdout: "ignore", stderr: "inherit" },
-  );
+  const seed = Bun.spawn(["bun", "scripts/seed.ts"], {
+    env: process.env,
+    stdout: "ignore",
+    stderr: "inherit",
+  });
   expect(await seed.exited).toBe(0);
   expect(await read("kk")).toEqual(saved);
   expect(await (await fetch(base + "/sok-till-koren/")).text()).not.toContain(

@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
-import { createHmac, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { get, put } from "@vercel/blob";
+import { privateStorage } from "../../src/lib/media/storage";
+const { get, put } = privateStorage;
 import { requireDisposableDatabase } from "./disposable";
 import { loginAs } from "../oidc/client";
 requireDisposableDatabase();
@@ -12,25 +13,18 @@ async function login() {
   ownerCookie = await loginAs();
   return ownerCookie;
 }
-async function post(
-  path: string,
-  body: unknown,
-  cookie = "",
-  origin = base,
-  signature?: string,
-) {
+async function post(path: string, body: unknown, cookie = "", origin = base) {
   return fetch(base + path, {
     method: "POST",
     headers: {
       Cookie: cookie,
       Origin: origin,
       "Content-Type": "application/json",
-      ...(signature ? { "x-vercel-signature": signature } : {}),
     },
     body: JSON.stringify(body),
   });
 }
-test("media reads, writes and token issuance reject anonymous/forged sessions before touching Blob", async () => {
+test("media reads, writes and uploads reject anonymous/forged sessions before touching storage", async () => {
   const response = await fetch(base + "/api/admin/media/");
   expect(response.status).toBe(401);
   expect(response.headers.get("cache-control")).toContain("no-store");
@@ -56,7 +50,7 @@ test("media reads, writes and token issuance reject anonymous/forged sessions be
     (await fetch(base + "/admin/images/", { redirect: "manual" })).status,
   ).toBe(307);
 });
-test("owner direct uploads bind immutable keys and real SDK signatures before completion; public delivery follows concert publication", async () => {
+test("authenticated uploads validate bytes before completion; public delivery follows concert publication", async () => {
   const cookie = await login();
   const bytes = await readFile("scripts/media-import/christmas-concert.webp");
   const preparedResponse = await post(
@@ -72,69 +66,24 @@ test("owner direct uploads bind immutable keys and real SDK signatures before co
   );
   expect(preparedResponse.status).toBe(200);
   const prepared = await preparedResponse.json();
-  const tokenRequest = {
-    type: "blob.generate-client-token",
-    payload: {
-      pathname: prepared.pathname,
-      clientPayload: prepared.id,
-      multipart: false,
-    },
-  };
+  const upload = (cookieValue = cookie, origin = base, content = bytes) =>
+    fetch(`${base}/api/admin/media/upload/?id=${prepared.id}`, {
+      method: "POST",
+      headers: {
+        Cookie: cookieValue,
+        Origin: origin,
+        "Content-Type": "image/webp",
+      },
+      body: content,
+    });
+  expect((await upload("", base)).status).toBe(401);
+  expect((await upload(cookie, "https://other.invalid")).status).toBe(403);
   expect(
-    (
-      await post(
-        "/api/admin/media/upload/",
-        tokenRequest,
-        cookie,
-        "https://other.invalid",
-      )
-    ).status,
-  ).toBe(403);
-  expect(
-    (
-      await post(
-        "/api/admin/media/upload/",
-        {
-          ...tokenRequest,
-          payload: { ...tokenRequest.payload, pathname: "arbitrary" },
-        },
-        cookie,
-      )
-    ).status,
-  ).toBe(422);
-  const tokenResponse = await post(
-    "/api/admin/media/upload/",
-    tokenRequest,
-    cookie,
-  );
-  expect(tokenResponse.status).toBe(200);
-  expect((await tokenResponse.json()).clientToken).toStartWith(
-    "vercel_blob_client_",
-  );
-  const blob = await put(prepared.pathname, bytes, {
-    access: "private",
-    contentType: "image/webp",
-    addRandomSuffix: false,
-  });
-  const body = {
-    type: "blob.upload-completed",
-    payload: { blob, tokenPayload: prepared.id },
-  };
-  // No browser cookies on a provider callback. The installed SDK verifies this HMAC.
-  const signature = createHmac("sha256", process.env.BLOB_READ_WRITE_TOKEN!)
-    .update(JSON.stringify(body))
-    .digest("hex");
-  expect((await post("/api/admin/media/upload/", body)).status).not.toBe(200);
-  expect(
-    (await post("/api/admin/media/upload/", body, "", base, "ab".repeat(32)))
+    (await upload(cookie, base, Buffer.concat([bytes, Buffer.from("extra")])))
       .status,
-  ).not.toBe(200);
+  ).toBe(422);
   expect((await fetch(base + `/media/${prepared.id}/`)).status).toBe(404);
-  for (let attempt = 0; attempt < 2; attempt++)
-    expect(
-      (await post("/api/admin/media/upload/", body, "", base, signature))
-        .status,
-    ).toBe(200);
+  expect((await upload()).status).toBe(200);
   const images = await (
     await fetch(base + "/api/admin/media/", { headers: { Cookie: cookie } })
   ).json();
@@ -238,7 +187,7 @@ test("owner direct uploads bind immutable keys and real SDK signatures before co
   }
 });
 
-test("owner deliberately creates a library version; deletion queues until token expiry and late signed callbacks clean without resurrection", async () => {
+test("owner deliberately creates a library version; deletion queues until reservation expiry and late transfers clean without resurrection", async () => {
   const cookie = await login();
   const bytes = await readFile("scripts/media-import/christmas-concert.webp");
   const input = {
@@ -249,11 +198,7 @@ test("owner deliberately creates a library version; deletion queues until token 
     size: bytes.length,
   };
   const first = await (await post("/api/admin/media/", input, cookie)).json();
-  const blob = await put(first.pathname, bytes, {
-    access: "private",
-    contentType: "image/webp",
-    addRandomSuffix: false,
-  });
+  const blob = await put(first.pathname, bytes, "image/webp");
   expect(
     (
       await post(
@@ -266,11 +211,7 @@ test("owner deliberately creates a library version; deletion queues until token 
   const next = await (
     await post("/api/admin/media/", { ...input, replaces: first.id }, cookie)
   ).json();
-  await put(next.pathname, bytes, {
-    access: "private",
-    contentType: "image/webp",
-    addRandomSuffix: false,
-  });
+  await put(next.pathname, bytes, "image/webp");
   expect(
     (
       await post(
@@ -345,29 +286,21 @@ test("owner deliberately creates a library version; deletion queues until token 
     removed: true,
     cleanupPending: false,
   });
-  expect(
-    await get(next.pathname, { access: "private", useCache: false }),
-  ).toBeNull();
+  expect(await get(next.pathname)).toBeNull();
   // Simulate a transfer begun before expiry but finished after cleanup.
-  const late = await put(next.pathname, bytes, {
-    access: "private",
-    contentType: "image/webp",
-    addRandomSuffix: false,
-  });
-  const callback = {
-    type: "blob.upload-completed",
-    payload: { blob: late, tokenPayload: next.id },
-  };
-  const signature = createHmac("sha256", process.env.BLOB_READ_WRITE_TOKEN!)
-    .update(JSON.stringify(callback))
-    .digest("hex");
-  expect(
-    (await post("/api/admin/media/upload/", callback, "", base, signature))
-      .status,
-  ).toBe(200);
-  expect(
-    await get(next.pathname, { access: "private", useCache: false }),
-  ).toBeNull();
+  const late = await put(next.pathname, bytes, "image/webp");
+  // Completion after deletion can only clean up; it cannot resurrect the version.
+  const { mediaStore } = await import("../../src/lib/media/store");
+  const cleanupDb = createDatabase(process.env.DATABASE_URL!);
+  try {
+    await mediaStore(cleanupDb.db, privateStorage).complete(
+      next.id,
+      late.pathname,
+    );
+  } finally {
+    await cleanupDb.close();
+  }
+  expect(await get(next.pathname)).toBeNull();
   expect(
     (
       await fetch(base + `/api/admin/media/${next.id}/`, {

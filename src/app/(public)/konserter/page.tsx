@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { readConcertCollections } from "@/lib/concerts/server";
 import { PageTransition } from "@/components/PageTransition";
 import type { Metadata } from "next";
@@ -12,15 +13,10 @@ export const metadata: Metadata = {
     "Upplev Chalmers Sångkör live. Här hittar du nästa konsert, tider och biljetter.",
   alternates: { canonical: "/konserter/" },
 };
-export default async function ConcertsPage() {
+async function ConcertLists() {
   const { upcoming, archive } = await readConcertCollections();
   return (
-    <PageTransition pageKey="konserter">
-      <PageIntro
-        label="Konserter"
-        title="Vi ses framför scenen."
-        description="Från vårens första toner till vinterns julsånger. Här hittar du nästa tillfälle att uppleva oss live."
-      />
+    <>
       <section className="container section concert-list">
         <h2>Kommande konserter</h2>
         {upcoming.map((concert) => (
@@ -37,6 +33,21 @@ export default async function ConcertsPage() {
         ))}
         {!archive.length && <p>Inga tidigare konserter är publicerade ännu.</p>}
       </section>
+    </>
+  );
+}
+
+export default function Page() {
+  return (
+    <PageTransition pageKey="konserter">
+      <PageIntro
+        label="Konserter"
+        title="Vi ses framför scenen."
+        description="Från vårens första toner till vinterns julsånger. Här hittar du nästa tillfälle att uppleva oss live."
+      />
+      <Suspense fallback={<p role="status">Laddar konserter…</p>}>
+        <ConcertLists />
+      </Suspense>
       <section className="container quiet-callout">
         <div>
           <h2>Missa inte nästa konsert.</h2>

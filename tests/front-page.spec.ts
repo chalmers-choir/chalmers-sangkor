@@ -28,6 +28,7 @@ test("owner composes the fixed-hero homepage, previews, publishes", async ({
     await page.request.get("/api/admin/front-page/")
   ).json();
   const title = `Röster ${info.project.name}\nför oss\nsamman.`;
+  await page.getByRole("button", { name: "Redigera", exact: true }).click();
   await page.getByLabel("Rubrik", { exact: true }).fill(title);
   await page.getByLabel("Inledningstext").fill("Vår nya gemenskap i musiken.");
   await page.getByLabel("Knapp 1 · text").fill("Våra livekonserter");
@@ -43,8 +44,10 @@ test("owner composes the fixed-hero homepage, previews, publishes", async ({
   )!;
   expect(alternative.label).toContain("filversion");
   await photo.selectOption(alternative.value);
-  const recruitment = page.getByLabel("Visa rekrytering", { exact: true });
-  await recruitment.uncheck();
+  await page.getByRole("button", { name: "Klart", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Dölj rekrytering", exact: true })
+    .click();
   const bookingUp = page.getByRole("button", {
     name: "Flytta bokning uppåt",
     exact: true,

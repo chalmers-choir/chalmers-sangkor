@@ -2,7 +2,7 @@ import "server-only";
 import { contentDatabase } from "@/db/server";
 import { and, eq, sql } from "drizzle-orm";
 import { publicationUnits } from "@/db/schema";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife, cacheTag, io } from "next/cache";
 import { library } from "@/lib/media/server";
 import { imageVersion } from "@/lib/media/contract";
 import { requireWebsitePermission } from "@/lib/auth/server";
@@ -17,12 +17,20 @@ function store() {
   return publicationStore(contentDatabase(), "concert", concertContract);
 }
 export async function readPublishedConcerts() {
+  await io();
+  return cachedReadPublishedConcerts();
+}
+async function cachedReadPublishedConcerts() {
   "use cache";
   cacheLife("days");
   cacheTag("publications");
   return store().publishedList();
 }
 export async function readPublishedConcert(slug?: string) {
+  await io();
+  return cachedReadPublishedConcert(slug);
+}
+async function cachedReadPublishedConcert(slug?: string) {
   "use cache";
   cacheLife("days");
   cacheTag("publications");
@@ -41,6 +49,10 @@ export async function readPublishedConcert(slug?: string) {
   return row?.current ? concertContract.parse(row.current) : null;
 }
 export async function readConcertCollections() {
+  await io();
+  return cachedReadConcertCollections();
+}
+async function cachedReadConcertCollections() {
   "use cache";
   cacheLife("hours");
   cacheTag("publications");

@@ -20,8 +20,6 @@ async function startServer(env: NodeJS.ProcessEnv, base = env.WEBSITE_URL!) {
   server = Bun.spawn(
     [
       "node",
-      "--require",
-      "./tests/media/blob-preload.cjs",
       "node_modules/next/dist/bin/next",
       "start",
       "--hostname",
@@ -65,10 +63,7 @@ try {
     ...local,
     EXPOSE_TESTING_API: "1",
     NEXT_DIST_DIR: ".next-build",
-    NODE_OPTIONS: `--require=${join(process.cwd(), "tests/media/blob-preload.cjs")}`,
-    TEST_BLOB_DIRECTORY: join(directory, "blobs"),
-    BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_disposable_000000000000000000000000",
-    VERCEL_BLOB_CALLBACK_URL: local.WEBSITE_URL,
+    MEDIA_DIRECTORY: join(directory, "blobs"),
   };
   oidcIssuer = Bun.spawn(["bun", "tests/oidc/issuer.ts"], {
     env,
@@ -92,20 +87,12 @@ try {
   if (!issuerReady) throw new Error("Controlled OIDC issuer did not start.");
   await run(["bun", "run", "db:migrate"], env);
   await run(["bun", "run", "db:migrate"], env);
-  await run(
-    ["bun", "--preload", "./tests/media/blob-preload.cjs", "scripts/seed.ts"],
-    env,
-  );
-  await run(
-    ["bun", "--preload", "./tests/media/blob-preload.cjs", "scripts/seed.ts"],
-    env,
-  );
+  await run(["bun", "scripts/seed.ts"], env);
+  await run(["bun", "scripts/seed.ts"], env);
   await run(
     [
       "bun",
       "test",
-      "--preload",
-      "./tests/media/blob-preload.cjs",
       "tests/integration/publication.test.ts",
       "tests/integration/concert-collection.test.ts",
       "tests/integration/contacts-contract.test.ts",
@@ -114,6 +101,7 @@ try {
       "tests/integration/media.test.ts",
       "tests/integration/media-lifecycle.test.ts",
       "tests/integration/media-import.test.ts",
+      "tests/integration/private-storage.test.ts",
     ],
     env,
   );
@@ -126,7 +114,11 @@ try {
   publicEnv.OIDC_CLIENT_SECRET = "";
   publicEnv.OIDC_REDIRECT_URI = "";
   publicEnv.WEBSITE_SESSION_SECRET = "";
-  await run(["bun", "run", "build"], publicEnv);
+  await run(["bun", "run", "build"], {
+    ...publicEnv,
+    DATABASE_URL: "",
+    MEDIA_DIRECTORY: "",
+  });
   await startServer(publicEnv, env.WEBSITE_URL!);
   await run(
     ["bun", "test", "tests/integration/public-content-boundary.test.ts"],
@@ -139,8 +131,6 @@ try {
     [
       "bun",
       "test",
-      "--preload",
-      "./tests/media/blob-preload.cjs",
       "tests/integration/choir-boundary.test.ts",
       "tests/integration/faqs-boundary.test.ts",
       "tests/integration/front-page-boundary.test.ts",
@@ -154,8 +144,6 @@ try {
     [
       "bun",
       "test",
-      "--preload",
-      "./tests/media/blob-preload.cjs",
       "tests/integration/auth-boundary.test.ts",
       "tests/integration/concert-boundary.test.ts",
       "tests/integration/media-boundary.test.ts",

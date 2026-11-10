@@ -180,8 +180,8 @@ export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
       });
     },
     async complete(id: string, pathname: string) {
-      // The caller is a verified SDK callback or an authorized owner recovery.
-      // Lock before reading bytes so concurrent callback retries commit once.
+      // The caller is an authenticated upload or an authorized owner recovery.
+      // Lock before reading bytes so concurrent completion retries commit once.
       await db.transaction(async (tx) => {
         if (!/^[a-f0-9-]{36}$/.test(id))
           throw new PublicationError("Ogiltig uppladdning.", 422);
@@ -211,7 +211,7 @@ export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
           return;
         }
         if (row.deletionPending) {
-          // A valid provider callback may arrive after a token expired or a prior cleanup.
+          // A transfer may finish after its reservation expired or a prior cleanup.
           // Keep the tombstone so a late upload can only trigger another cleanup.
           if (row.expiresAt.getTime() <= Date.now()) {
             let cleanupComplete = false;

@@ -1,6 +1,6 @@
 import "server-only";
 import { contentDatabase } from "@/db/server";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife, cacheTag, io } from "next/cache";
 import { requireWebsitePermission } from "@/lib/auth/server";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import {
@@ -16,6 +16,10 @@ function store() {
   );
 }
 export async function readPublishedRecruitment() {
+  await io();
+  return cachedReadPublishedRecruitment();
+}
+async function cachedReadPublishedRecruitment() {
   "use cache";
   cacheLife("days");
   cacheTag("publications");

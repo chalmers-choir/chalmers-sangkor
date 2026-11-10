@@ -1,6 +1,6 @@
 import "server-only";
 import { contentDatabase } from "@/db/server";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife, cacheTag, io } from "next/cache";
 import { requireWebsitePermission } from "@/lib/auth/server";
 import { library } from "@/lib/media/server";
 import { imageVersion } from "@/lib/media/contract";
@@ -11,6 +11,10 @@ function store() {
   return publicationStore(contentDatabase(), "choir", choirContract);
 }
 export async function readPublishedChoirs() {
+  await io();
+  return cachedReadPublishedChoirs();
+}
+async function cachedReadPublishedChoirs() {
   "use cache";
   cacheLife("days");
   cacheTag("publications");

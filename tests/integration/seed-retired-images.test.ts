@@ -44,10 +44,11 @@ test("repeated seed preserves edited units after their original images are retir
     for (const id of [originalHeroImage.id, originalChoirImages[0].id])
       expect((await library.remove(id)).removed).toBe(true);
     setSystemTime();
-    const seed = Bun.spawn(
-      ["bun", "--preload", "./tests/media/blob-preload.cjs", "scripts/seed.ts"],
-      { env: process.env, stdout: "ignore", stderr: "inherit" },
-    );
+    const seed = Bun.spawn(["bun", "scripts/seed.ts"], {
+      env: process.env,
+      stdout: "ignore",
+      stderr: "inherit",
+    });
     expect(await seed.exited).toBe(0);
     expect(await front.read(frontPageId)).toEqual(hero);
     expect(await choir.read("choir:kk")).toEqual(kk);

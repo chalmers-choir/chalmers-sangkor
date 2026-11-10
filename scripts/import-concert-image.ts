@@ -6,10 +6,6 @@ import { mediaStore } from "../src/lib/media/store";
 import { privateStorage } from "../src/lib/media/storage";
 import { originalConcert } from "../src/content/concert-import";
 export async function importConcertImage(db: PublicationDatabase) {
-  if (!process.env.BLOB_READ_WRITE_TOKEN)
-    throw new Error(
-      "Private concert photo import requires BLOB_READ_WRITE_TOKEN. For disposable local fixtures run bun run local:media seed [local-db-directory].",
-    );
   const library = mediaStore(db, privateStorage);
   const id = "796c8ea8-9d3d-4e69-8c91-81e01525e001";
   const existing = await library.pending(id).catch((error) => {

@@ -37,7 +37,7 @@ persistent volume. Data is discarded on cleanup. Never use Docker prune for
 this workflow. `compose.yaml` and legacy `db:up`/`db:down` remain available for
 existing persistent databases, but are not used by disposable development/tests.
 Multiple worktrees can run `local:up` concurrently. A second `up` in the same
-checkout refuses to overwrite its environment; stop the app before cleanup. The simulated media fixture is separate; capture its
+checkout refuses to overwrite its environment; stop the app before cleanup. The private local media directory is separate; capture its
 ownership token and remove only its matching directory as shown in
 [operations](docs/operations.md).
 
@@ -58,9 +58,10 @@ Saving or activating a stale version rejects the change. The shared publication
 contract invokes reference validation inside each save/import/activation
 transaction, including locked ready immutable image references.
 
-Public concert reads are request-time database reads, without a shared data
-cache or Full Route Cache. Server Actions request `revalidatePath` for home, list
-and detail to invalidate the owner's previously visited/prefetched route state.
+Public concert reads fill tagged caches at runtime, after the static shell.
+Builds contain no database snapshots. Server Actions expire the publication tag
+and request `revalidatePath` for home, list and detail to invalidate the owner's
+previously visited/prefetched route state.
 A durable pending revision is committed with activation. A synchronous refresh
 failure reports that publication succeeded but refresh is pending; the editor's
 retry only requests invalidation and never repeats publication. Pending
@@ -78,7 +79,7 @@ bun run test:server
 ```
 
 `test:server` creates fresh disposable Docker PostgreSQL, migrates twice, runs
-the seed twice, builds with the disposable database and fixture storage, starts
+the seed twice, builds without content-service credentials, starts
 the production server and a controlled OIDC issuer, and runs publication,
 concurrency, recovery and HTTP authorization checks,
 public link/landmark checks, and Playwright desktop/mobile workflows. Browser
@@ -89,7 +90,7 @@ own container in `finally`. A failed check leaves traces in `test-results/`.
 It uses `.next-build` so a running development server's `.next` stays intact.
 Install a browser once with `bunx playwright install chromium` if needed.
 
-For manual production-server checks using your disposable database and a real configured private Blob store (the local fixture launcher only runs `dev` and `seed`):
+For manual production-server checks, use your disposable database and its private `MEDIA_DIRECTORY` (the local media launcher only runs `dev` and `seed`):
 
 ```sh
 bun run build
@@ -97,12 +98,13 @@ bun --env-file=.local/runtime.env run start
 bun --env-file=.local/runtime.env run check:server
 ```
 
-Deploy the server build to Vercel only after the checks in [operations](docs/operations.md), using a separate Neon database and environment-specific `WEBSITE_URL`, OIDC client settings, `WEBSITE_SESSION_SECRET` and `DATABASE_URL`. This is not a static
+For Docker/Portainer deployment, image publishing and the public-release checklist,
+see [infrastructure](infrastructure/README.md). Deploy only after the checks in
+[operations](docs/operations.md), using a separate production database and environment-specific `WEBSITE_URL`, OIDC client settings, `WEBSITE_SESSION_SECRET` and `DATABASE_URL`. This is not a static
 export; `out/` is no longer produced. Builds never migrate, seed or create accounts and use local fonts/photos.
-Current prerendering requires content database and private Blob access; the
-service-free-build requirement remains blocked as documented in
-[operations](docs/operations.md#known-verification-blockers). No production deployment or domain
-switch has occurred. Hosted login/media/publication proof remains a later gate.
+Public content and image placeholders are loaded at runtime, so builds need no
+database, authentication or storage credentials. No production deployment or domain
+switch has occurred. Hosted login/media/publication proof remains a release gate.
 
 ## Content persistence and authentication
 
@@ -111,7 +113,7 @@ login. The server lazily shares one database connection pool across editorial,
 publication and media services; stores and requests do not open
 new pools. CLI commands own and close their separate connections. Keep runtime
 and migration URLs selected as described in [operations](docs/operations.md).
-Private originals additionally require the private Blob configuration.
+Private originals additionally require an absolute, writable `MEDIA_DIRECTORY` outside the public web root.
 
 CSK Hub settings configure login and current website permissions. They are not
 required to initialize content storage, serve public content/media or warm
@@ -151,13 +153,14 @@ compatibility package does not replace the native `tsc` command.
 
 ## Private images
 
-The initial concert, choir and front-page photos are imported explicitly into a private Blob store. `db:seed`
-requires its server-only `BLOB_READ_WRITE_TOKEN`; normal builds need no database,
-auth or Blob credentials. For disposable local editing with simulated storage,
-use `bun run local:media seed` and `bun run local:media dev` after local migration.
-The full test-server pipeline selects its own isolated storage fixture boundary.
-See [private image operations](docs/private-media.md) for upload limits, editor
-recovery, cache/reference behavior and the deferred hosted pre-launch checklist.
+The initial concert, choir and front-page photos are imported explicitly into a
+private filesystem directory. `db:seed` requires `DATABASE_URL` and an absolute
+`MEDIA_DIRECTORY`; builds require neither. Portainer mounts a persistent private
+Docker volume there. Uploads pass through authenticated application handlers and
+are bounded to 12 MiB, checked with sharp, and published under immutable keys.
+For disposable local editing, run `bun run local:media seed` and
+`bun run local:media dev` after migration. Tests use the same filesystem adapter
+with an isolated temporary directory. See [private image operations](docs/private-media.md).
 
 ## Database migrations
 
@@ -170,7 +173,7 @@ bun --env-file=.local/runtime.env run db:check
 Review generated SQL before applying it. The existing concert/performance,
 publication, and media tables are preserved. The named Hub cutover cleanup
 migration drops only the obsolete local identity tables. Back up first and use a
-separate administrative connection for reviewed Neon migrations and a runtime
+separate administrative connection for reviewed PostgreSQL migrations and a runtime
 connection for the application. See [operations](docs/operations.md) for the
 required recovery procedure.
 

@@ -1,6 +1,5 @@
 import "server-only";
 import { contentDatabase } from "@/db/server";
-import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import {
   requireWebsitePermission,
   AdminAccessError,
@@ -39,7 +38,7 @@ export function mediaFailure(error: unknown) {
     return Response.json({ error: error.message }, { status: error.status });
   if (error instanceof SyntaxError)
     return Response.json({ error: "Ogiltig begäran." }, { status: 400 });
-  // Blob credentials/locations never belong in responses.
+  // Private storage paths never belong in responses.
   console.error(
     "Private image operation failed:",
     error instanceof Error ? error.name : "UnknownError",
@@ -50,55 +49,82 @@ export function mediaFailure(error: unknown) {
   );
 }
 export async function uploadRequest(request: Request) {
-  const body = (await request.json()) as HandleUploadBody;
+  const actor = await ownerMediaWrite(request, "media.upload");
+  const id = new URL(request.url).searchParams.get("id") ?? "";
+  const pending = await library().pending(id);
   if (
-    body?.type !== "blob.generate-client-token" &&
-    body?.type !== "blob.upload-completed"
+    pending.ready ||
+    pending.deletionPending ||
+    pending.expiresAt.getTime() <= Date.now()
   )
-    throw new PublicationError("Ogiltig uppladdning.", 422);
-  // Provider callbacks are authenticated by the SDK signature, separately from browser sessions.
-  return handleUpload({
-    request,
-    body,
-    async onBeforeGenerateToken(pathname, payload) {
-      const actor = await ownerMediaWrite(request, "media.upload");
-      const pending = await library().pending(payload ?? "");
-      if (
-        pending.pathname !== pathname ||
-        pending.ready ||
-        pending.deletionPending ||
-        pending.expiresAt.getTime() <= Date.now()
-      )
+    throw new PublicationError(
+      "Uppladdningen har löpt ut. Välj filen igen.",
+      409,
+    );
+  if (
+    request.headers.get("content-type") !== pending.contentType ||
+    !request.body
+  )
+    throw new PublicationError("Filtypen stämmer inte med beställningen.", 422);
+  const deadline = Math.min(
+    pending.expiresAt.getTime(),
+    actor.permissionCheckedAt + 299_999,
+    actor.sessionExpiresAt,
+  );
+  await library().constrainPending(id, new Date(deadline));
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      size += part.value.byteLength;
+      if (size > pending.size || Date.now() >= deadline)
         throw new PublicationError(
-          "Uppladdningen har löpt ut eller stämmer inte. Välj filen igen.",
+          "Filen är för stor eller uppladdningen har löpt ut.",
           422,
         );
-      const validUntil = Math.min(
-        pending.expiresAt.getTime(),
-        actor.permissionCheckedAt + 299_999,
-        actor.sessionExpiresAt,
+      chunks.push(part.value);
+    }
+  } finally {
+    await reader.cancel();
+  }
+  if (size !== pending.size || Date.now() >= deadline)
+    throw new PublicationError(
+      "Filstorleken stämmer inte eller uppladdningen har löpt ut.",
+      422,
+    );
+  await ownerMediaWrite(request, "media.upload");
+  try {
+    await privateStorage.put(
+      pending.pathname,
+      Buffer.concat(chunks),
+      pending.contentType,
+    );
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    // A completed transfer may be retried after a lost response; never replace its bytes.
+    const existing = await privateStorage.get(pending.pathname);
+    if (
+      !existing?.stream ||
+      !Buffer.from(await new Response(existing.stream).arrayBuffer()).equals(
+        Buffer.concat(chunks),
+      )
+    )
+      throw new PublicationError(
+        "Originalet finns redan. Välj filen igen.",
+        409,
       );
-      if (validUntil <= Date.now())
-        throw new PublicationError(
-          "Behörigheten behöver kontrolleras igen innan uppladdningen kan starta. Försök igen.",
-          503,
-        );
-      await library().constrainPending(pending.id, new Date(validUntil));
-      return {
-        allowedContentTypes: [pending.contentType],
-        maximumSizeInBytes: pending.size,
-        validUntil,
-        addRandomSuffix: false,
-        allowOverwrite: false,
-        tokenPayload: pending.id,
-      };
-    },
-    async onUploadCompleted({ blob, tokenPayload }) {
-      if (!tokenPayload || !blob || typeof blob.pathname !== "string")
-        throw new PublicationError("Ogiltig uppladdningsbekräftelse.", 422);
-      await library().complete(tokenPayload, blob.pathname);
-    },
-  });
+  }
+  await library().complete(id, pending.pathname);
+  const completed = await library().pending(id);
+  if (!completed.ready || completed.deletionPending)
+    throw new PublicationError(
+      "Uppladdningen har löpt ut. Välj filen igen.",
+      409,
+    );
+  return { ready: true };
 }
 export async function deliverImage(
   request: Request,

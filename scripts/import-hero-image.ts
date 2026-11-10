@@ -7,10 +7,6 @@ import {
   originalHeroImage,
 } from "../src/content/front-page-import";
 export async function importHeroImage(db: PublicationDatabase) {
-  if (!process.env.BLOB_READ_WRITE_TOKEN)
-    throw new Error(
-      "Private hero photo import requires BLOB_READ_WRITE_TOKEN.",
-    );
   const library = mediaStore(db, privateStorage);
   const existing = await library
     .pending(originalHeroImage.id)

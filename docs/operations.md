@@ -6,7 +6,12 @@ been performed.
 
 ## Environments and deployment
 
-Keep local, preview and production in separate databases, private Blob stores,
+The Docker/Portainer deployment stack, GHCR publishing workflow and release gates
+are documented in [infrastructure](../infrastructure/README.md). That pipeline
+runs PostgreSQL and private filesystem media on the Docker host. Builds no longer
+need content services; hosted acceptance and restore checks are still required.
+
+Keep local, preview and production in separate databases, private media volumes,
 Hub clients, OIDC credentials and website cookie secrets. Each Hub client must
 register exactly `https://<website-host>/api/auth/callback/` (including the final
 slash), use the matching exact issuer and client ID, and enable the trusted-client
@@ -20,16 +25,15 @@ and deployment environment. Confirm the runtime role has the read/write
 permissions required by the application and the migration role can apply the
 reviewed DDL; validate grants in the target environment.
 
-For Neon use a pooled connection for the server runtime and a separate direct
-administrative connection for migrations. Drizzle reads **`DATABASE_URL`** for
-both; inject the administrative URL as `DATABASE_URL` only into the protected
-migration process, and inject the pooled URL into the application. Do not pass
-connection strings on command lines or print them. The disposable local setup
-uses the same variable with its own local connection.
+Use a restricted runtime connection for the server and a separate administrative
+connection for migrations. Drizzle reads **`DATABASE_URL`** for both; inject the
+administrative URL only into protected operator tooling. The Portainer stack
+provides explicit runtime-role bootstrap and migrations; see the infrastructure
+guide. Never print connection strings or put them in command arguments.
 
 Content persistence is initialized independently of authentication. Public pages,
 published image delivery and public-image warming use the environment's
-`DATABASE_URL` (and private Blob configuration for image bytes), without requiring
+`DATABASE_URL` (and private MEDIA_DIRECTORY for image bytes), without requiring
 OIDC settings or `WEBSITE_SESSION_SECRET`. A lazy process-lifetime pool is shared
 by server content stores. Authentication uses no local database adapter or auth
 tables. CLI processes continue to create and close their own connections.
@@ -43,13 +47,12 @@ endpoints, account setup tools, auth adapter or local identity tables.
    The account-retirement migration permanently removes local identity rows.
 2. Roll out and verify Hub-only server code while the old tables are still
    present. Builds need no Hub or cookie secrets and
-   never migrate, seed or create an account. Content prerendering currently needs
-   the runtime database and private Blob configuration; see the service-free-build
-   blocker below. A rollback of application code does not
+   never migrate, seed or create an account. Content reads and image placeholders start at runtime, outside the static shell;
+   builds need no database, media directory or authentication credentials. A rollback of application code does not
    reverse migrations or publications; restore to an isolated database first
    and assess data loss and schema compatibility before any recovery cutover.
 3. On a first setup only, explicitly run `db:seed` with the target database and
-   private Blob token in a protected operator environment. It imports initial
+   private media directory in a protected operator environment. It imports initial
    content and originals, preserving existing edited publication units; it is
    not a normal build or deploy step.
 4. Run the controlled-issuer HTTP and browser checks. Before cutover, complete
@@ -74,7 +77,7 @@ endpoints, account setup tools, auth adapter or local identity tables.
 A PostgreSQL custom-format `pg_dump` is a consistent database snapshot. A
 pre-cleanup backup may contain sensitive content, old password hashes and
 sessions: encrypt it, restrict access, set retention, and test recovery. It does
-**not** contain Blob bytes.
+**not** contain image bytes.
 Keep a separately protected backup of every required original using its immutable
 object key, including versions referenced by drafts, visible or hidden current
 publications. Coordinate the database
@@ -136,48 +139,32 @@ rollback to password-based code because that code requires the dropped schema
 and old identity rows. Preserve the backup and originals until recovery is
 accepted.
 
-## Build trace inspection
+## Build and packaging verification
 
-After a fresh `bun run build`, inspect the route `.nft.json` manifests under
-`.next/server/app` (or `.next-build/server/app` for `test:server`). The media and
-upload routes should trace `@vercel/blob`, `sharp`, and the platform's native
-sharp module and libvips; search all route manifests for `scripts/media-import/`
-and `tests/`, which should be absent. This checks the local build's trace, not a
-Vercel Linux deployment. On the local macOS arm64 build the manifests included
-Blob, sharp, the Darwin arm64 `.node` binary and libvips; hosted packaging and
-runtime remain to be verified on the actual preview deployment.
+A production build with `DATABASE_URL`, `MEDIA_DIRECTORY`, OIDC and website-cookie
+settings explicitly empty must pass. `scripts/test-server.ts` performs this
+check before serving the seeded disposable content. Tagged publication caches
+are filled at runtime, behind `io()` boundaries; the public shell has Suspense
+fallbacks. Dynamic concert paths no longer query content in `generateStaticParams`.
+No build migrates, seeds or opens private originals.
 
-For example, inspect the media route and check all route manifests with:
-
-```sh
-rg 'node_modules/(@vercel/blob|sharp|@img/sharp)' '.next/server/app/media/[id]/route.js.nft.json'
-rg 'scripts/media-import/|tests/' .next/server/app --glob '*.nft.json'
-```
-
-The second command should print nothing. Inspect the native module and libvips
-entries as well as the package names; a local trace is platform-specific.
+The standalone image must contain sharp and its Linux native library, public
+assets and `.next/static`; `.env` files, test fixtures and import originals must
+not appear in the application image. The separate operator tooling image does
+contain the initial import sources. Inspect `.nft.json` manifests and exercise
+optimized images on the actual hosted Linux container.
 
 ## Known verification blockers
 
-Ticket 01 separates content persistence from authentication. The service-free-build requirement remains outside this focused refactor, as
-agreed during implementation on 6 November 2026. Verification also exposed the
-following pipeline limitations:
+The local controlled issuer now decodes form-encoded Basic credentials, fixing
+the initial `invalid_client` test failure. Browser tests use the current homepage
+and recruitment dialogs and visibility controls. Service-free builds no longer bake published
+snapshots into the image. Require the complete combined suite, including instant
+navigation, rather than relying on isolated checks.
 
-- **Service-free builds:** `generateStaticParams` for concert details calls
-  `warmPublicImages` and reads published concerts; public rendering also reads
-  published database snapshots. A build with `DATABASE_URL`, `BLOB_READ_WRITE_TOKEN`,
-  OIDC and website-cookie settings explicitly empty fails while collecting
-  concert page data. Changing build/prerender behavior needs separate work.
-  Removing authentication configuration alone now succeeds with isolated content
-  storage. No build performs migrations, seeding or account creation.
-- **Combined server suite (observed, attribution unresolved):** after HTTP tests change concert visibility and
-  replace a choir image, `check:server` can find stale prerendered pages linking
-  to the now-hidden concert or withdrawn media after a server restart. The link
-  check and browser workflows should also be run against fresh disposable
-  fixtures to distinguish this cache/fixture problem from authorization failures.
-  Do not treat a passing isolated run as a passing combined pipeline.
-
-- **Hub acceptance:** this change has not yet been exercised against the deployed
-  CSK Hub provider. Complete the cross-repository login, two-factor, consent,
-  permission withdrawal and real upload acceptance flow before production
-  cutover. Local controlled-issuer checks are not a substitute.
+- **Hub acceptance:** complete real deployed CSK Hub login, two-factor, consent,
+  permission withdrawal and uploads before production cutover. Controlled-issuer
+  tests do not establish hosted provider compatibility.
+- **Hosted storage/recovery:** test persistent volume permissions, real HTTPS
+  upload limits, reference-based delivery and matching database/media restoration
+  in a new isolated stack. No production deployment or domain switch has occurred.

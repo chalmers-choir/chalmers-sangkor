@@ -1,7 +1,8 @@
 # Navigation and motion
 
-The public site uses Cache Components to prerender published content from the
-database. `NavigationPrefetch` warms the bounded public inventory with the
+The public site uses Cache Components for static shells and runtime publication
+caches. Database content starts behind Suspense boundaries and is not embedded
+during builds. The concert listing keeps its fixed introduction in the shell. `NavigationPrefetch` warms the bounded public inventory with the
 documented router API. Newly published concert routes can still need a server
 request on their first visit. Actual concert action
 links use supported `prefetch={true}` to prepare their full route when visible.
@@ -32,8 +33,8 @@ Each page owns a `PageTransition` before its first DOM node. The layout has no
 transition wrapper. The live root keeps the footer outside the changing page snapshot. The header
 is isolated in its own unanimated snapshot so it stays visible when a scrolled
 card-to-detail navigation resets the viewport to the top. Shared photo names are unique to each choir/concert and
-activate only for explicitly tagged deeper/return links. There are no dynamic
-loading boundaries or reordering lists that need separate animation patterns.
+activate only for explicitly tagged deeper/return links. Database-backed sections stream behind loading boundaries; static navigation
+and the concert-list introduction stay in the initial shell.
 
 The original React Bits homepage headline reveal is preserved. Directional transitions
 start immediately, run concurrently, and pass pointer events through to the live

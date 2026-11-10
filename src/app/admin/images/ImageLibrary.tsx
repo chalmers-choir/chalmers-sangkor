@@ -4,7 +4,6 @@ import Link from "@/app/admin/AdminLink";
 import Image from "next/image";
 import { Dialog } from "@base-ui/react/dialog";
 import { Pencil, Plus, X } from "lucide-react";
-import { upload } from "@vercel/blob/client";
 import {
   imageAddress,
   imageChoiceLabel,
@@ -59,12 +58,18 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
         size: file.size,
       });
       setUploadId(prepared.id);
-      await upload(prepared.pathname, file, {
-        access: "private",
-        handleUploadUrl: "/api/admin/media/upload/",
-        clientPayload: prepared.id,
-        contentType: file.type,
-      });
+      const uploaded = await fetch(
+        `/api/admin/media/upload/?id=${encodeURIComponent(prepared.id)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": file.type },
+          body: file,
+        },
+      );
+      if (!uploaded.ok) {
+        const failure = await uploaded.json();
+        throw new Error(failure.error ?? "Uppladdningen misslyckades.");
+      }
       setMessage("Originalet är uppladdat. Väntar på bildkontroll…");
       for (let attempt = 0; attempt < 12; attempt++) {
         const next = await refresh();

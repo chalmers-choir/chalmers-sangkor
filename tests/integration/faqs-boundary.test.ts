@@ -59,10 +59,11 @@ test("FAQ drafts are private, ordered, reimportable and independently published"
   const choirPublished = await (await fetch(choirUrl, { headers })).json();
   expect((await choirAct("restore", choirPublished.version)).status).toBe(422);
   const saved = await read();
-  const seed = Bun.spawn(
-    ["bun", "--preload", "./tests/media/blob-preload.cjs", "scripts/seed.ts"],
-    { env: process.env, stdout: "ignore", stderr: "inherit" },
-  );
+  const seed = Bun.spawn(["bun", "scripts/seed.ts"], {
+    env: process.env,
+    stdout: "ignore",
+    stderr: "inherit",
+  });
   expect(await seed.exited).toBe(0);
   expect(await read()).toEqual(saved);
   expect((await act("publish", saved.version)).status).toBe(200);

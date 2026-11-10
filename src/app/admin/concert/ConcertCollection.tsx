@@ -3,7 +3,6 @@ import Link from "@/app/admin/AdminLink";
 import { Dialog } from "@base-ui/react/dialog";
 import { Plus, X } from "lucide-react";
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import type { ownerConcerts } from "@/lib/concerts/server";
 import { stockholmInput } from "@/lib/concerts/time";
 import { concertAction } from "./actions";
@@ -17,7 +16,6 @@ export function ConcertCollection({
   const [error, setError] = useState("");
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
-  const router = useRouter();
   const groups = new Map<string, typeof initial>();
   for (const state of initial) {
     const date = state.working.performances[0]?.date;
@@ -59,10 +57,14 @@ export function ConcertCollection({
                         title,
                       });
                       if ("error" in result) setError(result.error);
-                      else
-                        router.push(
+                      else {
+                        setOpen(false);
+                        // Query-only client navigation retained stale editor state in production.
+                        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+                        window.location.assign(
                           `/admin/concert/?id=${encodeURIComponent(result.state.id)}`,
                         );
+                      }
                     } catch {
                       setError("Konserten kunde inte skapas. Försök igen.");
                     }

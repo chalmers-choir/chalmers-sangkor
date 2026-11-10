@@ -3,9 +3,8 @@
 The Hub Admin opens **Images** to upload a JPEG, PNG or WebP (maximum 12 MiB),
 enter its image description and any known credit. Concerts can select an image
 from the library; a new concert needs no image. Image descriptions and credits
-are captured from the library, while focal controls are not exposed. The browser sends original bytes directly to private
-Vercel Blob. Application handlers only issue authorized tokens and receive
-completion events.
+are captured from the library, while focal controls are not exposed. The browser sends original bytes to the authenticated application upload route,
+which writes to a private filesystem volume outside the public web root.
 A library image becomes available after the server retrieves its expected
 private object and decodes all pixels: claimed MIME alone is insufficient.
 Only still images up to 40 megapixels and 12,000 px per side are accepted.
@@ -19,17 +18,16 @@ publications. Earlier publications do not retain otherwise unused image bytes.
 
 ## Configure and import
 
-Use separate **private** Blob stores/tokens for preview and production. Set the
-server-only `BLOB_READ_WRITE_TOKEN`; never expose it with `NEXT_PUBLIC_`. The
-installed SDK verifies provider callback signatures independently of browser
-sessions. Normal token issuance requires both a valid Hub session and explicit
-website permission, including inside `onBeforeGenerateToken`. SDK callbacks must
-be reachable through any preview deployment protection. Configure a callback
-base URL through the SDK's `VERCEL_BLOB_CALLBACK_URL` only when its normal Vercel
-URL selection is inappropriate.
+Use separate private media directories/volumes for local, preview and production.
+Set server-only `MEDIA_DIRECTORY` to an absolute writable path outside `public/`.
+The Portainer stack mounts its named `media-data` volume at `/data/media`, owned
+by UID 1000. No storage provider token or callback URL is used. Each upload
+requires a fresh enough Hub grant and same-origin request. Original bytes are
+published atomically with exclusive creation: concurrent uploads cannot overwrite
+an existing key. Paths accept only generated `images/<uuid>.<extension>` keys.
 
 After reviewed migrations, explicitly run `bun run db:seed` with the target
-`DATABASE_URL` and private Blob token. This imports the existing concert original
+`DATABASE_URL` and private `MEDIA_DIRECTORY`. This imports the existing concert original
 from `scripts/media-import/christmas-concert.webp`, preserving the recorded
 **CFFC, Hannah Oliv** credit. The photo is no longer in `public/`; the import
 source and test fixtures are excluded from Next server file tracing. Import is a
@@ -39,12 +37,12 @@ upgrades only legacy photo addresses across working/current/previous snapshots,
 bumps their optimistic version and retains all copy and per-snapshot credits.
 Repeating it preserves subsequent edits, including library defaults.
 
-If upload transfer finishes but callback persistence fails, the UI reports a
+If upload transfer finishes but completion persistence fails, the UI reports a
 pending check, not a successful usable image. **Check the original again** runs
 a Hub Admin-authorized recovery: retrieve the server-recorded key, decode and check
 the stored bytes, then complete the same pending version transactionally. It
-accepts neither an arbitrary object URL nor an unsigned provider callback.
-Retrying verified callbacks and Hub Admin recovery is idempotent under concurrent
+accepts neither an arbitrary object URL nor a storage pathname.
+Retrying completion and Hub Admin recovery is idempotent under concurrent
 requests. Failed/uncompleted uploads remain unavailable.
 
 ## Reuse, replacement and removal
@@ -67,13 +65,13 @@ The server checks usage again while locking the version; simultaneous
 save/import/publication cannot leave a reference to deleted bytes.
 
 Removal immediately prevents selection and delivery. The screen distinguishes
-**queued cleanup** from **original removed**: an already-issued upload permission
+**queued cleanup** from **original removed**: an upload reservation
 can remain valid for ten minutes, so cleanup waits until that permission expires.
 Use **Försök slutföra borttagningen** after the stated time, or after a temporary
 storage outage. No automatic background worker is required. The server retains
-the original's private key in a nonusable tombstone after cleanup: a late verified
-provider callback removes that object again rather than resurrecting the version.
-Failed late cleanup resurfaces the same authorized retry entry. Cleanup and callbacks
+the original's private key in a nonusable tombstone after cleanup: a late completion
+removes that object again rather than resurrecting the version.
+Failed late cleanup resurfaces the same authorized retry entry. Cleanup and completion
 serialize on the retained row; metadata revision checks remain independent.
 
 ## Deliberate delivery policy
@@ -86,8 +84,8 @@ Admin previews send `Cache-Control: private, no-store, max-age=0`. Successful
 public responses allow 120 seconds of browser caching and 60 seconds of shared
 CDN caching. Cache misses recheck visibility; withdrawal may remain visible in
 existing caches for several minutes. Drafts, missing images and failed responses
-remain uncached. Both routes send `nosniff` and noindex headers. Immutable private
-Blob versions are warmed into the provider's CDN during a database-backed build.
+remain uncached. Both routes send `nosniff` and noindex headers. Private originals are read from the local volume only at runtime. Builds need
+no database or media access and never copy the private volume into the image.
 Public photographs use responsive WebP sizes generated by Next.js on demand;
 the optimizer caches them using the source lifetime with a 60-second minimum.
 The first request for a size can therefore incur a conversion. A tiny cached
@@ -106,21 +104,17 @@ checks cover previously prefetched navigation and fresh reads; amended media
 checks cover retained imagery, private library metadata and visibility-based
 delivery.
 
-## Deterministic local verification
+## Local and hosted verification
 
-No Neon or production Blob credentials are required by `bun run test:server`.
-It creates its own disposable PostgreSQL and test storage directory, applies
-migrations/import twice, builds and serves public pages/images with authentication
-configuration removed (using its disposable database and storage), then restarts
-with a controlled local OIDC issuer for Hub-compatible services/HTTP and
-desktop/mobile browser editing. Published-image warming uses content persistence directly and
-requires no authentication configuration. Only the
-external SDK's `get`/`put`/`del` exports are replaced by `tests/media/blob-preload.cjs`.
-The installed client SDK still issues signed test tokens and verifies callback
-HMACs with an explicitly disposable token. Application code has no request or
-environment switch for accepting unsigned callbacks.
+`bun run test:server` provisions disposable PostgreSQL and a private temporary
+media directory, migrates/imports twice, builds with all content/auth settings
+empty, then serves the seeded content. It uses the production filesystem adapter;
+there is no provider SDK mock or bypass of authorization. The media boundary tests
+exercise session/origin checks, bounded raw uploads, image validation, publication
+and conditional delivery. Storage tests check exclusive writes, ETags, traversal,
+symlink rejection and size limits. Browser tests exercise the real editor.
 
-For a manual local editor, first create a disposable database and migrate it:
+For manual editing:
 
 ```sh
 bun run local:up
@@ -129,38 +123,14 @@ bun run local:media seed
 bun run local:media dev
 ```
 
-The launcher clearly identifies simulated storage. Its fixtures live in a temp
-directory keyed to the local database's ownership token. The library and retained concert photos in
-private/public image delivery work with the curated imported original. Browser
-upload to the real Blob network requires credentials and a reachable callback;
-this fixture mode does not claim to verify that transport. Stop the task's server
-before `bun run local:down`. Remove only that database's named temp fixture
-directory when discarding local data; automated test-server teardown removes its
-entire owned test directory.
+Each local database has a separate temporary directory identified by its ownership
+token. Stop its server before cleanup; remove only that database's owned directory
+as described in operations. The same storage adapter is used in production.
 
-## Deferred hosted pre-launch checklist
-
-The user deferred hosted execution; the local results do **not** establish launch
-readiness. Before launch, use an isolated Vercel preview database and private Blob
-store to verify:
-
-- Real direct browser upload, provider signature/callback reachability and DB
-  completion; both normal completion and Hub Admin recovery after a callback failure.
-- Anonymous/non-admin token denial; oversized, corrupt and disallowed file denial.
-- Anonymous private-object denial, anonymous draft-image denial, Hub Admin preview.
-- Publish/public delivery, hide/show without publishing a draft and withdraw
-  a current reference, including conditional requests and response cache headers.
-- Existing/prefetched browser behavior, and retained originals after hide/show.
-- Explicit replacement selection leaves other placements unchanged; deletion
-  refuses working/hidden-current references.
-- Unused removal, expiry-queued cleanup, storage-outage retry, and a late signed
-  callback after cleanup, using the real private store.
-
-No production deployment, store provisioning or domain switch was performed.
-
-Before the same preview is considered ready, configure its own HTTPS auth URL and
-secret, isolated database and private store, and reachable callback; verify Hub Admin
-login, ordinary User denial, editing and publication across each editor, public URLs
-and metadata at desktop/mobile widths. Record the deployment revision, test date,
-results and named resources without credentials. Remove only those named preview
-resources after retaining the agreed evidence. This checklist remains deferred.
+Before public release, verify actual Linux volume ownership, HTTPS proxy upload
+limits, the full 12 MiB boundary, disconnect/retry behavior, image replacement,
+private previews, hidden-reference withdrawal, public ETags and optimized image
+sizes. Back up both PostgreSQL and the matching private originals while writes
+are frozen. Restore into a new isolated stack and verify permissions and image
+checksums before cutover. Existing external originals must retain their keys and
+bytes during migration. See [Portainer setup](../infrastructure/README.md).

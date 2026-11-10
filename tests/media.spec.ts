@@ -1,14 +1,45 @@
 import { expect, test } from "@playwright/test";
 import { signInWithHub } from "./oidc/browser";
 import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
-import { resolve } from "node:path";
 import { createDatabase } from "../src/db/client";
 import { mediaVersions } from "../src/db/schema";
 import { eq } from "drizzle-orm";
-const { put } = createRequire(resolve(process.cwd(), "package.json"))(
-  "@vercel/blob",
-) as typeof import("@vercel/blob");
+import { privateStorage } from "../src/lib/media/storage";
+const { put } = privateStorage;
+test("owner uploads through the browser into private filesystem storage", async ({
+  page,
+}, info) => {
+  await page.goto("/admin/login/");
+  await signInWithHub(page);
+  await page.getByRole("link", { name: "Bilder" }).click();
+  await page
+    .getByRole("button", { name: "Ladda upp en bild", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", {
+    name: "Ladda upp en bild",
+    exact: true,
+  });
+  const description = `Privat volymuppladdning ${info.project.name}`;
+  await dialog
+    .getByLabel("Bildfil", { exact: false })
+    .setInputFiles("scripts/media-import/christmas-concert.webp");
+  await dialog.getByLabel("Bildbeskrivning", { exact: true }).fill(description);
+  await dialog
+    .getByRole("button", { name: "Ladda upp och kontrollera" })
+    .click();
+  await expect(dialog).not.toBeVisible();
+  await page.reload();
+  await expect(page.getByText(description, { exact: true })).toBeVisible();
+  const images = await (await page.request.get("/api/admin/media/")).json();
+  const uploaded = images.find(
+    (image: { alt: string }) => image.alt === description,
+  );
+  expect(uploaded).toBeTruthy();
+  expect(
+    (await page.request.get(`/api/admin/media/${uploaded.id}/`)).status(),
+  ).toBe(200);
+  expect((await page.request.get(`/media/${uploaded.id}/`)).status()).toBe(404);
+});
 test("owner edits library metadata and selects an image for a concert", async ({
   page,
   browser,
@@ -24,7 +55,7 @@ test("owner edits library metadata and selects an image for a concert", async ({
   );
   expect(
     selected,
-    "signed callback fixture is imported before browser tests",
+    "authenticated upload fixture is imported before browser tests",
   ).toBeTruthy();
   const description = `Privat körbild ${info.project.name}`;
   const row = page.locator(`tr[data-image-id="${selected.id}"]`);
@@ -138,11 +169,7 @@ test("owner chooses replacement deliberately, sees usage protection and confirms
       },
     })
   ).json();
-  await put(prepared.pathname, bytes, {
-    access: "private",
-    contentType: "image/webp",
-    addRandomSuffix: false,
-  });
+  await put(prepared.pathname, bytes, "image/webp");
   expect(
     (
       await page.request.post("/api/admin/media/", {

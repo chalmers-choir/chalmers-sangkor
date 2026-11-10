@@ -7,21 +7,39 @@ test("owner edits, previews, publishes the joint recruitment round", async ({
   await signInWithHub(page);
   await page.getByRole("link", { name: "Rekrytering" }).click();
   await page
-    .getByLabel("Period eller termin")
-    .fill(`Våren ${info.project.name}`);
-  await page.getByLabel("Ansökningens status").selectOption("open");
+    .getByRole("button", { name: "Redigera period eller termin", exact: true })
+    .click();
   await page
-    .getByLabel("Information när ansökan är öppen")
+    .getByRole("dialog")
+    .getByLabel("Period eller termin", { exact: true })
+    .fill(`Våren ${info.project.name}`);
+  await page.getByRole("button", { name: "Klar", exact: true }).click();
+  const status = page.getByRole("switch");
+  await status.check();
+  await page
+    .getByRole("button", { name: "Redigera öppen ansökan", exact: true })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByLabel("Information", { exact: true })
     .fill("Ansök till vår gemensamma kör.");
   await page
-    .getByLabel("Ansökningslänk (https)")
+    .getByLabel("Ansökningslänk (https)", { exact: true })
     .fill("https://example.com/apply");
+  await page.getByRole("button", { name: "Klar", exact: true }).click();
+  await status.uncheck();
   await page
-    .getByLabel("Information när ansökan är stängd")
+    .getByRole("button", { name: "Redigera stängd ansökan", exact: true })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByLabel("Information", { exact: true })
     .fill("Anmäl ditt intresse.");
   await page
-    .getByLabel("Länk till intresseformulär (https)")
+    .getByLabel("Länk till intresseformulär (https)", { exact: true })
     .fill("https://example.com/interest");
+  await page.getByRole("button", { name: "Klar", exact: true }).click();
+  await status.check();
   await expect(page.getByLabel("Rubrik", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Spara utkast" }).click();
   await expect(page.getByRole("status")).toHaveText("Utkast sparat.");
@@ -52,7 +70,7 @@ test("owner edits, previews, publishes the joint recruitment round", async ({
   await page.goto("/sok-till-koren/");
   await expect(page.getByText(`Våren ${info.project.name}`)).toBeVisible();
   await page.goto("/admin/recruitment/");
-  await page.getByLabel("Ansökningens status").selectOption("closed");
+  await page.getByRole("switch").uncheck();
   await page.getByRole("button", { name: "Spara utkast" }).click();
   await expect(page.getByRole("status")).toHaveText("Utkast sparat.");
   const closedPopup = page.waitForEvent("popup");

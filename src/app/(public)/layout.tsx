@@ -3,16 +3,24 @@ import { TemporaryBanner } from "@/components/TemporaryBanner";
 import { NavigationPrefetch } from "@/components/NavigationPrefetch";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-export default async function PublicLayout({
+import { Suspense } from "react";
+
+async function Banner() {
+  const banner = await readPublishedBanner();
+  return banner && <TemporaryBanner banner={banner} />;
+}
+
+export default function PublicLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const banner = await readPublishedBanner();
   return (
     <>
       <NavigationPrefetch />
-      {banner && <TemporaryBanner banner={banner} />}
+      <Suspense fallback={null}>
+        <Banner />
+      </Suspense>
       <SiteHeader />
       <main id="main">{children}</main>
       <SiteFooter />

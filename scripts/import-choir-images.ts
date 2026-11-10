@@ -10,10 +10,6 @@ export async function importChoirImages(
   db: PublicationDatabase,
   missingIds = originalChoirs.map((choir) => choir.id),
 ) {
-  if (!process.env.BLOB_READ_WRITE_TOKEN)
-    throw new Error(
-      "Private choir photo import requires BLOB_READ_WRITE_TOKEN.",
-    );
   const library = mediaStore(db, privateStorage);
   for (const [i, image] of originalChoirImages.entries()) {
     if (!missingIds.includes(originalChoirs[i].id)) continue;

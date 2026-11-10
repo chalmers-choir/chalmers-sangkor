@@ -1,4 +1,4 @@
-// Explicit local-only fixture launcher; production application code has no fixture switch.
+// Local media uses the same private filesystem storage as production, isolated per database.
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -26,29 +26,23 @@ const state = JSON.parse(
   await readFile(join(localDirectory, "state.json"), "utf8"),
 );
 const directory = join(tmpdir(), `choir-media-${state.token}`);
-const preload = join(process.cwd(), "tests/media/blob-preload.cjs");
 const env = {
   ...process.env,
   ...local,
-  TEST_BLOB_DIRECTORY: directory,
-  BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_disposable_000000000000000000000000",
-  NODE_OPTIONS: `--require=${preload}`,
-  VERCEL_BLOB_CALLBACK_URL: local.WEBSITE_URL,
+  MEDIA_DIRECTORY: directory,
 };
 const args =
   action === "seed"
-    ? ["bun", "--preload", preload, "scripts/seed.ts"]
+    ? ["bun", "scripts/seed.ts"]
     : [
         "node",
-        "--require",
-        preload,
         "node_modules/next/dist/bin/next",
         "dev",
         "--hostname",
         "127.0.0.1",
       ];
 console.log(
-  "Local media fixtures selected: storage responses are simulated; hosted uploads are unverified.",
+  "Private local media directory selected; this uses the production storage adapter.",
 );
 const issuer =
   action === "dev"

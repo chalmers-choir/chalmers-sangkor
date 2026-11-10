@@ -161,7 +161,15 @@ const server = Bun.serve({
         decoded = atob(credentials ?? "");
       } catch {}
       const form = new URLSearchParams(await request.text());
-      const [requestClient, requestSecret] = decoded.split(":");
+      let requestClient = "",
+        requestSecret = "";
+      try {
+        [requestClient, requestSecret] = decoded
+          .split(":")
+          .map((part) => decodeURIComponent(part.replaceAll("+", " ")));
+      } catch {
+        /* Malformed credentials fail the comparison below. */
+      }
       if (
         scheme !== "Basic" ||
         requestClient !== clientId ||

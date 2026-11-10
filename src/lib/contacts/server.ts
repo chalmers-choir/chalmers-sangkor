@@ -1,6 +1,6 @@
 import "server-only";
 import { contentDatabase } from "@/db/server";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife, cacheTag, io } from "next/cache";
 import { library } from "@/lib/media/server";
 import { imageVersion } from "@/lib/media/contract";
 import { requireWebsitePermission } from "@/lib/auth/server";
@@ -10,6 +10,10 @@ function store() {
   return publicationStore(contentDatabase(), "contacts", contactsContract);
 }
 export async function readPublishedContacts() {
+  await io();
+  return cachedReadPublishedContacts();
+}
+async function cachedReadPublishedContacts() {
   "use cache";
   cacheLife("days");
   cacheTag("publications");

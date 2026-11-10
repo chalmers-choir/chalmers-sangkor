@@ -1,6 +1,6 @@
 import type { ImageProps } from "next/image";
 import { SoftImage } from "@/components/SoftImage";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife, cacheTag, io } from "next/cache";
 import sharp from "sharp";
 import { imageVersion } from "@/lib/media/contract";
 import { library } from "@/lib/media/server";
@@ -32,6 +32,7 @@ export async function PublishedImage({ alt, ...props }: ImageProps) {
   const src = typeof props.src === "string" ? props.src : "";
   const preview = src.startsWith("/api/admin/media/");
   const id = imageVersion(src);
+  if (id) await io();
   const blurDataURL = id
     ? await publishedPlaceholder(id)
     : (staticPlaceholders as Record<string, string>)[src];

@@ -25,10 +25,7 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const adminPage =
     path.startsWith("/admin/") && !path.startsWith("/admin/login/");
-  const signedUploadCallback =
-    path.replace(/\/+$/, "") === "/api/admin/media/upload" &&
-    request.method === "POST";
-  const adminApi = path.startsWith("/api/admin/") && !signedUploadCallback;
+  const adminApi = path.startsWith("/api/admin/");
   if (adminPage || adminApi) {
     try {
       const { actor, cookie, cookieMaxAge } = await refreshWebsiteSession(

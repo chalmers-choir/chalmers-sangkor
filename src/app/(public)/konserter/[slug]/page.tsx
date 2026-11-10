@@ -1,23 +1,21 @@
+import { Suspense } from "react";
 import { site } from "@/content/site";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ConcertDetail } from "@/components/ConcertDetail";
 import {
   readPublishedConcert,
-  readPublishedConcerts,
   readConcertCollections,
 } from "@/lib/concerts/server";
-import { warmPublicImages } from "@/lib/media/warm-public";
-export async function generateStaticParams() {
-  await warmPublicImages();
-  return (await readPublishedConcerts()).map(({ slug }) => ({ slug }));
-}
+// New slugs and visibility must resolve before committing a 200 response.
+export const instant = false;
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const concert = await readPublishedConcert((await params).slug);
+  if (!concert) notFound();
   return concert
     ? {
         title: concert.title,
@@ -26,11 +24,7 @@ export async function generateMetadata({
       }
     : {};
 }
-export default async function ConcertPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+async function ConcertPage({ params }: { params: Promise<{ slug: string }> }) {
   const concert = await readPublishedConcert((await params).slug);
   if (!concert) notFound();
   const { archive } = await readConcertCollections();
@@ -58,5 +52,13 @@ export default async function ConcertPage({
       />
       <ConcertDetail content={concert} isPast={isPast} />
     </>
+  );
+}
+
+export default function Page(props: { params: Promise<{ slug: string }> }) {
+  return (
+    <Suspense fallback={<p role="status">Laddar innehåll…</p>}>
+      <ConcertPage {...props} />
+    </Suspense>
   );
 }

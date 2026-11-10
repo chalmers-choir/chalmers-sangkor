@@ -1,0 +1,68 @@
+# Portainer Docker Standalone: application, private originals and PostgreSQL.
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: choir
+      POSTGRES_USER: choir
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set an administrative password (hex characters)}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U choir -d choir"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+  website:
+    image: ${APP_IMAGE:?Set APP_IMAGE to the published GHCR image digest}
+    restart: unless-stopped
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: postgres://website:${APP_DATABASE_PASSWORD:?Set the runtime password (hex characters)}@db:5432/choir
+      MEDIA_DIRECTORY: /data/media
+      WEBSITE_URL: ${WEBSITE_URL:?Set the public HTTPS origin}
+      OIDC_ISSUER: ${OIDC_ISSUER:?Set the Hub issuer}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?Set the Hub client ID}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?Set the Hub client secret}
+      OIDC_REDIRECT_URI: ${OIDC_REDIRECT_URI:?Set the exact Hub callback URL}
+      WEBSITE_SESSION_SECRET: ${WEBSITE_SESSION_SECRET:?Set a unique session secret}
+    volumes:
+      - media-data:/data/media
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 256
+    mem_limit: 1g
+    cpus: 2
+    stop_grace_period: 30s
+    logging: *logging
+  # Explicit CLI operations only; do not start with the website stack in Portainer.
+  tooling:
+    image: ${TOOLING_IMAGE:?Set TOOLING_IMAGE to the matching tooling digest}
+    profiles: [tools]
+    environment:
+      DATABASE_URL: postgres://choir:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/choir
+      APP_DATABASE_PASSWORD: ${APP_DATABASE_PASSWORD:?Set APP_DATABASE_PASSWORD}
+      MEDIA_DIRECTORY: /data/media
+    volumes:
+      - media-data:/data/media
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    logging: *logging
+volumes:
+  postgres-data:
+  media-data:

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { readPublishedRecruitment } from "@/lib/recruitment/server";
 import { PageTransition } from "@/components/PageTransition";
 import type { Metadata } from "next";
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
     "Lär känna Chalmers Sångkör, våra tre delkörer och en sångartradition som började 1870.",
   alternates: { canonical: "/om-oss/" },
 };
-export default async function AboutPage() {
+async function AboutPage() {
   const recruitment = await readPublishedRecruitment();
   return (
     <PageTransition pageKey="om-oss">
@@ -65,5 +66,13 @@ export default async function AboutPage() {
         {recruitment && <JoinBanner content={recruitment} />}
       </div>
     </PageTransition>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={<p role="status">Laddar innehåll…</p>}>
+      <AboutPage />
+    </Suspense>
   );
 }

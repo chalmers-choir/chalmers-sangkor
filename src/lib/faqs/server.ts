@@ -1,6 +1,6 @@
 import "server-only";
 import { contentDatabase } from "@/db/server";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife, cacheTag, io } from "next/cache";
 import { requireWebsitePermission } from "@/lib/auth/server";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import { faqsContract, faqsId } from "./contract";
@@ -8,6 +8,10 @@ function store() {
   return publicationStore(contentDatabase(), "faqs", faqsContract);
 }
 export async function readPublishedFaqs() {
+  await io();
+  return cachedReadPublishedFaqs();
+}
+async function cachedReadPublishedFaqs() {
   "use cache";
   cacheLife("days");
   cacheTag("publications");
