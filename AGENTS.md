@@ -7,3 +7,17 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Agent skills
+
+### Issue tracker
+
+Use GitHub Issues for specs, tickets, and issue comments. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Use the default triage vocabulary when reading or applying issue labels. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Use the single-context layout when exploring domain terminology or architecture decisions. See `docs/agents/domain.md`.
