@@ -1,0 +1,425 @@
+/* History pages use a quiet, documentary reading rhythm. */
+.archive-page {
+  --archive-accent: #000;
+  padding-bottom: 96px;
+}
+.archive-heading {
+  padding-block: 34px 28px;
+}
+.archive-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #5b5e64;
+  font-size: 0.78rem;
+  text-decoration: none;
+}
+.archive-back:hover,
+.archive-related a:hover {
+  color: #000;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.archive-heading h1 {
+  max-width: 1000px;
+  margin-top: 28px;
+  font-size: clamp(3.2rem, 7.4vw, 7.2rem);
+  line-height: 0.98;
+}
+.archive-heading-rule {
+  display: block;
+  width: 74px;
+  height: 7px;
+  margin-top: 30px;
+  background: var(--archive-accent);
+}
+.archive-cover {
+  width: min(100% - 48px, 1440px);
+  max-height: 690px;
+  overflow: hidden;
+  background: #f5f6f8;
+}
+.archive-cover img {
+  display: block;
+  width: 100%;
+  max-height: 690px;
+  object-fit: cover;
+  object-position: center 44%;
+}
+.archive-reading {
+  display: grid;
+  grid-template-columns: minmax(0, 760px) minmax(170px, 1fr);
+  align-items: start;
+  gap: clamp(44px, 8vw, 130px);
+  padding-top: 62px;
+}
+.archive-prose {
+  min-width: 0;
+  color: #303238;
+  font-size: 1.025rem;
+  line-height: 1.9;
+}
+.archive-prose > p {
+  margin-bottom: 1.5em;
+}
+.archive-prose > h2,
+.archive-choirs h2 {
+  margin-block: 2.1em 0.8em;
+  color: #000;
+  font-size: clamp(1.8rem, 3vw, 2.65rem);
+  line-height: 1.12;
+}
+.archive-prose blockquote {
+  margin: 2.2em 0;
+  padding: 0.2em 0 0.2em 1.35em;
+  border-left: 4px solid var(--archive-accent);
+  color: #151515;
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.3rem;
+  line-height: 1.55;
+}
+.archive-rule {
+  width: 54px;
+  height: 1px;
+  margin: 2.3em 0;
+  border: 0;
+  background: #aeb0b5;
+}
+.archive-image {
+  margin: 2.3em 0;
+}
+.archive-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.archive-image figcaption {
+  margin-top: 8px;
+  color: #6a6c72;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+.archive-choirs ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  padding: 0;
+  list-style: none;
+}
+.archive-choirs a {
+  color: inherit;
+  text-decoration-color: var(--archive-accent);
+  text-underline-offset: 5px;
+}
+.archive-related {
+  position: sticky;
+  top: 32px;
+  display: grid;
+  gap: 14px;
+  padding-top: 10px;
+  border-top: 3px solid var(--archive-accent);
+  font-size: 0.79rem;
+}
+.archive-related a {
+  color: #45474d;
+  text-decoration: none;
+}
+
+.csk-about-hero {
+  padding-block: 66px 84px;
+  background: #f6f6f4;
+}
+.csk-about-heading .context-label {
+  color: #666;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.csk-about-heading h1 {
+  max-width: 920px;
+  margin-top: 14px;
+  font-size: clamp(3.6rem, 8vw, 7.5rem);
+  line-height: 0.98;
+}
+.csk-about-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.88fr) minmax(380px, 1.12fr);
+  gap: clamp(40px, 8vw, 120px);
+  align-items: center;
+  margin-top: 50px;
+}
+.csk-about-copy {
+  max-width: 620px;
+}
+.csk-about-copy p {
+  color: #43454a;
+  font-size: 1rem;
+  line-height: 1.85;
+}
+.csk-about-photo {
+  position: relative;
+  min-height: 490px;
+  overflow: hidden;
+  background: #dededb;
+}
+.csk-about-photo img {
+  object-fit: cover;
+}
+.csk-history-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid #000;
+  color: #000;
+  font-size: 0.83rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.csk-about-choirs {
+  padding-top: 82px;
+}
+.csk-history-index {
+  padding-top: 10px;
+}
+.csk-history-index > h2 {
+  margin-bottom: 24px;
+  font-size: clamp(2.1rem, 4vw, 3.2rem);
+}
+.csk-history-index ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 36px;
+  padding: 0;
+  border-top: 1px solid #dcdde0;
+  list-style: none;
+}
+.csk-history-index li {
+  border-bottom: 1px solid #dcdde0;
+}
+.csk-history-index a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-block: 19px;
+  color: #161616;
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.12rem;
+  text-decoration: none;
+}
+.csk-history-index a:hover svg {
+  transform: translate(3px, -3px);
+}
+.csk-history-index svg {
+  transition: transform 180ms ease;
+}
+
+.choir-about {
+  --about-accent: #d8d8d8;
+  padding-bottom: 88px;
+}
+.choir-mk {
+  --about-accent: var(--mk);
+}
+.choir-dk {
+  --about-accent: var(--dk);
+}
+.choir-kk {
+  --about-accent: var(--kk);
+}
+.choir-about-heading {
+  padding-block: 36px 28px;
+}
+.choir-about-heading h1 {
+  margin-top: 18px;
+  font-size: clamp(3.3rem, 7vw, 6rem);
+}
+.choir-about-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(360px, 1.1fr);
+  gap: clamp(40px, 8vw, 115px);
+  align-items: start;
+  padding-top: 22px;
+}
+.choir-about-copy {
+  padding-top: 12px;
+}
+.choir-about-section {
+  padding: 0 0 34px;
+  border-bottom: 1px solid #dcdde0;
+}
+.choir-about-section + .choir-about-section {
+  padding-top: 33px;
+}
+.choir-conductor-section {
+  display: block;
+}
+.choir-conductor-section.has-image {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 142px;
+  gap: 24px;
+  align-items: start;
+}
+.choir-conductor-copy {
+  min-width: 0;
+}
+.choir-conductor-copy h3 {
+  margin-bottom: 8px;
+  font-size: 1.15rem;
+}
+.choir-conductor-photo {
+  margin: 0;
+}
+.choir-conductor-photo-frame {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: #f4f4f2;
+}
+.choir-conductor-photo-frame img {
+  object-fit: cover;
+}
+.choir-conductor-photo figcaption {
+  margin-top: 6px;
+  color: #73757b;
+  font-size: 0.65rem;
+  line-height: 1.4;
+}
+.choir-about-section h2 {
+  margin-bottom: 15px;
+  font-size: clamp(1.8rem, 3vw, 2.45rem);
+}
+.choir-about-section > p {
+  color: #4e5055;
+  font-size: 0.96rem;
+  line-height: 1.85;
+  white-space: pre-line;
+}
+.choir-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 26px 0 0;
+  padding-top: 16px;
+  border-top: 3px solid var(--about-accent);
+}
+.choir-facts dt {
+  color: #77797e;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.choir-facts dd {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.choir-about-photo {
+  margin: 0;
+}
+.choir-about-photo-frame {
+  position: relative;
+  min-height: 590px;
+  overflow: hidden;
+  background: #f4f4f2;
+}
+.choir-about-photo-frame img {
+  object-fit: cover;
+}
+.choir-about-photo figcaption {
+  margin-top: 8px;
+  color: #73757b;
+  font-size: 0.7rem;
+}
+.choir-about-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 28px;
+  padding-top: 25px;
+}
+
+@media (max-width: 800px) {
+  .archive-heading {
+    padding-block: 24px 20px;
+  }
+  .archive-heading h1 {
+    margin-top: 22px;
+    font-size: clamp(2.8rem, 11vw, 5rem);
+  }
+  .archive-cover {
+    width: calc(100% - 48px);
+  }
+  .archive-cover img {
+    min-height: 250px;
+    max-height: 450px;
+  }
+  .archive-reading {
+    grid-template-columns: 1fr;
+    gap: 44px;
+    padding-top: 38px;
+  }
+  .archive-prose {
+    font-size: 0.96rem;
+  }
+  .archive-related {
+    position: static;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .csk-about-hero {
+    padding-block: 48px 58px;
+  }
+  .csk-about-heading h1 {
+    font-size: clamp(3.2rem, 12vw, 5.5rem);
+  }
+  .csk-about-layout,
+  .choir-about-layout {
+    grid-template-columns: 1fr;
+    gap: 34px;
+  }
+  .csk-about-layout {
+    margin-top: 34px;
+  }
+  .csk-about-photo {
+    min-height: 390px;
+  }
+  .choir-about-photo-frame {
+    min-height: 430px;
+  }
+  .choir-about-heading h1 {
+    font-size: clamp(3rem, 10vw, 5rem);
+  }
+}
+@media (max-width: 540px) {
+  .archive-related {
+    grid-template-columns: 1fr;
+  }
+  .archive-cover img {
+    min-height: 220px;
+  }
+  .csk-about-photo {
+    min-height: 300px;
+  }
+  .csk-history-index ul {
+    grid-template-columns: 1fr;
+  }
+  .choir-about-photo-frame {
+    min-height: 350px;
+  }
+  .choir-conductor-section {
+    grid-template-columns: minmax(0, 1fr) minmax(92px, 30%);
+    gap: 14px;
+  }
+  .choir-facts {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+.interactive-card {
+  min-width: 0;
+}
+.interactive-card > .choir-card {
+  height: 100%;
+}

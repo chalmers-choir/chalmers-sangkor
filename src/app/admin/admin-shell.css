@@ -1,0 +1,270 @@
+.admin-area {
+  background: var(--secondary);
+  padding: clamp(24px, 5vw, 72px) 20px;
+  min-height: 65vh;
+}
+.admin-panel {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+.admin-login {
+  max-width: 560px;
+  padding: clamp(24px, 4vw, 56px);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.admin-panel > h1 {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  margin: 12px 0 24px;
+}
+.admin-eyebrow {
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.admin-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 24px;
+}
+.admin-form {
+  display: grid;
+  gap: 24px;
+  margin: 32px 0;
+}
+.admin-form label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.admin-form input,
+.admin-form select {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid #74777d;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font: inherit;
+  background: white;
+  color: black;
+}
+.admin-form input:focus-visible,
+.admin-form select:focus-visible {
+  outline: 3px solid #476fc4;
+  outline-offset: 3px;
+}
+.admin-area select,
+.concert-dialog select {
+  appearance: none;
+  padding-right: 44px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px;
+}
+.admin-form .admin-switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  cursor: pointer;
+}
+.admin-form .admin-switch input {
+  appearance: none;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  min-height: 0;
+  padding: 2px;
+  border: 1px solid #74777d;
+  border-radius: 999px;
+  background: #e3e4e6;
+  cursor: pointer;
+}
+.admin-switch input::before {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
+  transition: transform 150ms ease;
+}
+.admin-form .admin-switch input:checked {
+  border-color: black;
+  background: black;
+}
+.admin-switch input:checked::before {
+  transform: translateX(18px);
+}
+.admin-form .admin-color-picker {
+  display: block;
+  width: 48px;
+  height: 48px;
+  min-height: 0;
+  padding: 3px;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-switch input::before {
+    transition: none;
+  }
+}
+.admin-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 48px;
+  padding: 12px 24px;
+  border: 1px solid black;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 600;
+  background: black;
+  color: white;
+  cursor: pointer;
+}
+.admin-button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.admin-secondary {
+  background: white;
+  color: black;
+}
+.admin-help {
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+}
+.admin-form [role="alert"] {
+  color: #a01515;
+}
+.admin-intro {
+  margin: 36px 0 24px;
+}
+.admin-overview {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+.admin-overview h1 {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  margin: 12px 0 24px;
+}
+.admin-sections {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.admin-sections li {
+  min-width: 0;
+}
+.admin-sections a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 68px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 20px;
+  background: var(--background);
+}
+.admin-sections a:hover {
+  border-color: #74777d;
+}
+.admin-sections a:focus-visible {
+  outline: 3px solid #476fc4;
+  outline-offset: 3px;
+}
+.admin-sections h2 {
+  flex: 1;
+  font-size: 1.2rem;
+  margin: 0;
+}
+.admin-sections svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.admin-sections .admin-link-pending {
+  margin: 0;
+}
+.admin-public-link {
+  display: inline-block;
+  margin-top: 32px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 600px) {
+  .admin-top {
+    flex-direction: column;
+  }
+  .admin-sections {
+    grid-template-columns: 1fr;
+  }
+}
+.admin-brand {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 24px max(20px, calc((100vw - 1080px) / 2));
+  color: white;
+  background: black;
+}
+.admin-brand a {
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+.admin-brand span {
+  align-self: center;
+  font-size: 0.9rem;
+}
+
+.admin-form fieldset {
+  min-width: 0;
+  display: grid;
+  gap: 24px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: clamp(16px, 3vw, 32px);
+}
+.admin-form legend {
+  padding: 0 8px;
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+.admin-form textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 12px;
+  font: inherit;
+  border: 1px solid #74777d;
+  border-radius: 6px;
+  background: white;
+  color: black;
+}
+.admin-form textarea:focus-visible {
+  outline: 3px solid #476fc4;
+  outline-offset: 3px;
+}
+.editor-row {
+  display: flex;
+  gap: 16px;
+  align-items: end;
+  flex-wrap: wrap;
+}
+.editor-row > div {
+  flex: 1;
+  min-width: min(100%, 220px);
+}
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
