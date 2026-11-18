@@ -38,7 +38,7 @@ export function imageDelivery(db: PublicationDatabase, storage: ImageStorage) {
         .where(eq(mediaVersions.id, id));
       if (!row?.ready) return null;
       if (!preview) {
-        // Only current snapshots grant delivery; drafts and previous versions do not.
+        // Only visible, published content grants public access.
         const [reference] = await db
           .select({ id: publicationUnits.id })
           .from(publicationUnits)

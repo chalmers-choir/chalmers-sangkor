@@ -82,11 +82,11 @@ bun run test:server
 the seed twice, creates only an `example.test` owner through the real CLI, builds
 with the disposable database and fixture storage, starts the production server and
 runs transactional publication/concurrency/recovery and HTTP authorization checks,
-public link/landmark checks, and Playwright desktop/mobile workflows. Browser
-workflows run serially against shared fixtures.
-The same server/database restarts between the deliberate authentication burst
-and browser tests, preserving the real login rate limit. It stops its server and removes only its
-own container in `finally`. A failed check leaves traces in `test-results/`.
+public link/landmark checks, and Playwright desktop and mobile workflows. The
+production server restarts after the authentication burst and between browser
+batches. The database stays in place, and publication recovery runs last because
+it changes shared fixtures. The runner stops its server and removes its
+disposable container in `finally`. A failed check leaves traces in `test-results/`.
 It uses `.next-build` so a running development server's `.next` stays intact.
 Install a browser once with `bunx playwright install chromium` if needed.
 
@@ -171,12 +171,17 @@ connection for the application. See [operations](docs/operations.md) for connect
 - `src/content/`: initial import data and fixed presentation copy. Editable public content renders published database snapshots.
 - `src/lib/publication/`: reusable typed working/current contract with
   expected-version conflicts, transactional reference checks and durable refresh state.
-- `src/lib/concerts/`, `src/app/admin/concert/`: concert validation, owner editor
-  and private noindex preview using the real public presentation.
+- `src/lib/concerts/`, `src/app/admin/concert/`: validation, owner editor with
+  separate forms for concert details, performances and tickets, and private
+  noindex preview using the public presentation.
+- `src/lib/media/`: private image uploads, version retention and delivery.
+  `delivery.ts` handles reads for public images and owner previews.
 - `src/components/`: shared site sections, responsive navigation, accessible FAQ,
   shadcn primitives, Motion interactions, and React Bits text animation.
-- `src/app/globals.css`: responsive design and KK/MK/DK color tokens.
+- `src/app/globals.css`: public stylesheet entry point. Its imports in
+  `src/app/styles/` follow cascade order.
 - `src/app/admin/`, `src/lib/auth/`: owner login and protected administration.
+  `PublicationRecovery.tsx` handles editor actions and draft recovery.
 - `src/db/`, `drizzle/`: PostgreSQL foundation and reviewed auth migrations.
 - `docs/source-inventory.json`: public URLs, image references and links captured
   from the live WordPress site on 3 November 2026.
