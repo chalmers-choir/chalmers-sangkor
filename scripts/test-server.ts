@@ -135,23 +135,26 @@ try {
   await server!.exited;
   await startServer(env);
   await run(["bun", "run", "check:server"], env);
-  // Isolate project login rate limits while keeping the same durable fixtures.
-  for (const project of ["desktop", "mobile"]) {
-    if (project === "mobile") {
+  // Recovery tests publish altered fixtures. Run them after both regular projects.
+  const recoverySpec = "publication-recovery\\.spec\\.ts";
+  for (const filter of ["--grep-invert", "--grep"]) {
+    for (const project of ["desktop", "mobile"]) {
       server!.kill("SIGTERM");
       await server!.exited;
       await startServer(env);
+      await run(
+        [
+          "node",
+          "node_modules/@playwright/test/cli.js",
+          "test",
+          "--max-failures=1",
+          `--project=${project}`,
+          filter,
+          recoverySpec,
+        ],
+        { ...env, TEST_EXTERNAL_SERVER: "1" },
+      );
     }
-    await run(
-      [
-        "node",
-        "node_modules/@playwright/test/cli.js",
-        "test",
-        "--max-failures=1",
-        `--project=${project}`,
-      ],
-      { ...env, TEST_EXTERNAL_SERVER: "1" },
-    );
   }
 } catch (error) {
   console.error(
