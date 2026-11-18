@@ -19,8 +19,16 @@ export const originalChoirImages = [
 ] as const;
 export const originalChoirs = choirs.map((c) => ({
   id: c.id,
+  slug: c.slug,
+  aboutSlug: c.aboutSlug,
   content: {
     description: c.description,
+    longDescription: c.longDescription,
+    conductorName: "",
+    conductorAbout: "",
+    conductorImage: "",
+    conductorImageAlt: "",
+    conductorImageCredit: "",
     day: c.day,
     image: imageAddress(
       originalChoirImages.find((image) => c.image.endsWith(image.file))!.id,

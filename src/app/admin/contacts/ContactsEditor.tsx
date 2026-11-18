@@ -219,9 +219,9 @@ export function ContactsEditor({
       </div>
       <h1>Redigera kontakter</h1>
       <p className="admin-help">
-        Kontakterna publiceras tillsammans på kontaktsidan. Bokningsknappen
-        använder kontakten med ändamålet bokning, oavsett ordning eller visad
-        rubrik.
+        Välj vilken version av kontaktsidan som ska visas. Kontakterna
+        publiceras tillsammans och bokningsknappen använder kontaktpersonen för
+        bokning.
       </p>
       {state.refreshPending && (
         <p role="status">
@@ -235,14 +235,39 @@ export function ContactsEditor({
           act("save");
         }}
       >
+        <label className="admin-switch">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={draft.variant === "lucia"}
+            disabled={pending}
+            onChange={(event) =>
+              setDraft({
+                ...draft,
+                variant: event.target.checked ? "lucia" : "normal",
+              })
+            }
+          />
+          Visa Lucia-varianten
+        </label>
+        <p className="admin-help">
+          {draft.variant === "lucia"
+            ? "Lucia- och julmusiksidan visas för besökare."
+            : "Den vanliga boknings- och kontaktsidan visas för besökare."}
+        </p>
         <div className="contact-admin-grid">
-          {draft.map((contact, index) => (
+          {draft.contacts.map((contact, index) => (
             <ContactCard
               key={contact.purpose}
               contact={contact}
               images={images}
               onChange={(value) =>
-                setDraft(draft.map((item, i) => (i === index ? value : item)))
+                setDraft({
+                  ...draft,
+                  contacts: draft.contacts.map((item, i) =>
+                    i === index ? value : item,
+                  ),
+                })
               }
             />
           ))}

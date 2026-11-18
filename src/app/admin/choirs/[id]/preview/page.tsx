@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { AdminAccessError } from "@/lib/auth/server";
 import { ownerChoir } from "@/lib/choirs/server";
 import { choirs } from "@/content/site";
-import { ChoirDetail } from "@/components/ChoirDetail";
+import { ChoirAbout } from "@/components/ChoirAbout";
 export const metadata = {
   title: "Förhandsvisning av kör",
   robots: { index: false, follow: false },
@@ -27,7 +27,7 @@ export default async function ChoirPreview({
         <p>Sparat utkast, version {state.version}.</p>
         <Link href={`/admin/choirs/${id}/`}>Tillbaka till redigeringen</Link>
       </aside>
-      <ChoirDetail choir={{ ...choir, ...state.working }} preview />
+      <ChoirAbout choir={{ ...choir, ...state.working }} preview />
     </>
   );
 }

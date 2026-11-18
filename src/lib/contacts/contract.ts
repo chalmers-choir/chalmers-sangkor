@@ -15,6 +15,11 @@ export type Contact = {
   phone: string;
 };
 export type Contacts = Contact[];
+export type ContactsVariant = "normal" | "lucia";
+export type ContactsPageContent = {
+  contacts: Contacts;
+  variant: ContactsVariant;
+};
 export const contactsId = "contacts:shared";
 export function bookingContact(contacts: Contacts) {
   return contacts.find((c) => c.purpose === "booking")!;
@@ -81,5 +86,25 @@ export const contactsContract: PublicationContract<Contacts> = {
   async validateReferences(contacts, tx) {
     for (const contact of contacts)
       if (contact.image) await validateImageReference(contact.image, tx);
+  },
+};
+
+export const contactsPageContract: PublicationContract<ContactsPageContent> = {
+  parse(value) {
+    // Older publications stored only the contacts array; keep those in normal mode.
+    if (Array.isArray(value))
+      return { contacts: contactsContract.parse(value), variant: "normal" };
+    if (!value || typeof value !== "object")
+      throw new PublicationError("Ogiltigt innehåll för kontaktsidan.", 422);
+    const raw = value as Record<string, unknown>;
+    if (raw.variant !== "normal" && raw.variant !== "lucia")
+      throw new PublicationError("Välj en variant för kontaktsidan.", 422);
+    return {
+      contacts: contactsContract.parse(raw.contacts),
+      variant: raw.variant,
+    };
+  },
+  async validateReferences(content, tx) {
+    await contactsContract.validateReferences(content.contacts, tx);
   },
 };

@@ -2,9 +2,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { choirs } from "@/content/site";
 import { readPublishedChoirs } from "@/lib/choirs/server";
-import { ChoirDetail } from "@/components/ChoirDetail";
+import { historyPageForSlug, historyRoutes } from "@/content/history";
+import { HistoryPage } from "@/components/HistoryPage";
+import { ChoirAbout } from "@/components/ChoirAbout";
 export function generateStaticParams() {
-  return choirs.map((choir) => ({ slug: choir.slug }));
+  return [
+    ...historyRoutes.map((page) => ({ slug: page.slug })),
+    ...choirs.map((choir) => ({ slug: choir.aboutSlug })),
+  ];
 }
 export async function generateMetadata({
   params,
@@ -12,7 +17,13 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const choir = (await readPublishedChoirs()).find((c) => c.slug === slug);
+  const history = historyPageForSlug(slug);
+  if (history)
+    return {
+      title: history.title,
+      alternates: { canonical: `/om-oss/${slug}/` },
+    };
+  const choir = choirs.find((c) => c.aboutSlug === slug);
   return {
     title: choir?.name,
     description: choir?.description,
@@ -25,7 +36,13 @@ export default async function ChoirPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const choir = (await readPublishedChoirs()).find((c) => c.slug === slug);
+  const history = historyPageForSlug(slug);
+  if (history) return <HistoryPage page={history} />;
+  const choir = choirs.find((c) => c.aboutSlug === slug);
   if (!choir) notFound();
-  return <ChoirDetail choir={choir} />;
+  const published = (await readPublishedChoirs()).find(
+    (c) => c.id === choir.id,
+  );
+  if (!published) notFound();
+  return <ChoirAbout choir={published} />;
 }

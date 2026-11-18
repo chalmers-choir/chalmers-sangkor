@@ -7,6 +7,15 @@ Language for the choir's public website and its editorial content.
 **Subchoir**:
 One of Chalmers Sångkör's three choirs: Kammarkören, Manskören or Damkören.
 
+**About page**:
+The current, editable presentation of Chalmers Sångkör or one of its subchoirs.
+Subchoir About pages have a short choir description for overview cards, a longer
+choir description, and a separate conductor section.
+
+**History page**:
+A static, image-led account of a choir's history. These pages are maintained in
+the codebase rather than through the admin editor.
+
 **Concert**:
 A concert programme presented at one or more performance times, sharing its public description and booking information.
 

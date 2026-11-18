@@ -6,3 +6,7 @@ export const originalContacts = contactsContract.parse(
     purpose: index === 0 ? "booking" : "concert",
   })),
 );
+export const originalContactsPage = {
+  contacts: originalContacts,
+  variant: "normal" as const,
+};

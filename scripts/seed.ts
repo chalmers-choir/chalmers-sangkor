@@ -1,4 +1,6 @@
 import { frontPageContract, frontPageId } from "../src/lib/front-page/contract";
+import { aboutContract, aboutId } from "../src/lib/about/contract";
+import { originalAbout } from "../src/content/about-import";
 import { originalFrontPage } from "../src/content/front-page-import";
 import { importHeroImage } from "./import-hero-image";
 import { faqsContract, faqsId } from "../src/lib/faqs/contract";
@@ -6,8 +8,8 @@ import { originalFaqs } from "../src/content/faqs-import";
 import { choirContract } from "../src/lib/choirs/contract";
 import { originalChoirs } from "../src/content/choir-import";
 import { importChoirImages } from "./import-choir-images";
-import { contactsContract, contactsId } from "../src/lib/contacts/contract";
-import { originalContacts } from "../src/content/contacts-import";
+import { contactsPageContract, contactsId } from "../src/lib/contacts/contract";
+import { originalContactsPage } from "../src/content/contacts-import";
 import {
   recruitmentContract,
   recruitmentId,
@@ -47,35 +49,60 @@ try {
       missingChoirs.map((choir) => choir.id),
     );
   if (!ids.has(frontPageId)) await importHeroImage(db);
+  await publicationStore(db, "about", aboutContract).import(
+    aboutId,
+    originalAbout,
+    true,
+    ["/om-oss/"],
+  );
   await publicationStore(db, "front-page", frontPageContract).import(
     frontPageId,
     originalFrontPage,
     true,
     ["/"],
   );
-  for (const choir of originalChoirs)
-    await publicationStore(db, "choir", choirContract).import(
-      `choir:${choir.id}`,
-      choir.content,
-      true,
-      [
-        "/",
-        "/om-oss/",
-        "/om-oss/kammarkorens-historia/",
-        "/om-oss/manskorens-historia/",
-        "/om-oss/damkorens-historia/",
-        "/sok-till-koren/",
-      ],
-    );
+  const choirPublications = publicationStore(db, "choir", choirContract);
+  for (const choir of originalChoirs) {
+    const id = `choir:${choir.id}`;
+    await choirPublications.import(id, choir.content, true, [
+      "/",
+      "/om-oss/",
+      `/om-oss/${choir.aboutSlug}/`,
+      "/om-oss/kammarkorens-historia/",
+      "/om-oss/manskorens-historia/",
+      "/om-oss/damkorens-historia/",
+      "/sok-till-koren/",
+    ]);
+    if (!ids.has(id)) continue;
+    const state = await choirPublications.read(id);
+    if (
+      state.working.longDescription.trim() ||
+      state.current?.longDescription.trim()
+    )
+      continue;
+    const saved = await choirPublications.save(id, state.version, {
+      ...state.working,
+      longDescription: choir.content.longDescription,
+    });
+    if (state.current) await choirPublications.publish(id, saved.version);
+    await choirPublications.refresh(id, async (paths) => {
+      await db
+        .update(publicationUnits)
+        .set({
+          paths: [...new Set([...paths, `/om-oss/${choir.aboutSlug}/`])],
+        })
+        .where(eq(publicationUnits.id, id));
+    });
+  }
   await publicationStore(db, "faqs", faqsContract).import(
     faqsId,
     originalFaqs,
     true,
     ["/sok-till-koren/"],
   );
-  await publicationStore(db, "contacts", contactsContract).import(
+  await publicationStore(db, "contacts", contactsPageContract).import(
     contactsId,
-    originalContacts,
+    originalContactsPage,
     true,
     ["/", "/kontakta-oss/"],
   );

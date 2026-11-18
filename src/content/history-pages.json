@@ -1,0 +1,221 @@
+{
+  "csk": {
+    "title": "Chalmers Sångkörs historia",
+    "source": "/om-oss/",
+    "hero": null,
+    "blocks": [
+      {
+        "type": "rule"
+      },
+      {
+        "type": "paragraph",
+        "text": "Chalmers Sångkör är den äldsta och en av de största kårföreningarna inom Chalmers Studentkår. Sedan urminnes tider har Chalmeristen sjungit. Urkoristen klarade sin strupe redan 1870, och sedan dess har kören sjungit vid många olika tillfällen på Chalmers tekniska högskola, t ex. vid Valborg och studentkårens mösspåtagningar."
+      },
+      {
+        "type": "image",
+        "src": "/images/history/chalmers-fuling.webp",
+        "alt": "Chalmers Sångkör sjunger Lucia."
+      },
+      {
+        "type": "paragraph",
+        "text": "Från början var det en glad skara män som sjöng i Chalmers Sångkör, vilket senare kom att kallas för Manskören. Allt eftersom åren gick blev det vanligare med kvinnliga chalmerister och dessa yttrade så småningom en önskan om att få sjunga i kören. Man startade då 1964 en blandad kör, nämligen Kammarkören. Sångarintresset vid Chalmers växte ytterligare och till slut blev kammarkören för stor. Därmed uppstod 1978 Vokalensemblen. Till slut ville också damerna ha en alldeles egen kör och den yngsta delkören, Damkören, skapades 1987. Hösten 2001 slogs Vokalensemblen och Kammarkören ihop till en kör, Kammarkören."
+      },
+      {
+        "type": "heading",
+        "text": "Mer om våra delkörer"
+      }
+    ],
+    "sourceImages": ["Fuling.jpg"]
+  },
+  "dk": {
+    "title": "Historien om Damkören",
+    "source": "/om-oss/damkorens-historia/",
+    "hero": "/images/women-choir.webp",
+    "blocks": [
+      {
+        "type": "rule"
+      },
+      {
+        "type": "paragraph",
+        "text": "På våren 1986 var Chalmers Sångkör i Finland och hälsade på bl a Florakören i Åbo. Dessa spröda sopraner och maffiga altar imponerade storligen på flickorna i kören och tanken föddes på att skaffa en egen damkör. Efter diverse diskuterande och funderande bestämdes att vi kunde få starta en försöksverksamhet med befintliga flickor samt ett visst tillskott av sökande som nätt och jämnt inte kom in vid höstens ansökningar. Den 14 januari 1987 hölls den första repetitionen med ett tiotal sopraner och altar och med Annika Carlson (numera Ekvall), sopran i Vokalensemblem, som temporär dirigent."
+      },
+      {
+        "type": "paragraph",
+        "text": "Första framträdandet gjordes redan efter två veckor när vi, ståendes i den mycket branta backen nedanför Volrat Tham, sjöng serenader nedanför fönstret till en B1 i manskören på hans 24-årsdag. I mars var det dags för första konserten. Damkören beslöt sig inför konserten att anamma färgen gult, vilket också våra manliga medhjälpare (en pianist och en notvändare) bar dagen till ära."
+      },
+      {
+        "type": "paragraph",
+        "text": "Därefter åkte hela kören till Oslo. Med våra 8 medföljande medlemmar av 10 kunde damkören ställa upp med det högsta procentantalet turnevilliga sångerskor. Vi hade dessutom, som den minsta kören, den största publiken och framförde under stort jubel ”Dofta, dofta vit syren”, ”Natt” och örhänget ”Close to you” av Burt Bacharach."
+      },
+      {
+        "type": "image",
+        "src": "/images/history/damkor-lusselelle.webp",
+        "alt": "Damkören sjunger under ett Luciafirande.",
+        "caption": "Photo: Evgeny Zilbershtein/CFFC.se"
+      },
+      {
+        "type": "paragraph",
+        "text": "Damkörens bildande var inte helt problemfritt. Somliga element, mestadels från Manskören, men även övriga, var emot bildandet av en damkör. Frågor som oundviklig sänkning av kvalitén, njutbarheten av ännu fler skrikiga sopraner, problemet med att ingen veckodag blir ledig för möten och brist på repertoar stöttes och blöttes redan innan Damkören började att repetera."
+      },
+      {
+        "type": "paragraph",
+        "text": "Efter ett halvårs repetitioner samt lyckligen genomförda konserter och turneer trodde damerna att Damkören visat sig livskraftig tillräckligt för att bli upptagen som den fjärde delkören i Chalmers Sångkör. Efter en livlig debatt, där särskilt avgående såväl som tillträdande ordförande uttalade sig emot, bestämde dock Decembermötet att inte bifalla detta. Damkörens extra medlemmar, som inte var fullvärdiga medlemmar i Chalmers Sångkör, hade naturligtvis inte rösträtt på mötet eftersom de bara betalade ”notavgift” istället för vanlig medlemsavgift. Därmed uteslöts också Damkören från medverkan på skivan som spelades in sommaren 1987. Damkören medverkade inte heller vid Studentkörfestivalen i Linköping."
+      },
+      {
+        "type": "paragraph",
+        "text": "Ingenting kunde dock hindra damerna från att repetera, och nästa höst samlades Damkören igen och fortsatte som vanligt. Vid ett framträdande för Seniorföreningen yttrades frasen ”Damkör! O ljuva utopi” av en av herrarna som mindes 60-talets tjejtorka! Ett framträdande i korta svarta kjolar på ett FestU-kalas gjorde också stor lycka. Vi fick vara med på konserter och turneer, fast med kortare program än de andra. Nu tillkom också Flicksångboken och ett separat register för damkörsnoter i notförrådet."
+      },
+      {
+        "type": "paragraph",
+        "text": "Efter Holland-Belgien-turnen (Matona Mia Cara, Tota Pulchra Es, Iltatunnelma, Horgalåten samt den käcka slagdängan Bei Mir Bist Du Schön) var det dags för decembermöte igen. En f d ordförande hade laddat upp med motargument mot damkören, men efter att han dragit alltihop insåg mötet hur fånigt det lät! Efter en kort debatt röstades stadgeändringen igenom med stor majoritet och Damkören blev, efter tre terminers övande, upptagen som fullvärdig delkör i Chalmers Sångkör. Den första medlemmen från Damkören valdes också in i styrelsen."
+      },
+      {
+        "type": "paragraph",
+        "text": "Före decembermötet hade en musikutbildad dirigent raggats upp (manlig!) som var villig att ta sig an kören och hösten 1988 kunde Damkören för första gången ta in nya körmedlemmar som de andra. Under Kjell Dennersten poppade repertoaren upp sig och hits som California Dreaming, I Get Around och Tuxedo Junction såg dagens ljus, kompletterade med Air av Bach för trestämmig damkör och fyra söta doabasar, handplockade av kännarna i Damkören. En beryktad rephelg på Visingsö (pottskåpsjakt och köksinbrott) avhölls på hösten. Det första kalas som Damkören höll i hade det ljuva och romantiska temat PUNK (mer säkerhetsnålar åt folket) och var det svartaste julkalaset någonsin. Stor succé."
+      },
+      {
+        "type": "image",
+        "src": "/images/history/damkor-emely.webp",
+        "alt": "Sångare i Damkören vid en repetition."
+      },
+      {
+        "type": "paragraph",
+        "text": "Hösten 1989 fick damkören en ny dirigent, Hanna Lundbäck (numera Kjellberg). Detta år repeterade körerna ganska lite för sig, utan koncentrerade sig på de två stora gemensamma arrangemangen, Benny Andersson-konserten och Japanturnen."
+      },
+      {
+        "type": "paragraph",
+        "text": "Hanna stannade till 1992, då hon efterträddes av Maria Fogelberg. Detta år hade Damkören en stor konsert tillsammans med Stella Academica vid jul och framförde A Ceremony of Carols av Benjamin Britten för damkör och harpa i Vasakyrkan."
+      },
+      {
+        "type": "paragraph",
+        "text": "Maria Fogelberg efterträddes senare av Jenny Sandsten. 1996 blev Jenny dirigent för Kammarkören istället, varför Tony Margeta valdes till ny damkörsdirigent. Under Tonys ledning hann Damkören med att göra flera konserter runtom i Göteborg, bl.a Rädda Barnens konsert ”Hela Sverige sjunger” två år i rad samt den populära ”Diskant -97”, där diskantkörer från stora delar av landet gjorde en stor konsert tillsammans. Damkören har även deltagit i Sparbankens körtävling ”Toner för miljoner”, med en hårsmån från seger hamnade de båda gångerna på en andra plats."
+      },
+      {
+        "type": "paragraph",
+        "text": "1997 firades tioårs-jubileet med en stor galakonsert på ett fullsatt Stora Teatern. Pärlor från ett decennium radades upp. Vår grundare Annika Ekvall var givetvis inbjuden och fick dirigera den oförglömliga hiten ”Törnrosa”, som framfördes med förstärkning av föredetta damkorister."
+      }
+    ],
+    "sourceImages": [
+      "omslag_damkor.jpg",
+      "lusselelle.jpg",
+      "emely_gapar-1024x683.jpg"
+    ]
+  },
+  "mk": {
+    "title": "Historien om manskören",
+    "source": "/om-oss/manskorens-historia/",
+    "hero": "/images/men-choir.webp",
+    "blocks": [
+      {
+        "type": "rule"
+      },
+      {
+        "type": "paragraph",
+        "text": "Chalmers Manskör tillkom 1964, vid juletid. 1964? undrar du kanske förbluffad. Jo, det var ju faktiskt först när Kammarkören bildades som manskören blev Manskören, efter att i en herrans massa år ha varit bara Chalmers kör, under olika namn, och i olika konstellationer. Men det är ju självklart att det är Manskören som är bärare av den chalmersska sångartraditionen sedan dennas begynnelse…"
+      },
+      {
+        "type": "paragraph",
+        "text": "Hur gammal är då denna tradition? Frågan väcktes först 1959, då Akademiska Kören (AK) firade sitt 40-årsjubileum, och efter en hel del efterforskningar fann man svaret i en av högskolans gamla minnesskrifter:"
+      },
+      {
+        "type": "quote",
+        "text": "”Redan 1870 framkom förslag att bilda en sångkör eller ’qvartett’. Förslaget realiserades och en sångkör kom till stånd.”"
+      },
+      {
+        "type": "paragraph",
+        "text": "Denna bildades som en underförening till C.S., och den förste dirigenten blev styckjunkare Blom. Sångkören hade ungefär tio medlemmar (knappt 20% av de studerande vid Chalmers)."
+      },
+      {
+        "type": "paragraph",
+        "text": "Efter några år avtog intresset mer och mer, och verksamheten låg i praktiken nere under ett antal år, men under 1880-talets senare hälft sjöngs det allt mer vid allmänna tillställningar. Detta fick till följd att den från C.S. helt fristående Chalmers Allmänna Sångarförening (C.A.S.) bildades 1894. Denna förening rönte genast ett större intresse, varpå kören växte till en storlek som kan jämföras med dagens Manskörs."
+      },
+      {
+        "type": "paragraph",
+        "text": "Vid sekelskiftet och efter detta kom verksamheten mer och mer att likna dagens, med årliga konserter, resor m.m. även repertoaren liknade dagens manskörsrepertoar. Här kan nämnas flera av styckena i denna bok, t.ex. ’Sangerhilsen’, ’Stå stark’, ’Dåne liksom åskan, bröder!’ och ’Glad såsom fågeln’. Faktiskt är det så att 60-70% av 1870-talets repertoar finns kvar än idag i någon form. Många av dagens gasquesånger sjöngs med stort allvar på den tiden. Det norska inslaget i C.A.S. var stort, då många av de studerande på Chalmers var norrmän."
+      },
+      {
+        "type": "paragraph",
+        "text": "Under Första världskriget och 20-talet hade man stora problem med nyrekryteringen av dirigenter och styrelse, varför ett samarbete med AK, som var i samma sits, inleddes. Trots detta dog sången ut mer och mer, och det dröjde ända till 1936 innan körsången togs upp igen, nu åter i C.S. regi."
+      },
+      {
+        "type": "paragraph",
+        "text": "Det första framträdandet från den nybildade kören – C.S.-kören – den 4 mars 1937 blev en succé, sedan man tvingats ta om ’Ein König’, som tagits upp en ters för högt. Under Andra världskriget avstannade verksamheten åter (”Sångkören har tråkigt nog avsomnat för tillfället. Rösterna är nämligen på beredskap.” – C.S. terminsberättelse 1942), för att skjuta fart på nytt under slutet av 1940-talet."
+      },
+      {
+        "type": "paragraph",
+        "text": "Under 1940-talets senare del trädde den mycket engagarade Nils Berg in som Manskörens dirigent 1944-1948. Hans engagemang bidrog både till ett nytt lyft för kören samt skapandet av Chalmers Sångkörs första sångbok. Boken består av snapsvisor från Chalmers som Nils samlade in från olika pensionerade Chalmers-professorer. Under dessa år komponerade också Nils flera stycken bland annat ”Här e Chal”."
+      },
+      {
+        "type": "heading",
+        "text": "Chalmers sångkör bildas"
+      },
+      {
+        "type": "paragraph",
+        "text": "Så den 21 januari 1948 tog kören på nytt steget ut ur C.S. och bildade Chalmers Sångkör, med dirigent Sölve Karléns ord från 1942 ringande i öronen:"
+      },
+      {
+        "type": "quote",
+        "text": "”Körmedlemmar – I som prestera sådan hög konst – föröken eder!”"
+      },
+      {
+        "type": "paragraph",
+        "text": "Enligt konstitutionen var nu kören en självständig förening under Chalmers Studentkår, och det är dessa stadgar vi har än i dag. Allt sedan dess har traditionerna blivit fler och fler. 1951 anordnades den första gemensamma mösspåtagningen av GFS på Götaplatsen. Denna äger sedan 1953 rum i Trädgårdsföreningen, och är en självklar punkt på Manskörens digra vårprogram. En ännu äldre tradition är den årliga vårkonserten. Andra gamla traditioner är Luciafirandet, som först utfördes av en dubbelkvartett i stjärngosseskrud, men med tiden kom att innefatta hela kören, julgransplundringen i sportstugan, som instiftades 1963 och Sångarfestivalen från februari 1965."
+      },
+      {
+        "type": "paragraph",
+        "text": "Från början av 1960-talet hade kören kompletterats med sångare av det kvinnliga könet, då dessa började förekomma på Chalmers. Från början var det inte mycket till blandkör, men med tiden blev antalet flickor större och detta ledde fram till bildandet av Kammarkören 1964."
+      },
+      {
+        "type": "paragraph",
+        "text": "Sedan dess har antalet körer utökats med två till och traditionerna har utvecklats, mestadels i positiv riktning. Som undantaget som bekräftar regeln kan nämnas den gamla goda traditionen med ett glas punsch innan en viktig konsert. Den dog dock ut redan 1946, då den beprövade halsmedicinen ersattes med ett havreavkok!"
+      },
+      {
+        "type": "paragraph",
+        "text": "Ovanstående text av Hans Jonsson är hämtad ur Chalmers Manskörs Sångbok, Göteborg 1995."
+      }
+    ],
+    "sourceImages": ["omslag_manskor.jpg"]
+  },
+  "kk": {
+    "title": "Historien om Kammarkören",
+    "source": "/om-oss/kammarkorens-historia/",
+    "hero": "/images/chamber-choir.webp",
+    "blocks": [
+      {
+        "type": "rule"
+      },
+      {
+        "type": "paragraph",
+        "text": "I tidernas begynnelse var Chalmers naturligtvis en högst maskulin skola. Som tur var blev föremålen för Emils smäktande serenadsånger dock alltmer obstinata och insisterade på att själva få vara med och sjunga i kör. Således framträdde Emilia på Lussemorgonen 1958 för första gången tillsammans med Manskören. Det var nio flickor, som hade den stora äran att hjälpa till med ”Nobody Knows”."
+      },
+      {
+        "type": "paragraph",
+        "text": "Carl-Erik Dahlberg var dirigent för manskören 1961, 1962 och 1965. Hans hjärta klappade starkt för Emilia, och den 18 mars 1961 sjöng en blandad kör under hans ledning på en Chumafton i kårhuset. ”Chum” var föregångare till våra dagars ”PU” och anordnade alltså mer kulturella tillställningar på Chalmers. Denna blandade kör förde en alltmer tynande tillvaro. På sångarglädjen var det inget fel, men 30-40 grabbar mot 3-4 tjejer kunde göra även den mest inbitna sångar-Emilia smått desperat."
+      },
+      {
+        "type": "paragraph",
+        "text": "Den blandade körens verksamhet diskuterades ofta och länge. Alla ville ha Emilia med, men man kunde ej enas om formerna. Skulle det vara en eller två körer? Fick en icke-Chalmerist bli dirigent? Vilken var målsättningen? Med klarsynta ideologer som Bara-Sven Fernlund och Carl-Erik Dahlberg kunde den driftiga styrelsen -64 arbeta fram förslag. När löven föll, var man så redo att skrida till handling."
+      },
+      {
+        "type": "paragraph",
+        "text": "Den Emil som var verkligt intresserad av blandad körsång fick finna sig i att bli röstprovad. Tanken var att bygga upp en kör på fem tenorer och fem basar från manssidan. Flickorna mottog naturligtvis nyordningen med glädje, och man slöt genast upp i flertal. På en sångbegåvad flicka fanns inga krav på att hon skulle tillhöra Emilias lilla skara. Nu hade man en hyfsad kör, men ingen som höll i taktpinnen. Vad göra?"
+      },
+      {
+        "type": "paragraph",
+        "text": "Dirigent för manskören 1957 och 1958 var Gunnar Berg. Han hade under några år varit borta från Chalmers, och sabbatstiden hade han bl a tillbringat som lärare på Geijerskolan i Ransäter, Värmland. Där hade man genom rektor Ingvar Sahlins försorg ökat kunskaperna i körsång och då naturligtvis blandad sådan. Den tillgången skulle utnyttjas, och Gunnar Berg ombads bli dirigent för den blandade kören. Han accepterade under en förutsättning, att det skulle bli en seriöst arbetande kör, och gav på årsmötet den 2 december namnförslaget ”Chalmers Kammarkör”. Idéerna började förverkligas. Nu fanns både kör och dirigent. Repertoaren var huvudsakligen på ett betydligt mer seriöst plan än tidigare, och kören utvecklades under Gunnars ledning till något nytt på Chalmers."
+      },
+      {
+        "type": "paragraph",
+        "text": "Vokalensemblen grundades 1977, då intresset för Chalmers Sångkör var rekordartat. För att göra plats för alla kompetenta sångare gjorde man slag i saken och bildade en tredje kör efter Manskören och Kammarkören. Tanken var då att Vokalensemblen skulle sjunga lite mer ”rolig” musik, till skillnad från Kammarkören som var mer seriös."
+      },
+      {
+        "type": "rule"
+      },
+      {
+        "type": "paragraph",
+        "text": "Texten om gamla Kammarkören delvis från Lars Frids text inför Kammarkörens 10-årsjubileum 1974"
+      }
+    ],
+    "sourceImages": ["petros_rygg.jpg"]
+  }
+}

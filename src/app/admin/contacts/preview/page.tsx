@@ -24,7 +24,11 @@ export default async function ContactsPreview() {
         </p>
         <Link href="/admin/contacts/">Tillbaka till redigeringen</Link>
       </aside>
-      <ContactsPage contacts={state.working} preview />
+      <ContactsPage
+        contacts={state.working.contacts}
+        variant={state.working.variant}
+        preview
+      />
     </>
   );
 }

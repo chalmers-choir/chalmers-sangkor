@@ -12,7 +12,7 @@ export async function ChoirCards() {
       {choirs.map((choir) => (
         <InteractiveCard key={choir.id}>
           <Link
-            href={`/om-oss/${choir.slug}/`}
+            href={`/om-oss/${choir.aboutSlug}/`}
             className={`choir-card choir-${choir.id}`}
 
             transitionTypes={["nav-forward"]}

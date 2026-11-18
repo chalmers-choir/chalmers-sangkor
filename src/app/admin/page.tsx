@@ -17,6 +17,7 @@ export default async function AdminPage() {
         {[
           ["Tillfällig banner", "/admin/banner/"],
           ["Startsida", "/admin/front-page/"],
+          ["Om Chalmers Sångkör", "/admin/about/"],
           ["Konserter", "/admin/concert/"],
           ["Rekrytering", "/admin/recruitment/"],
           ["Körer", "/admin/choirs/"],

@@ -58,6 +58,28 @@ export async function mutateChoir(
       parsed.alt = old.working.alt;
       parsed.credit = old.working.credit;
     }
+    if (parsed.conductorImage !== old.working.conductorImage) {
+      if (parsed.conductorImage) {
+        const image = (await library().list()).find(
+          (item) =>
+            item.id === imageVersion(parsed.conductorImage) &&
+            !("deletionPending" in item && item.deletionPending),
+        );
+        if (!image)
+          throw new PublicationError(
+            "Välj en bild på dirigenten ur bildbiblioteket.",
+            422,
+          );
+        parsed.conductorImageAlt = image.alt;
+        parsed.conductorImageCredit = image.credit;
+      } else {
+        parsed.conductorImageAlt = "";
+        parsed.conductorImageCredit = "";
+      }
+    } else {
+      parsed.conductorImageAlt = old.working.conductorImageAlt;
+      parsed.conductorImageCredit = old.working.conductorImageCredit;
+    }
     return {
       state: await publication.save(key, expected, parsed),
       message: "Utkast sparat.",
@@ -65,7 +87,18 @@ export async function mutateChoir(
   }
   if (operation === "publish") await publication.publish(key, expected);
   try {
-    await publication.refresh(key, invalidate);
+    const route = choirs.find((choir) => choir.id === id)!;
+    await publication.refresh(key, (paths) =>
+      invalidate([
+        ...new Set([
+          ...paths,
+          "/",
+          "/om-oss/",
+          `/om-oss/${route.aboutSlug}/`,
+          "/sok-till-koren/",
+        ]),
+      ]),
+    );
   } catch {
     return {
       state: await publication.read(key),

@@ -79,8 +79,8 @@ export function ChoirEditor({
       </div>
       <h1>Redigera {name}</h1>
       <p className="admin-help">
-        Beskrivning och repetition visas på flera sidor. Bildbeskrivning och
-        fotograf hämtas från bildbiblioteket när du väljer en bild.
+        Den korta texten visas på översiktskort. Den längre texten visas på
+        körens sida tillsammans med dirigentens presentation.
       </p>
       {state.refreshPending && (
         <p role="status">Uppdatering av publika sidor väntar.</p>
@@ -94,15 +94,86 @@ export function ChoirEditor({
       >
         <fieldset disabled={pending}>
           <div>
-            <label htmlFor="description">Beskrivning</label>
+            <label htmlFor="description">
+              Kort presentation · översiktskort
+            </label>
             <textarea
               id="description"
               required
+              maxLength={1000}
+              rows={4}
               value={draft.description}
               onChange={(e) =>
                 setDraft({ ...draft, description: e.target.value })
               }
             />
+          </div>
+          <div>
+            <label htmlFor="longDescription">
+              Om kören · fördjupad presentation
+            </label>
+            <textarea
+              id="longDescription"
+              maxLength={10000}
+              rows={9}
+              value={draft.longDescription}
+              onChange={(e) =>
+                setDraft({ ...draft, longDescription: e.target.value })
+              }
+              placeholder="Berätta mer om körens uttryck, verksamhet och gemenskap."
+            />
+          </div>
+          <div>
+            <label htmlFor="conductorName">Dirigentens namn</label>
+            <input
+              id="conductorName"
+              maxLength={200}
+              value={draft.conductorName}
+              onChange={(e) =>
+                setDraft({ ...draft, conductorName: e.target.value })
+              }
+              placeholder="Namn på dirigenten"
+            />
+          </div>
+          <div>
+            <label htmlFor="conductorAbout">Om dirigenten</label>
+            <textarea
+              id="conductorAbout"
+              maxLength={10000}
+              rows={6}
+              value={draft.conductorAbout}
+              onChange={(e) =>
+                setDraft({ ...draft, conductorAbout: e.target.value })
+              }
+              placeholder="Skriv en presentation av dirigenten."
+            />
+          </div>
+          <div>
+            <label htmlFor="conductorImage">
+              Bild på dirigenten · valfritt
+            </label>
+            <select
+              id="conductorImage"
+              value={draft.conductorImage}
+              onChange={(e) =>
+                setDraft({ ...draft, conductorImage: e.target.value })
+              }
+            >
+              <option value="">Ingen bild</option>
+              {images
+                .filter(
+                  (image) =>
+                    !("deletionPending" in image && image.deletionPending),
+                )
+                .map((image) => (
+                  <option key={image.id} value={imageAddress(image.id)}>
+                    {imageChoiceLabel(image)}
+                  </option>
+                ))}
+            </select>
+            <p>
+              <Link href="/admin/images/">Välj en bild ur bildbiblioteket</Link>
+            </p>
           </div>
           <div>
             <label htmlFor="day">Repetition: dag och eventuell tid</label>

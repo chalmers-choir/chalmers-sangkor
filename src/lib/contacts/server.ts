@@ -4,9 +4,9 @@ import { library } from "@/lib/media/server";
 import { imageVersion } from "@/lib/media/contract";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
-import { contactsContract, contactsId } from "./contract";
+import { contactsPageContract, contactsId } from "./contract";
 function store() {
-  return publicationStore(authServices().db, "contacts", contactsContract);
+  return publicationStore(authServices().db, "contacts", contactsPageContract);
 }
 export async function readPublishedContacts() {
   "use cache";
@@ -34,11 +34,11 @@ export async function mutateContacts(
     throw new PublicationError("Ogiltig åtgärd.", 422);
   const publication = store();
   if (operation === "save") {
-    const parsed = contactsContract.parse(content);
+    const parsed = contactsPageContract.parse(content);
     const previous = await publication.read(contactsId);
     const images = await library().list();
-    for (const contact of parsed) {
-      const old = previous.working.find(
+    for (const contact of parsed.contacts) {
+      const old = previous.working.contacts.find(
         (item) => item.purpose === contact.purpose,
       )!;
       if (contact.image === old.image) {

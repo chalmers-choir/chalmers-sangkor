@@ -57,6 +57,7 @@ export const choirs = [
     id: "mk",
     name: "Manskören",
     slug: "manskorens-historia",
+    aboutSlug: "manskoren",
     voices: "Tenor & bas",
     day: "Tisdagar",
     since: "1870",
@@ -64,6 +65,8 @@ export const choirs = [
     alt: "Manskören samlad för ett framträdande.",
     description:
       "Djupa basar, ljusa tenorer och en lång sångartradition. Manskören bär med sig musiken från 1870 in i vår tid.",
+    longDescription:
+      "Chalmers Manskörs sångartradition går tillbaka till 1870, då en kör med ett tiotal medlemmar bildades vid Chalmers. År 1894 grundades Chalmers Allmänna Sångarförening, och efter en period då körsången låg nere återupptogs verksamheten 1936. Den 21 januari 1948 bildades den självständiga föreningen Chalmers Sångkör. När Kammarkören bildades 1964 fick den ursprungliga kören namnet Manskören.\n\nVårkonserten, mösspåtagningen och Luciafirandet hör till de traditioner som följt kören genom åren. En stor del av 1870-talets repertoar lever kvar än i dag, i någon form.",
     history: [
       {
         heading: "Där allting började",
@@ -81,6 +84,7 @@ export const choirs = [
     id: "dk",
     name: "Damkören",
     slug: "damkorens-historia",
+    aboutSlug: "damkoren",
     voices: "Sopran & alt",
     day: "Onsdagar",
     since: "1987",
@@ -88,6 +92,8 @@ export const choirs = [
     alt: "Damkören tillsammans på scen.",
     description:
       "Sopraner och altar med en egen röst. Damkören har sjungit tillsammans sedan 1987, med gult som sin färg.",
+    longDescription:
+      "Damkören kom till efter ett besök hos Florakören i Åbo våren 1986. Intrycket väckte idén om en egen damkör på Chalmers. Den första repetitionen hölls den 14 januari 1987 med ett tiotal sopraner och altar, med Annika Carlson som tillfällig dirigent. Bara två veckor senare gjorde kören sitt första framträdande och på sin första konsert den våren valde den gult som färg.\n\nEfter tre terminers verksamhet blev Damkören fullvärdig delkör i Chalmers Sångkör. Under åren har den medverkat vid konserter och turnéer, och repertoaren har rymt allt från Benjamin Brittens A Ceremony of Carols till populärmusik och körklassiker. 1997 firades körens tioårsjubileum med en galakonsert på Stora Teatern.",
     history: [
       {
         heading: "En idé tar ton",
@@ -105,6 +111,7 @@ export const choirs = [
     id: "kk",
     name: "Kammarkören",
     slug: "kammarkorens-historia",
+    aboutSlug: "kammarkoren",
     voices: "Sopran, alt, tenor & bas",
     day: "Torsdagar",
     since: "1964",
@@ -112,6 +119,8 @@ export const choirs = [
     alt: "Kammarkören sjunger under ledning av sin dirigent.",
     description:
       "Alla stämmor möts. Kammarkören är vår blandade kör, med plats för både stora klanger och nära musikaliska möten.",
+    longDescription:
+      "Kammarkören växte fram ur arbetet med att skapa en blandad kör på Chalmers. Nio kvinnor sjöng tillsammans med Manskören under Luciafirandet 1958. Efter flera års diskussioner bildades Chalmers Kammarkör vid årsmötet den 2 december 1964, med Gunnar Berg som dirigent. Han ville att kören skulle arbeta seriöst, och repertoaren fick en mer klassisk och körinriktad profil.\n\n1977 startade Vokalensemblen för att ge fler sångare plats i Chalmers Sångkör. Den fick ett lättare repertoarfokus, medan Kammarkören fortsatte med sin mer seriösa profil. I dag samlar Kammarkören sopraner, altar, tenorer och basar i en blandad ensemble.",
     history: [
       {
         heading: "En ny klang på Chalmers",
@@ -199,4 +208,6 @@ export const publicPaths = [
   ...navigation.map((item) => item.href),
   concert.href,
   ...choirs.map((choir) => `/om-oss/${choir.slug}/`),
+  ...choirs.map((choir) => `/om-oss/${choir.aboutSlug}/`),
+  "/om-oss/chalmers-sangkorens-historia/",
 ];

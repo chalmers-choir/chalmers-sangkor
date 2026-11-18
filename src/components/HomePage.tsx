@@ -12,8 +12,6 @@ import { JoinBanner } from "@/components/JoinBanner";
 import { HomeHero } from "@/components/HomeHero";
 
 import type { FrontPageContent } from "@/lib/front-page/contract";
-import { readPublishedContacts } from "@/lib/contacts/server";
-import { bookingContact } from "@/lib/contacts/contract";
 export async function HomePage({
   content,
   preview = false,
@@ -21,10 +19,9 @@ export async function HomePage({
   content: FrontPageContent;
   preview?: boolean;
 }) {
-  const [collections, recruitment, contacts] = await Promise.all([
+  const [collections, recruitment] = await Promise.all([
     readConcertCollections(),
     readPublishedRecruitment(),
-    readPublishedContacts(),
   ]);
   const { featured: concert, upcoming } = collections;
   const sections = {
@@ -106,14 +103,7 @@ export async function HomePage({
     booking: (
       <section className="booking-strip container">
         <h2>Låt sången bli en del av ditt evenemang.</h2>
-        <ActionLink
-          href={
-            contacts
-              ? `mailto:${encodeURIComponent(bookingContact(contacts).email)}?subject=Bokningsf%C3%B6rfr%C3%A5gan`
-              : "/kontakta-oss/"
-          }
-          secondary
-        >
+        <ActionLink href="/kontakta-oss/" secondary>
           Boka kören
         </ActionLink>
       </section>

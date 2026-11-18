@@ -9,9 +9,11 @@ export const metadata: Metadata = {
   alternates: { canonical: "/kontakta-oss/" },
 };
 export default async function ContactPage() {
+  const page = await readPublishedContacts();
   return (
     <ContactsPage
-      contacts={(await readPublishedContacts()) ?? originalContacts}
+      contacts={page?.contacts ?? originalContacts}
+      variant={page?.variant ?? "normal"}
     />
   );
 }

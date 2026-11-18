@@ -4,49 +4,104 @@ import { Mail, Phone, ArrowUpRight } from "lucide-react";
 import { PageIntro } from "@/components/PageIntro";
 import { ActionLink } from "@/components/ActionLink";
 import { site } from "@/content/site";
-import { bookingContact, type Contacts } from "@/lib/contacts/contract";
+import {
+  bookingContact,
+  type Contacts,
+  type ContactsVariant,
+} from "@/lib/contacts/contract";
 export function ContactsPage({
   contacts,
+  variant = "normal",
   preview = false,
 }: {
   contacts: Contacts;
+  variant?: ContactsVariant;
   preview?: boolean;
 }) {
+  const lucia = variant === "lucia";
   return (
     <PageTransition pageKey="kontakta-oss">
       <PageIntro
-        label="Boka & kontakta"
-        title="Vi hörs. Och gärna mer."
-        description="En företagsfest, ett högtidligt ögonblick eller en kväll som behöver lite extra sång. Vi delar gärna musiken med er."
+        label={lucia ? "Lucia & julmusik" : "Boka & kontakta"}
+        title={
+          lucia
+            ? "Luciatåg och julmusik för ert företag."
+            : "Vi hörs. Och gärna mer."
+        }
+        description={
+          lucia
+            ? "Skapa julstämning på arbetsplatsen med ett luciatåg eller en mindre ensemble som framför julens sånger."
+            : "En företagsfest, ett högtidligt ögonblick eller en kväll som behöver lite extra sång. Vi delar gärna musiken med er."
+        }
       />
       <section className="container section booking-intro">
         <div className="reading-copy">
-          <span className="context-label">Boka ett framträdande</span>
-          <h2>Musik för ditt tillfälle.</h2>
-          <p>
-            Stämningsfullt eller lättsamt, en hel kör eller en mindre ensemble.
-            Vi hjälper dig att hitta ett framträdande som passar ert evenemang.
-          </p>
-          <p>
-            Du kan boka damkör, manskör eller blandad kör. Priset beror på
-            antalet sångare, längden på framträdandet och upplägget. Berätta om
-            dina önskemål så tar vi det därifrån.
-          </p>
+          <span className="context-label">
+            {lucia ? "För företag · Lucia & jul" : "Boka ett framträdande"}
+          </span>
+          <h2>
+            {lucia ? "En julhälsning med sång." : "Musik för ditt tillfälle."}
+          </h2>
+          {lucia ? (
+            <>
+              <p>
+                Boka ett stämningsfullt luciatåg till kontoret, kundeventet
+                eller företagets julfirande. Vi kan också komma som en mindre
+                ensemble med julmusik som passar ert arrangemang.
+              </p>
+              <p>
+                Berätta var och när ni vill att vi ska sjunga, ungefär hur många
+                gäster ni väntar och vilken känsla ni vill skapa. Vi återkommer
+                med ett upplägg och prisförslag.
+              </p>
+            </>
+          ) : (
+            <>
+              <p>
+                Stämningsfullt eller lättsamt, en hel kör eller en mindre
+                ensemble. Vi hjälper dig att hitta ett framträdande som passar
+                ert evenemang.
+              </p>
+              <p>
+                Du kan boka damkör, manskör eller blandad kör. Priset beror på
+                antalet sångare, längden på framträdandet och upplägget. Berätta
+                om dina önskemål så tar vi det därifrån.
+              </p>
+            </>
+          )}
           <ActionLink
-            href={`mailto:${encodeURIComponent(bookingContact(contacts).email)}?subject=Bokningsf%C3%B6rfr%C3%A5gan`}
+            href={`mailto:${encodeURIComponent(bookingContact(contacts).email)}?subject=${encodeURIComponent(lucia ? "Bokningsförfrågan Lucia och julmusik" : "Bokningsförfrågan")}`}
             external
           >
-            Skicka en bokningsförfrågan
+            {lucia
+              ? "Fråga om Lucia och julmusik"
+              : "Skicka en bokningsförfrågan"}
           </ActionLink>
         </div>
         <div className="booking-note">
-          <span>Företagsfest. Högtid. Firande.</span>
+          <span>
+            {lucia
+              ? "Julmingel. Kundkväll. Advent."
+              : "Företagsfest. Högtid. Firande."}
+          </span>
           <p>
-            Vissa stunder
-            <br />
-            förtjänar
-            <br />
-            fler röster.
+            {lucia ? (
+              <>
+                Låt julens
+                <br />
+                sånger fylla
+                <br />
+                ert rum.
+              </>
+            ) : (
+              <>
+                Vissa stunder
+                <br />
+                förtjänar
+                <br />
+                fler röster.
+              </>
+            )}
           </p>
           <div className="choir-dots" aria-hidden="true">
             <i />

@@ -1,4 +1,5 @@
 import type { ImageProps } from "next/image";
+import { Suspense } from "react";
 import { SoftImage } from "@/components/SoftImage";
 import { cacheLife, cacheTag } from "next/cache";
 import sharp from "sharp";
@@ -28,7 +29,30 @@ async function publishedPlaceholder(id: string) {
   }
 }
 
-export async function PublishedImage({ alt, ...props }: ImageProps) {
+export function PublishedImage(props: ImageProps) {
+  return (
+    <Suspense fallback={<PublishedImageFallback {...props} />}>
+      <ResolvedPublishedImage {...props} />
+    </Suspense>
+  );
+}
+
+function PublishedImageFallback({ alt, ...props }: ImageProps) {
+  const src = typeof props.src === "string" ? props.src : "";
+  const preview = src.startsWith("/api/admin/media/");
+  const blurDataURL = (staticPlaceholders as Record<string, string>)[src];
+  return (
+    <SoftImage
+      key={src}
+      {...props}
+      alt={alt}
+      unoptimized={preview}
+      {...(blurDataURL ? { placeholder: "blur", blurDataURL } : {})}
+    />
+  );
+}
+
+async function ResolvedPublishedImage({ alt, ...props }: ImageProps) {
   const src = typeof props.src === "string" ? props.src : "";
   const preview = src.startsWith("/api/admin/media/");
   const id = imageVersion(src);
