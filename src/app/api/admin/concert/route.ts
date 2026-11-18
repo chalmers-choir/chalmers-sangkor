@@ -1,4 +1,4 @@
-import { revalidatePath, revalidateTag } from "next/cache";
+import { invalidatePublication } from "@/lib/publication/invalidate";
 import {
   ownerConcert,
   ownerConcerts,
@@ -51,10 +51,7 @@ export async function POST(request: Request) {
         input.operation,
         input.expected,
         input.content,
-        async (paths) => {
-          revalidateTag("publications", { expire: 0 });
-          for (const path of paths) revalidatePath(path);
-        },
+        invalidatePublication,
         input.id,
       ),
     );

@@ -1,6 +1,10 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import Link from "@/app/admin/AdminLink";
+import {
+  PublicationRecovery,
+  usePublicationRecovery,
+} from "@/app/admin/PublicationRecovery";
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { ownerFaqs } from "@/lib/faqs/server";
@@ -8,17 +12,18 @@ import { rehearsalFaqId } from "@/lib/faqs/contract";
 import { faqsAction } from "./actions";
 type State = Awaited<ReturnType<typeof ownerFaqs>>;
 export function FaqsEditor({ initial }: { initial: State }) {
-  const [state, setState] = useState(initial);
-  const [draft, setDraft] = useState(initial.working);
+  const publication = usePublicationRecovery(initial, "/api/admin/faqs/");
+  const { state, draft, setDraft, recovery, pending, start } = publication;
+  const writesPaused = pending || recovery !== null;
   const [openIds, setOpenIds] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [pending, start] = useTransition();
   const router = useRouter();
   const dirty = JSON.stringify(draft) !== JSON.stringify(state.working);
   const unpublished =
     JSON.stringify(state.working) !== JSON.stringify(state.current);
   function act(operation: "save" | "publish" | "refresh") {
+    if (writesPaused) return;
     setMessage("");
     setError("");
     start(async () => {
@@ -32,8 +37,11 @@ export function FaqsEditor({ initial }: { initial: State }) {
           setError(result.error);
           return;
         }
-        setState(result.state);
-        if (operation === "save") setDraft(result.state.working);
+        if (result.refreshStatus === "unknown") {
+          publication.requireReload(result.message);
+          return;
+        }
+        publication.acceptState(result.state, operation === "save");
         setMessage(result.message);
         router.refresh();
       } catch {
@@ -73,7 +81,7 @@ export function FaqsEditor({ initial }: { initial: State }) {
         </div>
       </div>
       <h1>Redigera vanliga frågor</h1>
-      {state.refreshPending && (
+      {recovery?.kind !== "reload" && state.refreshPending && (
         <p role="status">Uppdatering av publika sidor väntar.</p>
       )}
       <form
@@ -203,6 +211,7 @@ export function FaqsEditor({ initial }: { initial: State }) {
             </fieldset>
           </div>
         ))}
+        <PublicationRecovery {...publication} />
         {error && (
           <p role="alert">
             {error} <a href="/admin/faqs/">Läs in senaste versionen</a>
@@ -228,7 +237,7 @@ export function FaqsEditor({ initial }: { initial: State }) {
           </button>
           <button
             className="admin-button"
-            disabled={pending || !dirty}
+            disabled={writesPaused || !dirty}
             type="submit"
           >
             Spara utkast
@@ -243,15 +252,17 @@ export function FaqsEditor({ initial }: { initial: State }) {
           <button
             className="admin-button"
             type="button"
-            disabled={pending || dirty || !unpublished || state.refreshPending}
+            disabled={
+              writesPaused || dirty || !unpublished || state.refreshPending
+            }
             onClick={() => act("publish")}
           >
             Publicera
           </button>
-          {state.refreshPending && (
+          {recovery?.kind !== "reload" && state.refreshPending && (
             <button
               type="button"
-              disabled={pending}
+              disabled={writesPaused}
               onClick={() => act("refresh")}
             >
               Försök uppdatera publika sidor igen

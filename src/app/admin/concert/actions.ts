@@ -1,6 +1,6 @@
 "use server";
 import { headers } from "next/headers";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { invalidatePublication } from "@/lib/publication/invalidate";
 import { mutateConcert, type ConcertOperation } from "@/lib/concerts/server";
 import { PublicationError } from "@/lib/publication/store";
 import { AdminAccessError } from "@/lib/auth/server";
@@ -16,10 +16,7 @@ export async function concertAction(
       operation,
       expected,
       content,
-      async (paths) => {
-        revalidateTag("publications", { expire: 0 });
-        for (const path of paths) revalidatePath(path);
-      },
+      invalidatePublication,
       id,
     );
   } catch (error) {

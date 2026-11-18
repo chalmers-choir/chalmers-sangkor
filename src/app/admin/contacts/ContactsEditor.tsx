@@ -1,6 +1,10 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import Link from "@/app/admin/AdminLink";
+import {
+  PublicationRecovery,
+  usePublicationRecovery,
+} from "@/app/admin/PublicationRecovery";
 import Image from "next/image";
 import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
@@ -17,10 +21,12 @@ type State = Awaited<ReturnType<typeof ownerContacts>>;
 function ContactCard({
   contact,
   images,
+  disabled,
   onChange,
 }: {
   contact: Contact;
   images: LibraryImage[];
+  disabled: boolean;
   onChange: (value: Contact) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -39,6 +45,7 @@ function ContactCard({
         >
           <Dialog.Trigger
             className="concert-edit-trigger"
+            disabled={disabled}
             aria-label={`Redigera ${label}`}
           >
             Redigera
@@ -159,16 +166,17 @@ export function ContactsEditor({
   initial: State;
   images: LibraryImage[];
 }) {
-  const [state, setState] = useState(initial);
-  const [draft, setDraft] = useState(initial.working);
+  const publication = usePublicationRecovery(initial, "/api/admin/contacts/");
+  const { state, draft, setDraft, recovery, pending, start } = publication;
+  const writesPaused = pending || recovery !== null;
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [pending, start] = useTransition();
   const router = useRouter();
   const dirty = JSON.stringify(draft) !== JSON.stringify(state.working);
   const unpublished =
     JSON.stringify(state.working) !== JSON.stringify(state.current);
   function act(operation: "save" | "publish" | "refresh") {
+    if (writesPaused) return;
     setMessage("");
     setError("");
     start(async () => {
@@ -182,8 +190,11 @@ export function ContactsEditor({
           setError(result.error);
           return;
         }
-        setState(result.state);
-        if (operation === "save") setDraft(result.state.working);
+        if (result.refreshStatus === "unknown") {
+          publication.requireReload(result.message);
+          return;
+        }
+        publication.acceptState(result.state, operation === "save");
         setMessage(result.message);
         router.refresh();
       } catch {
@@ -223,7 +234,7 @@ export function ContactsEditor({
         publiceras tillsammans och bokningsknappen använder kontaktpersonen för
         bokning.
       </p>
-      {state.refreshPending && (
+      {recovery?.kind !== "reload" && state.refreshPending && (
         <p role="status">
           Publiceringen är sparad. Uppdatering av publika sidor väntar.
         </p>
@@ -261,6 +272,7 @@ export function ContactsEditor({
               key={contact.purpose}
               contact={contact}
               images={images}
+              disabled={pending && recovery?.kind === "reload"}
               onChange={(value) =>
                 setDraft({
                   ...draft,
@@ -272,6 +284,7 @@ export function ContactsEditor({
             />
           ))}
         </div>
+        <PublicationRecovery {...publication} />
         {error && (
           <p role="alert">
             {error} <a href="/admin/contacts/">Läs in senaste versionen</a>
@@ -279,7 +292,11 @@ export function ContactsEditor({
         )}
         {message && <p role="status">{message}</p>}
         <div className="editor-actions">
-          <button className="admin-button" disabled={pending} type="submit">
+          <button
+            className="admin-button"
+            disabled={writesPaused}
+            type="submit"
+          >
             Spara utkast
           </button>
           <Link
@@ -293,16 +310,18 @@ export function ContactsEditor({
           <button
             className="admin-button"
             type="button"
-            disabled={pending || dirty || !unpublished || state.refreshPending}
+            disabled={
+              writesPaused || dirty || !unpublished || state.refreshPending
+            }
             onClick={() => act("publish")}
           >
             Publicera
           </button>
-          {state.refreshPending && (
+          {recovery?.kind !== "reload" && state.refreshPending && (
             <button
               className="admin-button"
               type="button"
-              disabled={pending}
+              disabled={writesPaused}
               onClick={() => act("refresh")}
             >
               Försök uppdatera publika sidor igen

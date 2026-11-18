@@ -1,24 +1,29 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "@/app/admin/AdminLink";
+import {
+  PublicationRecovery,
+  usePublicationRecovery,
+} from "@/app/admin/PublicationRecovery";
 import type { ownerAbout } from "@/lib/about/server";
-import { aboutAction } from "./actions";
+import { aboutAction, reloadAbout } from "./actions";
 
 type State = Awaited<ReturnType<typeof ownerAbout>>;
 
 export function AboutEditor({ initial }: { initial: State }) {
-  const [state, setState] = useState(initial);
-  const [draft, setDraft] = useState(initial.working);
+  const publication = usePublicationRecovery(initial, reloadAbout);
+  const { state, draft, setDraft, recovery, pending, start } = publication;
+  const writesPaused = pending || recovery !== null;
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [pending, start] = useTransition();
   const router = useRouter();
   const dirty = JSON.stringify(draft) !== JSON.stringify(state.working);
   const unpublished =
     JSON.stringify(state.working) !== JSON.stringify(state.current);
 
   function act(operation: "save" | "publish" | "refresh") {
+    if (writesPaused) return;
     setMessage("");
     setError("");
     start(async () => {
@@ -32,8 +37,11 @@ export function AboutEditor({ initial }: { initial: State }) {
           setError(result.error);
           return;
         }
-        setState(result.state);
-        if (operation === "save") setDraft(result.state.working);
+        if (result.refreshStatus === "unknown") {
+          publication.requireReload(result.message);
+          return;
+        }
+        publication.acceptState(result.state, operation === "save");
         setMessage(result.message);
         router.refresh();
       } catch {
@@ -70,7 +78,7 @@ export function AboutEditor({ initial }: { initial: State }) {
         Texten visas på körens presentationssida. Lämna en tom rad mellan
         stycken.
       </p>
-      {state.refreshPending && (
+      {recovery?.kind !== "reload" && state.refreshPending && (
         <p role="status">Uppdatering av publika sidor väntar.</p>
       )}
       <form
@@ -95,10 +103,11 @@ export function AboutEditor({ initial }: { initial: State }) {
             />
           </div>
         </fieldset>
+        <PublicationRecovery {...publication} />
         {error && <p role="alert">{error}</p>}
         {message && <p role="status">{message}</p>}
         <div className="editor-actions">
-          <button className="admin-button" disabled={pending}>
+          <button className="admin-button" disabled={writesPaused}>
             Spara utkast
           </button>
           <Link
@@ -111,15 +120,18 @@ export function AboutEditor({ initial }: { initial: State }) {
           <button
             type="button"
             className="admin-button"
-            disabled={pending || dirty || !unpublished || state.refreshPending}
+            disabled={
+              writesPaused || dirty || !unpublished || state.refreshPending
+            }
             onClick={() => act("publish")}
           >
             Publicera
           </button>
-          {state.refreshPending && (
+          {recovery?.kind !== "reload" && state.refreshPending && (
             <button
               type="button"
               className="admin-button"
+              disabled={writesPaused}
               onClick={() => act("refresh")}
             >
               Försök uppdatera igen

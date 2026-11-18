@@ -82,6 +82,9 @@ test("FAQ drafts are private, ordered, reimportable and independently published"
     publicHtml.indexOf(draft[1].question),
   );
   const published = await read();
+  const refresh = await act("refresh", saved.version);
+  expect(refresh.status).toBe(200);
+  expect((await refresh.json()).state).toEqual(published);
   expect((await act("restore", published.version)).status).toBe(422);
   expect((await read()).current).toEqual(draft);
   expect((await read()).working).toEqual(draft);

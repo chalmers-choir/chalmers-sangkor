@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
+import { settlePublication } from "@/lib/publication/recovery";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import { aboutContract, aboutId } from "./contract";
 
@@ -40,26 +41,34 @@ export async function mutateAbout(
       state: await publication.save(aboutId, expected, content),
       message: "Utkast sparat.",
     };
-  if (operation === "publish") {
-    const state = await publication.read(aboutId);
-    if (state.version !== expected)
-      throw new PublicationError(
-        "Innehållet har ändrats. Läs in den senaste versionen.",
-      );
-    await publication.publish(aboutId, expected);
-  }
-  try {
-    await publication.refresh(aboutId, invalidate);
-  } catch {
+  const outcome = await settlePublication(
+    publication,
+    aboutId,
+    invalidate,
+    operation === "publish"
+      ? async () => {
+          const state = await publication.read(aboutId);
+          if (state.version !== expected)
+            throw new PublicationError(
+              "Innehållet har ändrats. Läs in den senaste versionen.",
+            );
+          return publication.publish(aboutId, expected);
+        }
+      : undefined,
+  );
+  if (outcome.refreshStatus === "unknown")
     return {
-      state: await publication.read(aboutId),
+      refreshStatus: outcome.refreshStatus,
       message:
-        "Publiceringen är sparad, men uppdatering av den publika sidan väntar.",
+        operation === "publish"
+          ? "Publiceringen är sparad. Status för uppdatering av publika sidor är okänd."
+          : "Status för uppdatering av publika sidor är okänd.",
     };
-  }
   return {
-    state: await publication.read(aboutId),
+    state: outcome.state,
     message:
-      "Publiceringen är sparad. Ladda om öppna sidor för att se ändringen.",
+      outcome.refreshStatus === "pending"
+        ? "Publiceringen är sparad, men uppdatering av den publika sidan väntar."
+        : "Publiceringen är sparad. Ladda om öppna sidor för att se ändringen.",
   };
 }

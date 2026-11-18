@@ -8,13 +8,12 @@ test("owner edits, orders, previews, publishes FAQs", async ({
     .getByLabel("Lösenord", { exact: true })
     .fill("Disposable owner password 42!");
   await page.getByRole("button", { name: "Logga in", exact: true }).click();
-  await page.getByRole("link", { name: "Redigera vanliga frågor →" }).click();
+  await page.getByRole("link", { name: "Vanliga frågor" }).click();
   const baseline = await (await page.request.get("/api/admin/faqs/")).json();
+  const question = `Fråga ${info.project.name} ${Date.now()}?`;
   await page.getByRole("button", { name: "Lägg till fråga" }).click();
   const added = page.locator(".faq-editor-card").last();
-  await added
-    .getByLabel("Fråga", { exact: true })
-    .fill(`Fråga ${info.project.name}?`);
+  await added.getByLabel("Fråga", { exact: true }).fill(question);
   await added.getByLabel("Svar", { exact: true }).fill("Ett redigerat svar.");
   const up = added.getByRole("button", { name: /Flytta fråga .* uppåt/ });
   await up.focus();
@@ -24,7 +23,7 @@ test("owner edits, orders, previews, publishes FAQs", async ({
       .locator(".faq-editor-card")
       .nth(baseline.working.length - 1)
       .getByLabel("Fråga", { exact: true }),
-  ).toHaveValue(`Fråga ${info.project.name}?`);
+  ).toHaveValue(question);
   await page.getByRole("button", { name: "Spara utkast" }).click();
   await expect(
     page.getByRole("button", { name: "Spara utkast" }),
@@ -37,9 +36,7 @@ test("owner edits, orders, previews, publishes FAQs", async ({
   const popup = page.waitForEvent("popup");
   await page.getByRole("link", { name: "Förhandsvisa sparat utkast" }).click();
   const preview = await popup;
-  await expect(
-    preview.getByRole("button", { name: `Fråga ${info.project.name}?` }),
-  ).toBeVisible();
+  await expect(preview.getByRole("button", { name: question })).toBeVisible();
   await preview.evaluate(() => window.scrollTo(0, 0));
   await preview.screenshot({
     path: `.local/screenshots/${info.project.name}-faqs-preview-afterScrollTop.png`,
@@ -51,9 +48,7 @@ test("owner edits, orders, previews, publishes FAQs", async ({
     "Publiceringen är sparad",
   );
   await page.goto("/sok-till-koren/");
-  await expect(
-    page.getByRole("button", { name: `Fråga ${info.project.name}?` }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: question })).toBeVisible();
   await page.goto("/admin/faqs/");
   await expect(
     page.getByRole("button", { name: "Återställ föregående publicering" }),

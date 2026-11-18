@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import type { ContactsPageContent } from "../../src/lib/contacts/contract";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 const base = process.env.BETTER_AUTH_URL!;
@@ -41,15 +42,24 @@ test("contacts protect drafts, reject conflicts and preserve other units", async
   ).toBe(409);
   expect(
     (
-      await action(
-        "save",
-        initial.version,
-        initial.working.map((c: object) => ({ ...c, purpose: "booking" })),
-      )
+      await action("save", initial.version, {
+        ...initial.working,
+        contacts: initial.working.contacts.map((c: object) => ({
+          ...c,
+          purpose: "booking",
+        })),
+      })
     ).status,
   ).toBe(422);
-  const draft = initial.working.toReversed();
-  draft[1].name = "Testbokare";
+  const draft: ContactsPageContent = {
+    variant: "normal",
+    contacts: initial.working.contacts.toReversed(),
+  };
+  const booking = draft.contacts.find(
+    (contact) => contact.purpose === "booking",
+  )!;
+  const name = `Testbokare ${Date.now()}`;
+  booking.name = name;
   const images = await (
     await fetch(base + "/api/admin/media/", { headers })
   ).json();
@@ -57,9 +67,9 @@ test("contacts protect drafts, reject conflicts and preserve other units", async
     (item: { deletionPending?: boolean }) => !item.deletionPending,
   );
   expect(image).toBeTruthy();
-  draft[1].image = `/media/${image.id}/`;
-  draft[1].imageAlt = image.alt;
-  draft[1].imageCredit = image.credit;
+  booking.image = `/media/${image.id}/`;
+  booking.imageAlt = image.alt;
+  booking.imageCredit = image.credit;
   expect((await action("save", initial.version, draft)).status).toBe(200);
   const saved = await read();
   const used = (
@@ -85,17 +95,17 @@ test("contacts protect drafts, reject conflicts and preserve other units", async
   expect(await seed.exited).toBe(0);
   expect(await read()).toEqual(saved);
   expect(await (await fetch(base + "/kontakta-oss/")).text()).not.toContain(
-    "Testbokare",
+    name,
   );
   expect(
     await (await fetch(base + "/admin/contacts/preview/", { headers })).text(),
-  ).toContain("Testbokare");
+  ).toContain(name);
   expect((await action("publish", saved.version)).status).toBe(200);
   expect(
     await (await fetch(base + "/api/admin/recruitment/", { headers })).json(),
   ).toEqual(recruitment);
   const publicHtml = await (await fetch(base + "/kontakta-oss/")).text();
-  expect(publicHtml).toContain("Testbokare");
+  expect(publicHtml).toContain(name);
   expect(publicHtml).toContain(`/media/${image.id}/`);
   expect((await fetch(base + `/media/${image.id}/`)).status).toBe(200);
   expect((await action("restore", (await read()).version)).status).toBe(422);

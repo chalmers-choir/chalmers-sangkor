@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
+import { settlePublication } from "@/lib/publication/recovery";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import { faqsContract, faqsId } from "./contract";
 function store() {
@@ -36,18 +37,27 @@ export async function mutateFaqs(
       state: await publication.save(faqsId, expected, content),
       message: "Utkast sparat.",
     };
-  if (operation === "publish") await publication.publish(faqsId, expected);
-  try {
-    await publication.refresh(faqsId, invalidate);
-  } catch {
+  const outcome = await settlePublication(
+    publication,
+    faqsId,
+    invalidate,
+    operation === "publish"
+      ? () => publication.publish(faqsId, expected)
+      : undefined,
+  );
+  if (outcome.refreshStatus === "unknown")
     return {
-      state: await publication.read(faqsId),
+      refreshStatus: outcome.refreshStatus,
       message:
-        "Publiceringen är sparad, men uppdatering av publika sidor väntar.",
+        operation === "publish"
+          ? "Publiceringen är sparad. Status för uppdatering av publika sidor är okänd."
+          : "Status för uppdatering av publika sidor är okänd.",
     };
-  }
   return {
-    state: await publication.read(faqsId),
-    message: "Publiceringen är sparad. Redan öppna sidor kan behöva laddas om.",
+    state: outcome.state,
+    message:
+      outcome.refreshStatus === "pending"
+        ? "Publiceringen är sparad, men uppdatering av publika sidor väntar."
+        : "Publiceringen är sparad. Redan öppna sidor kan behöva laddas om.",
   };
 }

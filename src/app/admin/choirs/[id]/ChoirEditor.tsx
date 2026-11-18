@@ -1,6 +1,10 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import Link from "@/app/admin/AdminLink";
+import {
+  PublicationRecovery,
+  usePublicationRecovery,
+} from "@/app/admin/PublicationRecovery";
 import { useRouter } from "next/navigation";
 import type { ownerChoir } from "@/lib/choirs/server";
 import {
@@ -21,16 +25,20 @@ export function ChoirEditor({
   initial: State;
   images: LibraryImage[];
 }) {
-  const [state, setState] = useState(initial),
-    [draft, setDraft] = useState(initial.working),
-    [message, setMessage] = useState(""),
+  const publication = usePublicationRecovery(
+    initial,
+    `/api/admin/choirs/${encodeURIComponent(id)}/`,
+  );
+  const { state, draft, setDraft, recovery, pending, start } = publication;
+  const writesPaused = pending || recovery !== null;
+  const [message, setMessage] = useState(""),
     [error, setError] = useState("");
-  const [pending, start] = useTransition();
   const router = useRouter();
   const dirty = JSON.stringify(draft) !== JSON.stringify(state.working),
     unpublished =
       JSON.stringify(state.working) !== JSON.stringify(state.current);
   function act(operation: "save" | "publish" | "refresh") {
+    if (writesPaused) return;
     setMessage("");
     setError("");
     start(async () => {
@@ -45,8 +53,11 @@ export function ChoirEditor({
           setError(result.error);
           return;
         }
-        setState(result.state);
-        if (operation === "save") setDraft(result.state.working);
+        if (result.refreshStatus === "unknown") {
+          publication.requireReload(result.message);
+          return;
+        }
+        publication.acceptState(result.state, operation === "save");
         setMessage(result.message);
         router.refresh();
       } catch {
@@ -82,7 +93,7 @@ export function ChoirEditor({
         Den korta texten visas på översiktskort. Den längre texten visas på
         körens sida tillsammans med dirigentens presentation.
       </p>
-      {state.refreshPending && (
+      {recovery?.kind !== "reload" && state.refreshPending && (
         <p role="status">Uppdatering av publika sidor väntar.</p>
       )}
       <form
@@ -207,10 +218,11 @@ export function ChoirEditor({
             </p>
           </div>
         </fieldset>
+        <PublicationRecovery {...publication} />
         {error && <p role="alert">{error}</p>}
         {message && <p role="status">{message}</p>}
         <div className="editor-actions">
-          <button className="admin-button" disabled={pending}>
+          <button className="admin-button" disabled={writesPaused}>
             Spara utkast
           </button>
           <Link
@@ -223,15 +235,18 @@ export function ChoirEditor({
           <button
             type="button"
             className="admin-button"
-            disabled={pending || dirty || !unpublished || state.refreshPending}
+            disabled={
+              writesPaused || dirty || !unpublished || state.refreshPending
+            }
             onClick={() => act("publish")}
           >
             Publicera
           </button>
-          {state.refreshPending && (
+          {recovery?.kind !== "reload" && state.refreshPending && (
             <button
               type="button"
               className="admin-button"
+              disabled={writesPaused}
               onClick={() => act("refresh")}
             >
               Försök uppdatera igen

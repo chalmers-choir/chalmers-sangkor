@@ -59,6 +59,8 @@ export function ConcertCollection({
                         title,
                       });
                       if ("error" in result) setError(result.error);
+                      else if (result.refreshStatus === "unknown")
+                        setError(result.message);
                       else
                         router.push(
                           `/admin/concert/?id=${encodeURIComponent(result.state.id)}`,

@@ -9,7 +9,7 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
     .getByLabel("Lösenord", { exact: true })
     .fill("Disposable owner password 42!");
   await page.getByRole("button", { name: "Logga in", exact: true }).click();
-  await page.getByRole("link", { name: "Redigera konsert →" }).click();
+  await page.getByRole("link", { name: "Konserter" }).click();
   await expect(
     page.getByRole("heading", { name: "Konserter", exact: true }),
   ).toBeVisible();

@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
 import { library } from "@/lib/media/server";
 import { imageVersion } from "@/lib/media/contract";
+import { settlePublication } from "@/lib/publication/recovery";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import { choirContract, choirId, choirIds } from "./contract";
 import { choirs } from "@/content/site";
@@ -85,10 +86,11 @@ export async function mutateChoir(
       message: "Utkast sparat.",
     };
   }
-  if (operation === "publish") await publication.publish(key, expected);
-  try {
-    const route = choirs.find((choir) => choir.id === id)!;
-    await publication.refresh(key, (paths) =>
+  const route = choirs.find((choir) => choir.id === id)!;
+  const outcome = await settlePublication(
+    publication,
+    key,
+    (paths) =>
       invalidate([
         ...new Set([
           ...paths,
@@ -98,16 +100,23 @@ export async function mutateChoir(
           "/sok-till-koren/",
         ]),
       ]),
-    );
-  } catch {
+    operation === "publish"
+      ? () => publication.publish(key, expected)
+      : undefined,
+  );
+  if (outcome.refreshStatus === "unknown")
     return {
-      state: await publication.read(key),
+      refreshStatus: outcome.refreshStatus,
       message:
-        "Publiceringen är sparad, men uppdatering av publika sidor väntar.",
+        operation === "publish"
+          ? "Publiceringen är sparad. Status för uppdatering av publika sidor är okänd."
+          : "Status för uppdatering av publika sidor är okänd.",
     };
-  }
   return {
-    state: await publication.read(key),
-    message: "Publiceringen är sparad. Redan öppna sidor kan behöva laddas om.",
+    state: outcome.state,
+    message:
+      outcome.refreshStatus === "pending"
+        ? "Publiceringen är sparad, men uppdatering av publika sidor väntar."
+        : "Publiceringen är sparad. Redan öppna sidor kan behöva laddas om.",
   };
 }

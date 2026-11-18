@@ -36,6 +36,7 @@ test("subchoirs keep drafts private and publish independently", async () => {
     });
   const kk = await read("kk"),
     mk = await read("mk");
+  const rehearsalDay = `Provrepetition ${Date.now()}`;
   expect(
     (
       await act("kk", "save", kk.version, {
@@ -57,7 +58,8 @@ test("subchoirs keep drafts private and publish independently", async () => {
       await act("kk", "save", kk.version, {
         ...kk.working,
         description: "Ny kammarkörstext",
-        day: "Måndagar",
+        longDescription: "Ny kammarkörstext",
+        day: rehearsalDay,
       })
     ).status,
   ).toBe(200);
@@ -69,7 +71,7 @@ test("subchoirs keep drafts private and publish independently", async () => {
   expect(await seed.exited).toBe(0);
   expect(await read("kk")).toEqual(saved);
   expect(await (await fetch(base + "/sok-till-koren/")).text()).not.toContain(
-    "Måndagar",
+    rehearsalDay,
   );
   expect((await act("kk", "publish", (await read("kk")).version)).status).toBe(
     200,
@@ -77,12 +79,12 @@ test("subchoirs keep drafts private and publish independently", async () => {
   for (const path of [
     "/",
     "/om-oss/",
-    "/om-oss/kammarkorens-historia/",
+    "/om-oss/kammarkoren/",
     "/sok-till-koren/",
   ]) {
     const html = await (await fetch(base + path)).text();
     expect(html).not.toContain("Privat manskörstext");
-    if (path.includes("sok-till")) expect(html).toContain("Måndagar");
+    if (path.includes("sok-till")) expect(html).toContain(rehearsalDay);
     else expect(html).toContain("Ny kammarkörstext");
   }
   expect((await act("kk", "restore", (await read("kk")).version)).status).toBe(

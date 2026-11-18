@@ -1,6 +1,6 @@
 "use client";
 import { stockholmInput, stockholmDate } from "@/lib/concerts/time";
-import { useState, useTransition, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
 import {
@@ -9,6 +9,10 @@ import {
   type LibraryImage,
 } from "@/lib/media/contract";
 import Link from "@/app/admin/AdminLink";
+import {
+  PublicationRecovery,
+  usePublicationRecovery,
+} from "@/app/admin/PublicationRecovery";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import type { ConcertContent } from "@/lib/concerts/contract";
@@ -90,12 +94,14 @@ function FieldSummary({
 function EditSection({
   title,
   summary,
+  disabled,
   draft,
   setDraft,
   children,
 }: {
   title: string;
   summary: ReactNode;
+  disabled: boolean;
   draft: ConcertContent;
   setDraft: (value: ConcertContent) => void;
   children: (
@@ -127,6 +133,7 @@ function EditSection({
         >
           <Dialog.Trigger
             className="concert-edit-trigger"
+            disabled={disabled}
             aria-label={`Redigera ${title}`}
           >
             Redigera
@@ -176,16 +183,20 @@ export function ConcertEditor({
   initial: State;
   images: LibraryImage[];
 }) {
-  const [state, setState] = useState(initial);
-  const [draft, setDraft] = useState(initial.working);
+  const publication = usePublicationRecovery(
+    initial,
+    `/api/admin/concert/?id=${encodeURIComponent(initial.id)}`,
+  );
+  const { state, draft, setDraft, recovery, pending, start } = publication;
+  const writesPaused = pending || recovery !== null;
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [pending, start] = useTransition();
   const router = useRouter();
   const dirty = JSON.stringify(draft) !== JSON.stringify(state.working);
   const unpublished =
     JSON.stringify(state.working) !== JSON.stringify(state.current);
   function act(operation: ConcertOperation) {
+    if (writesPaused) return;
     setError("");
     setMessage("");
     start(async () => {
@@ -200,8 +211,11 @@ export function ConcertEditor({
           setError(result.error);
           return;
         }
-        setState(result.state);
-        if (operation === "save") setDraft(result.state.working);
+        if (result.refreshStatus === "unknown") {
+          publication.requireReload(result.message);
+          return;
+        }
+        publication.acceptState(result.state, operation === "save");
         setMessage(
           operation === "publish" && !result.state.refreshPending
             ? ""
@@ -245,7 +259,7 @@ export function ConcertEditor({
         Spara och förhandsvisa konsertens utkast med text, föreställningar och
         priser.
       </p>
-      {state.refreshPending && (
+      {recovery?.kind !== "reload" && state.refreshPending && (
         <p role="status">
           Publiceringen är sparad. Uppdatering av publika sidor väntar.
         </p>
@@ -261,6 +275,7 @@ export function ConcertEditor({
           title="Konsert"
           draft={draft}
           setDraft={setDraft}
+          disabled={pending && recovery?.kind === "reload"}
           summary={
             <dl>
               <FieldSummary fields={concertFields} draft={draft} />
@@ -399,6 +414,7 @@ export function ConcertEditor({
           title="Föreställningar"
           draft={draft}
           setDraft={setDraft}
+          disabled={pending && recovery?.kind === "reload"}
           summary={
             <dl>
               <FieldSummary fields={performanceFields} draft={draft} />
@@ -495,6 +511,7 @@ export function ConcertEditor({
           title="Biljetter och priser"
           draft={draft}
           setDraft={setDraft}
+          disabled={pending && recovery?.kind === "reload"}
           summary={
             <dl>
               <FieldSummary fields={ticketFields} draft={draft} />
@@ -603,6 +620,7 @@ export function ConcertEditor({
             </>
           )}
         </EditSection>
+        <PublicationRecovery {...publication} />
         {error && (
           <p role="alert">
             {error}{" "}
@@ -617,7 +635,7 @@ export function ConcertEditor({
         <div className="editor-actions">
           <button
             className="admin-button"
-            disabled={pending || !dirty}
+            disabled={writesPaused || !dirty}
             type="submit"
           >
             Spara utkast
@@ -633,7 +651,9 @@ export function ConcertEditor({
           <button
             className="admin-button"
             type="button"
-            disabled={pending || dirty || !unpublished || state.refreshPending}
+            disabled={
+              writesPaused || dirty || !unpublished || state.refreshPending
+            }
             onClick={() => act("publish")}
           >
             Publicera
@@ -643,7 +663,9 @@ export function ConcertEditor({
               className="admin-button admin-secondary"
               type="button"
               disabled={
-                pending || state.refreshPending || (!state.current && dirty)
+                writesPaused ||
+                state.refreshPending ||
+                (!state.current && dirty)
               }
               onClick={() =>
                 act(!state.current || state.hidden ? "show" : "hide")
@@ -654,11 +676,11 @@ export function ConcertEditor({
                 : "Dölj från webbplatsen"}
             </button>
           }
-          {state.refreshPending && (
+          {recovery?.kind !== "reload" && state.refreshPending && (
             <button
               className="admin-button"
               type="button"
-              disabled={pending}
+              disabled={writesPaused}
               onClick={() => act("refresh")}
             >
               Försök uppdatera publika sidor igen

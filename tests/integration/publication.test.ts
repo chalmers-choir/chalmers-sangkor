@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { requireDisposableDatabase } from "./disposable";
 import { createDatabase } from "../../src/db/client";
+import { settlePublication } from "../../src/lib/publication/recovery";
 import { publicationStore } from "../../src/lib/publication/store";
 requireDisposableDatabase();
 test("independent publications preserve a working draft and reject stale saves", async () => {
@@ -106,5 +107,114 @@ test("publication rechecks references atomically, resolves concurrent writers an
     expect((await recovered.read(id)).refreshPending).toBe(false);
   } finally {
     await restarted.close();
+  }
+});
+
+test("publication recovery distinguishes failed writes, pending refresh and unknown final state", async () => {
+  const connection = createDatabase(process.env.DATABASE_URL!);
+  const contract = {
+    parse: String,
+    async validateReferences() {},
+  };
+  const store = publicationStore(connection.db, "test", contract);
+  const id = crypto.randomUUID();
+  const paths = ["/", "/konserter/"];
+  let publishedVersion: number;
+  try {
+    await store.import(id, "A", true, paths);
+    const saved = await store.save(id, 1, "B");
+    const invalidate = async () => {
+      throw new Error("Invalidation rejected.");
+    };
+    await expect(
+      settlePublication(store, id, invalidate, () => store.publish(id, 1)),
+    ).rejects.toThrow("ändrats");
+    expect(await store.read(id)).toEqual(saved);
+
+    const pending = await settlePublication(store, id, invalidate, () =>
+      store.publish(id, saved.version),
+    );
+    expect(pending).toMatchObject({
+      refreshStatus: "pending",
+      state: { current: "B", version: saved.version + 1, refreshPending: true },
+    });
+    const next = await store.save(id, saved.version + 1, "C");
+    publishedVersion = next.version + 1;
+    const unreadable = {
+      refresh: store.refresh,
+      async read(): Promise<Awaited<ReturnType<typeof store.read>>> {
+        throw new Error("Final read unavailable.");
+      },
+    };
+    await expect(
+      settlePublication(unreadable, id, invalidate, () =>
+        store.publish(id, next.version),
+      ),
+    ).resolves.toEqual({ refreshStatus: "unknown" });
+  } finally {
+    await connection.close();
+  }
+
+  const restarted = createDatabase(process.env.DATABASE_URL!);
+  try {
+    const recovered = publicationStore(restarted.db, "test", contract);
+    let calls = 0;
+    const invalidate = async (affected: string[]) => {
+      calls++;
+      expect(affected).toEqual(paths);
+    };
+    const outcome = await settlePublication(recovered, id, invalidate);
+    expect(outcome).toMatchObject({
+      refreshStatus: "clear",
+      state: { current: "C", version: publishedVersion, refreshPending: false },
+    });
+    expect(await settlePublication(recovered, id, invalidate)).toEqual(outcome);
+    expect(calls).toBe(1);
+  } finally {
+    await restarted.close();
+  }
+});
+
+test("publication recovery reports the latest pending revision during overlapping attempts", async () => {
+  const connection = createDatabase(process.env.DATABASE_URL!);
+  const store = publicationStore(connection.db, "test", {
+    parse: String,
+    async validateReferences() {},
+  });
+  const id = crypto.randomUUID();
+  const entered = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  try {
+    await store.import(id, "A", true, ["/"]);
+    const saved = await store.save(id, 1, "B");
+    const earlier = settlePublication(
+      store,
+      id,
+      async () => {
+        entered.resolve();
+        await release.promise;
+      },
+      () => store.publish(id, saved.version),
+    );
+    await Promise.race([entered.promise, earlier]);
+    let newer;
+    try {
+      const next = await store.save(id, saved.version + 1, "C");
+      newer = await store.publish(id, next.version);
+    } finally {
+      release.resolve();
+    }
+    expect(await earlier).toEqual({ refreshStatus: "pending", state: newer });
+
+    const settled = await settlePublication(store, id, async () => {
+      await settlePublication(store, id, async () => {});
+      throw new Error("This attempt failed after the other one succeeded.");
+    });
+    expect(settled).toMatchObject({
+      refreshStatus: "clear",
+      state: { version: newer.version, refreshPending: false },
+    });
+  } finally {
+    await connection.close();
   }
 });

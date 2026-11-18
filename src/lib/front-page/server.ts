@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
 import { library } from "@/lib/media/server";
 import { imageVersion } from "@/lib/media/contract";
+import { settlePublication } from "@/lib/publication/recovery";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import { frontPageContract, frontPageId } from "./contract";
 function store() {
@@ -56,18 +57,27 @@ export async function mutateFrontPage(
       message: "Utkast sparat.",
     };
   }
-  if (operation === "publish") await publication.publish(key, expected);
-  try {
-    await publication.refresh(key, invalidate);
-  } catch {
+  const outcome = await settlePublication(
+    publication,
+    key,
+    invalidate,
+    operation === "publish"
+      ? () => publication.publish(key, expected)
+      : undefined,
+  );
+  if (outcome.refreshStatus === "unknown")
     return {
-      state: await publication.read(key),
+      refreshStatus: outcome.refreshStatus,
       message:
-        "Publiceringen är sparad, men uppdatering av publika sidor väntar.",
+        operation === "publish"
+          ? "Publiceringen är sparad. Status för uppdatering av publika sidor är okänd."
+          : "Status för uppdatering av publika sidor är okänd.",
     };
-  }
   return {
-    state: await publication.read(key),
-    message: "Publiceringen är sparad. Redan öppna sidor kan behöva laddas om.",
+    state: outcome.state,
+    message:
+      outcome.refreshStatus === "pending"
+        ? "Publiceringen är sparad, men uppdatering av publika sidor väntar."
+        : "Publiceringen är sparad. Redan öppna sidor kan behöva laddas om.",
   };
 }

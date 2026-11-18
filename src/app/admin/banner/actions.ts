@@ -1,7 +1,7 @@
 "use server";
 import { headers } from "next/headers";
-import { revalidatePath, revalidateTag } from "next/cache";
-import { mutateBanner } from "@/lib/banner/server";
+import { invalidatePublication } from "@/lib/publication/invalidate";
+import { mutateBanner, ownerBanner } from "@/lib/banner/server";
 import { PublicationError } from "@/lib/publication/store";
 import { AdminAccessError } from "@/lib/auth/server";
 export async function bannerAction(
@@ -15,14 +15,15 @@ export async function bannerAction(
       operation,
       expected,
       content,
-      async () => {
-        revalidateTag("publications", { expire: 0 });
-        revalidatePath("/", "layout");
-      },
+      () => invalidatePublication(["/"], "layout"),
     );
   } catch (error) {
     if (error instanceof PublicationError || error instanceof AdminAccessError)
       return { error: error.message };
     throw error;
   }
+}
+
+export async function reloadBanner() {
+  return ownerBanner(await headers(), { initialize: false });
 }

@@ -1,22 +1,27 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import Link from "@/app/admin/AdminLink";
+import {
+  PublicationRecovery,
+  usePublicationRecovery,
+} from "@/app/admin/PublicationRecovery";
 import { useRouter } from "next/navigation";
 import type { ownerBanner } from "@/lib/banner/server";
 import { TemporaryBanner } from "@/components/TemporaryBanner";
-import { bannerAction } from "./actions";
+import { bannerAction, reloadBanner } from "./actions";
 type State = Awaited<ReturnType<typeof ownerBanner>>;
 export function BannerEditor({ initial }: { initial: State }) {
-  const [state, setState] = useState(initial);
-  const [draft, setDraft] = useState(initial.working);
+  const publication = usePublicationRecovery(initial, reloadBanner);
+  const { state, draft, setDraft, recovery, pending, start } = publication;
+  const writesPaused = pending || recovery !== null;
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [pending, start] = useTransition();
   const router = useRouter();
   const dirty = JSON.stringify(draft) !== JSON.stringify(state.working);
   const unpublished =
     JSON.stringify(state.working) !== JSON.stringify(state.current);
   function act(operation: "save" | "publish" | "refresh") {
+    if (writesPaused) return;
     setMessage("");
     setError("");
     start(async () => {
@@ -30,8 +35,11 @@ export function BannerEditor({ initial }: { initial: State }) {
           setError(result.error);
           return;
         }
-        setState(result.state);
-        if (operation === "save") setDraft(result.state.working);
+        if (result.refreshStatus === "unknown") {
+          publication.requireReload(result.message);
+          return;
+        }
+        publication.acceptState(result.state, operation === "save");
         setMessage(result.message);
         router.refresh();
       } catch {
@@ -129,27 +137,28 @@ export function BannerEditor({ initial }: { initial: State }) {
         {message && message !== "Utkast sparat." && (
           <p role="status">{message}</p>
         )}
+        <PublicationRecovery {...publication} />
         {error && (
           <p role="alert">
             {error} <a href="/admin/banner/">Läs in senaste versionen</a>
           </p>
         )}
-        <button className="admin-button" disabled={pending || !dirty}>
+        <button className="admin-button" disabled={writesPaused || !dirty}>
           Spara utkast
         </button>
         <button
           className="admin-button"
           type="button"
-          disabled={pending || dirty || !unpublished}
+          disabled={writesPaused || dirty || !unpublished}
           onClick={() => act("publish")}
         >
           Publicera
         </button>
-        {state.refreshPending && (
+        {recovery?.kind !== "reload" && state.refreshPending && (
           <button
             className="admin-button admin-secondary"
             type="button"
-            disabled={pending}
+            disabled={writesPaused}
             onClick={() => act("refresh")}
           >
             Försök uppdatera webbplatsen igen

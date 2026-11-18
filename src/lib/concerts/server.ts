@@ -5,6 +5,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { library } from "@/lib/media/server";
 import { imageVersion } from "@/lib/media/contract";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
+import { settlePublication } from "@/lib/publication/recovery";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import {
   concertContract,
@@ -169,28 +170,36 @@ export async function mutateConcert(
       message: "Utkast sparat.",
     };
   }
-  if (operation === "publish") await publication.publish(id, expected);
-  if (operation === "hide" || operation === "show") {
-    const state = await publication.read(id);
-    if (operation === "show" && !state.current)
-      await publication.publish(id, expected, true);
-    else await publication.visibility(id, expected, operation === "hide");
-  }
-  try {
-    await publication.refresh(id, invalidate);
-  } catch {
+  const outcome = await settlePublication(
+    publication,
+    id,
+    invalidate,
+    operation === "refresh"
+      ? undefined
+      : async () => {
+          if (operation === "publish") return publication.publish(id, expected);
+          const state = await publication.read(id);
+          if (operation === "show" && !state.current)
+            return publication.publish(id, expected, true);
+          return publication.visibility(id, expected, operation === "hide");
+        },
+  );
+  if (outcome.refreshStatus === "unknown")
     return {
-      state: await publication.read(id),
+      refreshStatus: outcome.refreshStatus,
       message:
-        "Ändringen är sparad, men uppdateringen av publika sidor väntar. Försök uppdatera igen.",
+        operation === "refresh"
+          ? "Status för uppdatering av publika sidor är okänd."
+          : "Ändringen är sparad. Status för uppdatering av publika sidor är okänd.",
     };
-  }
-  const state = await publication.read(id);
+  const { state } = outcome;
   return {
     state,
     message:
-      operation === "publish" && state.hidden
-        ? "Publiceringen är sparad. Konserten är fortfarande dold."
-        : "Ändringen är sparad. Redan öppna besökarsidor kan behöva laddas om.",
+      outcome.refreshStatus === "pending"
+        ? "Ändringen är sparad, men uppdateringen av publika sidor väntar. Försök uppdatera igen."
+        : operation === "publish" && state.hidden
+          ? "Publiceringen är sparad. Konserten är fortfarande dold."
+          : "Ändringen är sparad. Redan öppna besökarsidor kan behöva laddas om.",
   };
 }

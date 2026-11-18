@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { library } from "@/lib/media/server";
 import { imageVersion } from "@/lib/media/contract";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
+import { settlePublication } from "@/lib/publication/recovery";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import { contactsPageContract, contactsId } from "./contract";
 function store() {
@@ -63,19 +64,27 @@ export async function mutateContacts(
       message: "Utkast sparat.",
     };
   }
-  if (operation === "publish") await publication.publish(contactsId, expected);
-  try {
-    await publication.refresh(contactsId, invalidate);
-  } catch {
+  const outcome = await settlePublication(
+    publication,
+    contactsId,
+    invalidate,
+    operation === "publish"
+      ? () => publication.publish(contactsId, expected)
+      : undefined,
+  );
+  if (outcome.refreshStatus === "unknown")
     return {
-      state: await publication.read(contactsId),
+      refreshStatus: outcome.refreshStatus,
       message:
-        "Publiceringen är sparad, men uppdateringen av publika sidor väntar. Försök uppdatera igen.",
+        operation === "publish"
+          ? "Publiceringen är sparad. Status för uppdatering av publika sidor är okänd."
+          : "Status för uppdatering av publika sidor är okänd.",
     };
-  }
   return {
-    state: await publication.read(contactsId),
+    state: outcome.state,
     message:
-      "Publiceringen är sparad och uppdatering har begärts. Redan öppna besökarsidor kan behöva laddas om.",
+      outcome.refreshStatus === "pending"
+        ? "Publiceringen är sparad, men uppdateringen av publika sidor väntar. Försök uppdatera igen."
+        : "Publiceringen är sparad och uppdatering har begärts. Redan öppna besökarsidor kan behöva laddas om.",
   };
 }

@@ -143,6 +143,9 @@ test("authorized concert writes reject stale versions, invalid URLs and timezone
   expect(imageState.working.performingChoirs).toEqual(["mk"]);
   imageState = await act("publish", imageState.version, undefined, id);
   expect(imageState.hidden).toBe(true);
+  expect(await act("refresh", imageState.version - 1, undefined, id)).toEqual(
+    imageState,
+  );
   expect(
     (await fetch(base + `/konserter/${imageState.working.slug}/`)).status,
   ).toBe(404);

@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
+import { settlePublication } from "@/lib/publication/recovery";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import {
   recruitmentContract,
@@ -44,27 +45,35 @@ export async function mutateRecruitment(
       state: await publication.save(recruitmentId, expected, content),
       message: "Utkast sparat.",
     };
-  if (operation === "publish") {
-    const state = await publication.read(recruitmentId);
-    if (state.version !== expected)
-      throw new PublicationError(
-        "Innehållet har ändrats. Läs in den senaste versionen.",
-      );
-    validateRecruitmentPublication(state.working);
-    await publication.publish(recruitmentId, expected);
-  }
-  try {
-    await publication.refresh(recruitmentId, invalidate);
-  } catch {
+  const outcome = await settlePublication(
+    publication,
+    recruitmentId,
+    invalidate,
+    operation === "publish"
+      ? async () => {
+          const state = await publication.read(recruitmentId);
+          if (state.version !== expected)
+            throw new PublicationError(
+              "Innehållet har ändrats. Läs in den senaste versionen.",
+            );
+          validateRecruitmentPublication(state.working);
+          return publication.publish(recruitmentId, expected);
+        }
+      : undefined,
+  );
+  if (outcome.refreshStatus === "unknown")
     return {
-      state: await publication.read(recruitmentId),
+      refreshStatus: outcome.refreshStatus,
       message:
-        "Publiceringen är sparad, men uppdateringen av publika sidor väntar. Försök uppdatera igen.",
+        operation === "publish"
+          ? "Publiceringen är sparad. Status för uppdatering av publika sidor är okänd."
+          : "Status för uppdatering av publika sidor är okänd.",
     };
-  }
   return {
-    state: await publication.read(recruitmentId),
+    state: outcome.state,
     message:
-      "Publiceringen är sparad och uppdatering har begärts. Redan öppna besökarsidor kan behöva laddas om.",
+      outcome.refreshStatus === "pending"
+        ? "Publiceringen är sparad, men uppdateringen av publika sidor väntar. Försök uppdatera igen."
+        : "Publiceringen är sparad och uppdatering har begärts. Redan öppna besökarsidor kan behöva laddas om.",
   };
 }
