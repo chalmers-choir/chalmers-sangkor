@@ -1,6 +1,6 @@
 import { expect, test, setSystemTime } from "bun:test";
 import { readFile } from "node:fs/promises";
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { mediaVersions, publicationUnits } from "../../src/db/schema";
 import { createDatabase } from "../../src/db/client";
 import { mediaStore } from "../../src/lib/media/store";
@@ -8,7 +8,10 @@ import {
   publicationStore,
   type PublicationContract,
 } from "../../src/lib/publication/store";
-import { validateImageReference } from "../../src/lib/media/reference";
+import {
+  imageAttribution,
+  validateImageReference,
+} from "../../src/lib/media/reference";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 // Typed restorable shared-unit fixture: no concert restore or editor controls.
@@ -41,11 +44,7 @@ test("replacement preserves other placements and hidden current references; unus
       if (unavailable) throw new Error("Temporary cleanup outage");
     },
   });
-  const content = publicationStore(
-    connection.db,
-    "media-test-shared",
-    contract,
-  );
+  const content = publicationStore(connection.db, "concert", contract);
   const input = {
     alt: "Lifecycle image",
     credit: "",
@@ -207,7 +206,7 @@ test("a publication in flight keeps its version, and a deletion in flight reject
         }
       },
     };
-    const store = publicationStore(connection.db, "media-test-race", delayed);
+    const store = publicationStore(connection.db, "concert", delayed);
     const id = "media-race:" + crypto.randomUUID();
     createdUnits.push(id);
     await store.import(
@@ -226,6 +225,31 @@ test("a publication in flight keeps its version, and a deletion in flight reject
     expect((await store.read(id)).current?.image).toBe(
       `/media/${original.id}/`,
     );
+    const selected = await library.prepare(input);
+    createdImages.push(selected.id);
+    await library.complete(selected.id, selected.pathname);
+    const selectionLocked = latch();
+    const finishSave = latch();
+    pause = false;
+    const selection = store.savePrepared(
+      id,
+      (await store.read(id)).version,
+      async (_previous, tx) => {
+        const image = `/media/${selected.id}/`;
+        const { alt } = await imageAttribution(tx, image);
+        selectionLocked.resolve();
+        await finishSave.promise;
+        return { title: alt, image };
+      },
+    );
+    await Promise.race([selectionLocked.promise, selection]);
+    const removalAfterSelection = library.remove(selected.id);
+    finishSave.resolve();
+    await expect(selection).resolves.toMatchObject({
+      working: { image: `/media/${selected.id}/`, title: input.alt },
+    });
+    await expect(removalAfterSelection).rejects.toThrow("Bilden används");
+
     const unused = await library.prepare(input);
     createdImages.push(unused.id);
     await library.complete(unused.id, unused.pathname);
@@ -233,12 +257,17 @@ test("a publication in flight keeps its version, and a deletion in flight reject
     const removal = library.remove(unused.id);
     await deleting.promise;
     pause = false;
-    const save = store.save(id, (await store.read(id)).version, {
-      title: "Too late",
-      image: `/media/${unused.id}/`,
-    });
+    const save = store.savePrepared(
+      id,
+      (await store.read(id)).version,
+      async (_previous, tx) => {
+        const image = `/media/${unused.id}/`;
+        await imageAttribution(tx, image);
+        return { title: "Too late", image };
+      },
+    );
     finishDeletion.resolve();
-    await expect(save).rejects.toThrow("färdigkontrollerad");
+    await expect(save).rejects.toThrow("Välj en bild ur bildbiblioteket.");
     await removal;
   } finally {
     finishDeletion.resolve();
@@ -251,6 +280,76 @@ test("a publication in flight keeps its version, and a deletion in flight reject
       await connection.db
         .delete(mediaVersions)
         .where(inArray(mediaVersions.id, createdImages));
+    await connection.close();
+  }
+});
+
+test("public inventory and retention use declared placements, including legacy Contacts snapshots", async () => {
+  const connection = createDatabase(process.env.DATABASE_URL!);
+  const id = `media-legacy-contacts:${crypto.randomUUID()}`;
+  const bytes = await readFile("scripts/media-import/christmas-concert.webp");
+  const library = mediaStore(connection.db, {
+    async get() {
+      return {
+        statusCode: 200,
+        stream: new Blob([new Uint8Array(bytes)]).stream(),
+        blob: { contentType: "image/webp", etag: '"placement"' },
+      };
+    },
+  });
+  const version = await library.prepare({
+    alt: "Legacy contact portrait",
+    credit: "",
+    contentType: "image/webp",
+    size: bytes.length,
+  });
+  try {
+    await library.complete(version.id, version.pathname);
+    const address = `/media/${version.id}/`;
+    const prose = { description: address, notes: { image: address } };
+    await connection.db.insert(publicationUnits).values({
+      id,
+      kind: "contacts",
+      working: prose,
+      current: prose,
+      paths: [],
+    });
+    expect(await library.delivery(version.id, false)).toBeNull();
+    expect(await library.publicImageIds()).not.toContain(version.id);
+    expect(
+      (await library.list()).find(({ id }) => id === version.id)?.usage,
+    ).toEqual([]);
+
+    const contacts = [{ image: address }, { name: "Contact without a photo" }];
+    await connection.db
+      .update(publicationUnits)
+      .set({
+        working: contacts,
+        current: contacts,
+      })
+      .where(eq(publicationUnits.id, id));
+    expect((await library.delivery(version.id, false))?.statusCode).toBe(200);
+    expect(await library.publicImageIds()).toContain(version.id);
+    const image = (await library.list()).find(({ id }) => id === version.id);
+    expect(image?.usage?.map(({ snapshot }) => snapshot)).toEqual([
+      "working",
+      "current",
+    ]);
+
+    await connection.db
+      .update(publicationUnits)
+      .set({ hidden: true })
+      .where(eq(publicationUnits.id, id));
+    expect(await library.delivery(version.id, false)).toBeNull();
+    expect(await library.publicImageIds()).not.toContain(version.id);
+    await expect(library.remove(version.id)).rejects.toThrow("Bilden används");
+  } finally {
+    await connection.db
+      .delete(publicationUnits)
+      .where(eq(publicationUnits.id, id));
+    await connection.db
+      .delete(mediaVersions)
+      .where(eq(mediaVersions.id, version.id));
     await connection.close();
   }
 });
@@ -282,11 +381,7 @@ test("previous publications do not retain an unused image", async () => {
     const next = await library.prepare({ ...input, replaces: original.id });
     createdImages.push(next.id);
     await library.complete(next.id, next.pathname);
-    const store = publicationStore(
-        connection.db,
-        "media-test-shared",
-        contract,
-      ),
+    const store = publicationStore(connection.db, "concert", contract),
       id = "media-previous:" + crypto.randomUUID();
     createdUnits.push(id);
     await store.import(

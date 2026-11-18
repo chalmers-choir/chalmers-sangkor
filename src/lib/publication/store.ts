@@ -37,6 +37,35 @@ export function publicationStore<T>(
       publishedAt: row.publishedAt?.toISOString() ?? null,
     };
   }
+  async function writeDraft(
+    id: string,
+    expected: number,
+    prepare: (previous: unknown, tx: PublicationTransaction) => T | Promise<T>,
+    requireExisting = false,
+  ) {
+    return db.transaction(async (tx) => {
+      const [row] = await tx
+        .select({ version: units.version, working: units.working })
+        .from(units)
+        .where(scope(id))
+        .for("update");
+      if (!row && requireExisting)
+        throw new PublicationError("Innehållet saknas.", 404);
+      if (row?.version !== expected)
+        throw new PublicationError(
+          "Innehållet har ändrats. Läs in den senaste versionen innan du sparar igen.",
+        );
+      const working = await prepare(row.working, tx);
+      // Reference validation locks immutable media for the whole draft transaction.
+      await contract.validateReferences(working, tx);
+      const [updated] = await tx
+        .update(units)
+        .set({ working, version: expected + 1, savedAt: new Date() })
+        .where(scope(id))
+        .returning();
+      return decode(updated);
+    });
+  }
   const store = {
     async import(
       id: string,
@@ -112,20 +141,20 @@ export function publicationStore<T>(
     },
     async save(id: string, expected: number, input: unknown) {
       const working = contract.parse(input);
-      return db.transaction(async (tx) => {
-        // Reference validation locks immutable media for the whole draft transaction.
-        await contract.validateReferences(working, tx);
-        const [row] = await tx
-          .update(units)
-          .set({ working, version: expected + 1, savedAt: new Date() })
-          .where(and(scope(id), eq(units.version, expected)))
-          .returning();
-        if (!row)
-          throw new PublicationError(
-            "Innehållet har ändrats. Läs in den senaste versionen innan du sparar igen.",
-          );
-        return decode(row);
-      });
+      return writeDraft(id, expected, () => working);
+    },
+    async savePrepared(
+      id: string,
+      expected: number,
+      prepare: (previous: T, tx: PublicationTransaction) => Promise<T>,
+    ) {
+      return writeDraft(
+        id,
+        expected,
+        async (previous, tx) =>
+          contract.parse(await prepare(contract.parse(previous), tx)),
+        true,
+      );
     },
     async publish(id: string, expected: number, show = false) {
       return activate(id, expected, show);

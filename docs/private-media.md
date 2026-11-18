@@ -79,9 +79,11 @@ serialize on the retained row; metadata revision checks remain independent.
 ## Deliberate delivery policy
 
 `/api/admin/media/<version>/` requires owner permission on every request.
-`/media/<version>/` permits bytes only while an actual `image` reference exists in
-a **current, visible** published snapshot. It does not accept storage keys or private
-object URLs. Authorization precedes conditional ETag responses, including 304.
+`/media/<version>/` permits bytes only while a **current, visible** published
+snapshot uses that version in an image placement, including the conductor image
+on a Subchoir About page. The route accepts Image Library version IDs.
+Authorization precedes conditional ETag responses,
+including 304.
 Owner previews send `Cache-Control: private, no-store, max-age=0`. Successful
 public responses allow 120 seconds of browser caching and 60 seconds of shared
 CDN caching. Cache misses recheck visibility; withdrawal may remain visible in

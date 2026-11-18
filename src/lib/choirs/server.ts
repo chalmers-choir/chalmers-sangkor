@@ -1,8 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
-import { library } from "@/lib/media/server";
-import { imageVersion } from "@/lib/media/contract";
+import { imageAttribution } from "@/lib/media/reference";
 import { settlePublication } from "@/lib/publication/recovery";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import { choirContract, choirId, choirIds } from "./contract";
@@ -44,45 +43,30 @@ export async function mutateChoir(
   const publication = store();
   if (operation === "save") {
     const parsed = choirContract.parse(content);
-    const old = await publication.read(key);
-    if (parsed.image !== old.working.image) {
-      const image = (await library().list()).find(
-        (item) =>
-          item.id === imageVersion(parsed.image) &&
-          !("deletionPending" in item && item.deletionPending),
-      );
-      if (!image)
-        throw new PublicationError("Välj en bild ur bildbiblioteket.", 422);
-      parsed.alt = image.alt;
-      parsed.credit = image.credit;
-    } else {
-      parsed.alt = old.working.alt;
-      parsed.credit = old.working.credit;
-    }
-    if (parsed.conductorImage !== old.working.conductorImage) {
-      if (parsed.conductorImage) {
-        const image = (await library().list()).find(
-          (item) =>
-            item.id === imageVersion(parsed.conductorImage) &&
-            !("deletionPending" in item && item.deletionPending),
-        );
-        if (!image)
-          throw new PublicationError(
-            "Välj en bild på dirigenten ur bildbiblioteket.",
-            422,
-          );
-        parsed.conductorImageAlt = image.alt;
-        parsed.conductorImageCredit = image.credit;
-      } else {
-        parsed.conductorImageAlt = "";
-        parsed.conductorImageCredit = "";
-      }
-    } else {
-      parsed.conductorImageAlt = old.working.conductorImageAlt;
-      parsed.conductorImageCredit = old.working.conductorImageCredit;
-    }
     return {
-      state: await publication.save(key, expected, parsed),
+      state: await publication.savePrepared(
+        key,
+        expected,
+        async (previous, tx) => {
+          const photo = await imageAttribution(tx, parsed.image, previous);
+          const conductor = await imageAttribution(
+            tx,
+            parsed.conductorImage,
+            {
+              image: previous.conductorImage,
+              alt: previous.conductorImageAlt,
+              credit: previous.conductorImageCredit,
+            },
+            "Välj en bild på dirigenten ur bildbiblioteket.",
+          );
+          return {
+            ...parsed,
+            ...photo,
+            conductorImageAlt: conductor.alt,
+            conductorImageCredit: conductor.credit,
+          };
+        },
+      ),
       message: "Utkast sparat.",
     };
   }

@@ -1,7 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { library } from "@/lib/media/server";
-import { imageVersion } from "@/lib/media/contract";
+import { imageAttribution } from "@/lib/media/reference";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
 import { settlePublication } from "@/lib/publication/recovery";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
@@ -36,31 +35,26 @@ export async function mutateContacts(
   const publication = store();
   if (operation === "save") {
     const parsed = contactsPageContract.parse(content);
-    const previous = await publication.read(contactsId);
-    const images = await library().list();
-    for (const contact of parsed.contacts) {
-      const old = previous.working.contacts.find(
-        (item) => item.purpose === contact.purpose,
-      )!;
-      if (contact.image === old.image) {
-        contact.imageAlt = old.imageAlt;
-        contact.imageCredit = old.imageCredit;
-      } else if (!contact.image) {
-        contact.imageAlt = "";
-        contact.imageCredit = "";
-      } else {
-        const image = images.find(
-          (item) =>
-            item.id === imageVersion(contact.image) && !item.deletionPending,
-        );
-        if (!image)
-          throw new PublicationError("Välj en bild ur bildbiblioteket.", 422);
-        contact.imageAlt = image.alt;
-        contact.imageCredit = image.credit;
-      }
-    }
     return {
-      state: await publication.save(contactsId, expected, parsed),
+      state: await publication.savePrepared(
+        contactsId,
+        expected,
+        async (previous, tx) => {
+          for (const contact of parsed.contacts) {
+            const old = previous.contacts.find(
+              (item) => item.purpose === contact.purpose,
+            )!;
+            const attribution = await imageAttribution(tx, contact.image, {
+              image: old.image,
+              alt: old.imageAlt,
+              credit: old.imageCredit,
+            });
+            contact.imageAlt = attribution.alt;
+            contact.imageCredit = attribution.credit;
+          }
+          return parsed;
+        },
+      ),
       message: "Utkast sparat.",
     };
   }

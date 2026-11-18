@@ -24,3 +24,8 @@ One scheduled occurrence of a concert at a particular date and time.
 
 **Recruitment round**:
 A joint intake period when Chalmers Sångkör accepts applications for all three subchoirs simultaneously.
+
+**Image placement**:
+A designated use of a specific Image Library version in editorial content, with
+its own saved alt text and credit. Examples include Concert artwork, the front
+page hero, a contact portrait, and a Subchoir's conductor photo.

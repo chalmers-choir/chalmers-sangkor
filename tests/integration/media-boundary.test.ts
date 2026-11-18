@@ -2,6 +2,16 @@ import { expect, test } from "bun:test";
 import { createHmac, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { get, put } from "@vercel/blob";
+import { eq } from "drizzle-orm";
+import { createDatabase } from "../../src/db/client";
+import { mediaVersions } from "../../src/db/schema";
+import type { ChoirContent } from "../../src/lib/choirs/contract";
+import type { ConcertContent } from "../../src/lib/concerts/contract";
+import type { ContactsPageContent } from "../../src/lib/contacts/contract";
+import type { FrontPageContent } from "../../src/lib/front-page/contract";
+import { imageAddress, type LibraryImage } from "../../src/lib/media/contract";
+import { privateStorage } from "../../src/lib/media/storage";
+import { mediaStore } from "../../src/lib/media/store";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 const base = process.env.BETTER_AUTH_URL!;
@@ -398,4 +408,301 @@ test("owner deliberately creates a library version; deletion queues until token 
     ).status,
   ).toBe(200);
   expect(blob.pathname).toBe(first.pathname);
+});
+
+type Draft<T> = { id: string; version: number; working: T; current: T | null };
+type OwnerLibrary = ReturnType<typeof mediaStore>;
+
+async function readDraft<T>(path: string, cookie: string): Promise<Draft<T>> {
+  const response = await fetch(base + path, { headers: { Cookie: cookie } });
+  expect(response.status).toBe(200);
+  return response.json();
+}
+
+function saveDraft<T>(
+  path: string,
+  draft: Draft<T>,
+  content: T,
+  cookie: string,
+) {
+  return post(
+    path,
+    { operation: "save", id: draft.id, expected: draft.version, content },
+    cookie,
+  );
+}
+
+async function fixtureImage(
+  library: OwnerLibrary,
+  alt: string,
+  credit: string,
+) {
+  const bytes = await readFile("scripts/media-import/christmas-concert.webp");
+  const prepared = await library.prepare({
+    alt,
+    credit,
+    contentType: "image/webp",
+    size: bytes.length,
+  });
+  await privateStorage.put(prepared.pathname, bytes, "image/webp");
+  await library.complete(prepared.id, prepared.pathname);
+  return prepared;
+}
+
+test("all four image save paths capture library attribution and keep it on unchanged selections", async () => {
+  const cookie = await login();
+  const connection = createDatabase(process.env.DATABASE_URL!);
+  const library = mediaStore(connection.db, privateStorage);
+  try {
+    const label = { alt: "Ny vald bild", credit: "Fotograf vid val" };
+    const image = await fixtureImage(library, label.alt, label.credit);
+    const address = imageAddress(image.id);
+    async function select<T>(
+      path: string,
+      working: (draft: T) => T,
+      attribution: (draft: T) => (string | undefined)[],
+      expected: string[],
+    ) {
+      const initial = await readDraft<T>(path, cookie);
+      const first = await saveDraft(
+        path,
+        initial,
+        working(initial.working),
+        cookie,
+      );
+      expect(first.status).toBe(200);
+      const saved: Draft<T> = (await first.json()).state;
+      expect(attribution(saved.working)).toEqual(expected);
+      expect(saved.current).toEqual(initial.current);
+      return async () => {
+        const second = await saveDraft(
+          path,
+          saved,
+          working(saved.working),
+          cookie,
+        );
+        expect(second.status).toBe(200);
+        const resaved: Draft<T> = (await second.json()).state;
+        expect(attribution(resaved.working)).toEqual(expected);
+        expect(resaved.current).toEqual(initial.current);
+        expect(
+          (await saveDraft(path, saved, working(saved.working), cookie)).status,
+        ).toBe(409);
+        expect(
+          (await saveDraft(path, resaved, initial.working, cookie)).status,
+        ).toBe(200);
+      };
+    }
+    const checkFrontPage = await select<FrontPageContent>(
+      "/api/admin/front-page/",
+      (draft) => ({
+        ...draft,
+        image: address,
+        alt: "Klienttext",
+        credit: "Klientkredit",
+      }),
+      ({ alt, credit }) => [alt, credit],
+      [label.alt, label.credit],
+    );
+    const checkConcert = await select<ConcertContent>(
+      "/api/admin/concert/",
+      (draft) => ({
+        ...draft,
+        image: address,
+        featureAlt: "Klienttext",
+        detailAlt: "Klienttext",
+        imageCredit: "Klientkredit",
+      }),
+      ({ featureAlt, detailAlt, imageCredit }) => [
+        featureAlt,
+        detailAlt,
+        imageCredit,
+      ],
+      [label.alt, label.alt, label.credit],
+    );
+    const checkChoir = await select<ChoirContent>(
+      "/api/admin/choirs/kk/",
+      (draft) => ({
+        ...draft,
+        image: address,
+        conductorImage: address,
+        alt: "Klienttext",
+        credit: "Klientkredit",
+        conductorImageAlt: "Klienttext",
+        conductorImageCredit: "Klientkredit",
+      }),
+      ({ alt, credit, conductorImageAlt, conductorImageCredit }) => [
+        alt,
+        credit,
+        conductorImageAlt,
+        conductorImageCredit,
+      ],
+      [label.alt, label.credit, label.alt, label.credit],
+    );
+    const checkContacts = await select<ContactsPageContent>(
+      "/api/admin/contacts/",
+      (draft) => ({
+        ...draft,
+        contacts: draft.contacts.map((contact) => ({
+          ...contact,
+          image: address,
+          imageAlt: "Klienttext",
+          imageCredit: "Klientkredit",
+        })),
+      }),
+      ({ contacts }) =>
+        contacts.flatMap(({ imageAlt, imageCredit }) => [
+          imageAlt,
+          imageCredit,
+        ]),
+      [label.alt, label.credit, label.alt, label.credit],
+    );
+    const edited = await library.metadata(image.id, 1, {
+      alt: "Senare text",
+      credit: "Senare fotograf",
+    });
+    expect(edited.alt).toBe("Senare text");
+    for (const check of [
+      checkFrontPage,
+      checkConcert,
+      checkChoir,
+      checkContacts,
+    ])
+      await check();
+  } finally {
+    await connection.close();
+  }
+});
+
+test("conductor-only placements retain images and grant delivery only when published", async () => {
+  const cookie = await login();
+  const connection = createDatabase(process.env.DATABASE_URL!);
+  const library = mediaStore(connection.db, privateStorage);
+  const path = "/api/admin/choirs/kk/";
+  const read = () => readDraft<ChoirContent>(path, cookie);
+
+  try {
+    const conductor = await fixtureImage(
+      library,
+      "Dirigentporträtt",
+      "Porträttfotograf",
+    );
+    const candidate = await fixtureImage(
+      library,
+      "Grupporträtt",
+      "Gruppfotograf",
+    );
+    const conductorImage = imageAddress(conductor.id);
+    const before = await read();
+    const invalid = {
+      ...before.working,
+      image: imageAddress(candidate.id),
+      conductorImage: imageAddress(randomUUID()),
+    };
+    const stale = await saveDraft(
+      path,
+      { ...before, version: before.version + 1 },
+      invalid,
+      cookie,
+    );
+    expect(stale.status).toBe(409);
+    const rejected = await saveDraft(path, before, invalid, cookie);
+    expect(rejected.status).toBe(422);
+    expect((await rejected.json()).error).toBe(
+      "Välj en bild på dirigenten ur bildbiblioteket.",
+    );
+    expect(await read()).toEqual(before);
+
+    expect(
+      (
+        await saveDraft(
+          path,
+          before,
+          { ...before.working, conductorImage },
+          cookie,
+        )
+      ).status,
+    ).toBe(200);
+    const selected = await read();
+    expect(selected.working).toMatchObject({
+      conductorImage,
+      conductorImageAlt: "Dirigentporträtt",
+      conductorImageCredit: "Porträttfotograf",
+    });
+    expect((await fetch(base + conductorImage)).status).toBe(404);
+    expect(
+      (
+        await fetch(base + imageAddress(conductor.id, true), {
+          headers: { Cookie: cookie },
+        })
+      ).status,
+    ).toBe(200);
+    const usage = async () =>
+      (await library.list()).find(
+        (image: LibraryImage) => image.id === conductor.id,
+      )?.usage;
+    expect(await usage()).toEqual([
+      { unitId: before.id, label: "Kammarkören", snapshot: "working" },
+    ]);
+    const remove = () =>
+      post(
+        "/api/admin/media/",
+        { operation: "remove", id: conductor.id },
+        cookie,
+      );
+    expect((await remove()).status).toBe(409);
+
+    const publish = (expected: number) =>
+      post(path, { operation: "publish", expected }, cookie);
+    expect((await publish(selected.version)).status).toBe(200);
+    expect((await fetch(base + conductorImage)).status).toBe(200);
+    expect(await (await fetch(base + "/om-oss/kammarkoren/")).text()).toContain(
+      "Porträttfotograf",
+    );
+    expect(await library.publicImageIds()).toContain(conductor.id);
+    expect((await usage())?.map(({ snapshot }) => snapshot)).toEqual([
+      "working",
+      "current",
+    ]);
+
+    const published = await read();
+    expect(
+      (
+        await saveDraft(
+          path,
+          published,
+          { ...published.working, conductorImage: "" },
+          cookie,
+        )
+      ).status,
+    ).toBe(200);
+    const cleared = await read();
+    expect(cleared.working).toMatchObject({
+      conductorImage: "",
+      conductorImageAlt: "",
+      conductorImageCredit: "",
+    });
+    expect((await usage())?.map(({ snapshot }) => snapshot)).toEqual([
+      "current",
+    ]);
+    expect((await fetch(base + conductorImage)).status).toBe(200);
+    expect((await remove()).status).toBe(409);
+    expect((await publish(cleared.version)).status).toBe(200);
+    expect((await fetch(base + conductorImage)).status).toBe(404);
+    expect(await library.publicImageIds()).not.toContain(conductor.id);
+
+    await connection.db
+      .update(mediaVersions)
+      .set({ expiresAt: new Date(0) })
+      .where(eq(mediaVersions.id, conductor.id));
+    const removal = await remove();
+    expect(removal.status).toBe(200);
+    expect(await removal.json()).toMatchObject({
+      removed: true,
+      cleanupPending: false,
+    });
+    expect(await privateStorage.get(conductor.pathname)).toBeNull();
+  } finally {
+    await connection.close();
+  }
 });

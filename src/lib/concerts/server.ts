@@ -2,8 +2,7 @@ import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { publicationUnits } from "@/db/schema";
 import { cacheLife, cacheTag } from "next/cache";
-import { library } from "@/lib/media/server";
-import { imageVersion } from "@/lib/media/contract";
+import { imageAttribution } from "@/lib/media/reference";
 import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
 import { settlePublication } from "@/lib/publication/recovery";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
@@ -110,63 +109,49 @@ export async function mutateConcert(
     };
   }
   if (operation === "save") {
-    const existing = await publication.read(id);
     if (!content || typeof content !== "object" || Array.isArray(content))
       throw new PublicationError("Ogiltigt innehåll.", 422);
     // Slug and image attribution are controlled by the server.
     const input = content as Record<string, unknown>;
-    const working = { ...existing.working };
-    for (const key of [
-      "title",
-      "description",
-      "longDescription",
-      "paymentNote",
-      "venue",
-      "address",
-      "ticketUrl",
-      "isFree",
-      "performances",
-      "prices",
-      "performingChoirs",
-    ] as const)
-      if (key in input) Object.assign(working, { [key]: input[key] });
     if ("image" in input && typeof input.image !== "string")
       throw new PublicationError("Ogiltig bild.", 422);
-    if (
-      typeof input.image === "string" &&
-      input.image !== existing.working.image
-    ) {
-      if (!input.image) {
-        Object.assign(working, {
-          image: "",
-          imageCredit: "",
-          featureAlt: "",
-          detailAlt: "",
-          featureFocal: undefined,
-          detailFocal: undefined,
-        });
-      } else {
-        const image = (await library().list()).find(
-          (item) =>
-            item.id === imageVersion(input.image as string) &&
-            !item.deletionPending,
-        );
-        if (!image)
-          throw new PublicationError("Välj en bild ur bildbiblioteket.", 422);
-        Object.assign(working, {
-          image: input.image,
-          imageCredit: image.credit,
-          featureAlt: image.alt,
-          detailAlt: image.alt,
-          featureFocal: undefined,
-          detailFocal: undefined,
-        });
-      }
-    }
-    if (working.image && "featureFocal" in input)
-      Object.assign(working, { featureFocal: input.featureFocal });
     return {
-      state: await publication.save(id, expected, working),
+      state: await publication.savePrepared(
+        id,
+        expected,
+        async (previous, tx) => {
+          const working = { ...previous };
+          for (const key of [
+            "title",
+            "description",
+            "longDescription",
+            "paymentNote",
+            "venue",
+            "address",
+            "ticketUrl",
+            "isFree",
+            "performances",
+            "prices",
+            "performingChoirs",
+          ] as const)
+            if (key in input) Object.assign(working, { [key]: input[key] });
+          if (
+            typeof input.image === "string" &&
+            input.image !== previous.image
+          ) {
+            const attribution = await imageAttribution(tx, input.image);
+            working.image = input.image;
+            working.imageCredit = attribution.credit;
+            working.featureAlt = attribution.alt;
+            working.detailAlt = attribution.alt;
+            working.featureFocal = undefined;
+            working.detailFocal = undefined;
+          }
+          if (working.image && "featureFocal" in input)
+            Object.assign(working, { featureFocal: input.featureFocal });
+          return working;
+        },
+      ),
       message: "Utkast sparat.",
     };
   }
