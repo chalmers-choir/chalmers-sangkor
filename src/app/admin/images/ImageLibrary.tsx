@@ -7,11 +7,11 @@ import { Pencil, Plus, X } from "lucide-react";
 import { upload } from "@vercel/blob/client";
 import {
   imageAddress,
-  imageChoiceLabel,
   maximumImageBytes,
   type LibraryImage,
 } from "@/lib/media/contract";
-async function change(input: unknown) {
+import { ImageUploadDialog } from "./ImageUploadDialog";
+async function changeImage(input: unknown) {
   const response = await fetch("/api/admin/media/", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -50,7 +50,7 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
     try {
       if (!file || file.size > maximumImageBytes)
         throw new Error("Välj en bild, högst 12 MB.");
-      const prepared = await change({
+      const prepared = await changeImage({
         operation: "prepare",
         ...(replaces ? { replaces } : {}),
         alt,
@@ -88,6 +88,24 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
       setPending(false);
     }
   }
+  async function retryUploadCheck(id: string) {
+    setPending(true);
+    setError("");
+    try {
+      await changeImage({ operation: "recover", id });
+      await refresh();
+      setUploadId(null);
+      setLibraryMessage("Bilden är kontrollerad och sparad i biblioteket.");
+      setUploadOpen(false);
+      setFile(null);
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Kontrollen misslyckades.",
+      );
+    } finally {
+      setPending(false);
+    }
+  }
   return (
     <section className="admin-panel">
       <Link href="/admin/">← Administration</Link>
@@ -114,115 +132,22 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
             <Plus aria-hidden="true" />
           </Dialog.Trigger>
         </div>
-        <Dialog.Portal>
-          <Dialog.Backdrop className="concert-dialog-backdrop" />
-          <Dialog.Popup className="concert-dialog concert-edit-dialog">
-            <div className="concert-dialog-heading">
-              <Dialog.Title>
-                {replaces ? "Ladda upp en ny bildversion" : "Ladda upp en bild"}
-              </Dialog.Title>
-              <Dialog.Close
-                className="concert-dialog-close"
-                aria-label="Stäng"
-                disabled={pending}
-              >
-                <X aria-hidden="true" />
-              </Dialog.Close>
-            </div>
-            <form
-              className="admin-form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void uploadFile();
-              }}
-            >
-              <fieldset disabled={pending}>
-                <label htmlFor="image-replaces">Spara som</label>
-                <select
-                  id="image-replaces"
-                  value={replaces}
-                  onChange={(event) => setReplaces(event.target.value)}
-                >
-                  <option value="">Ny bild i biblioteket</option>
-                  {images
-                    .filter((image) => !image.deletionPending)
-                    .map((image) => (
-                      <option key={image.id} value={image.id}>
-                        Ny version av {imageChoiceLabel(image)}
-                      </option>
-                    ))}
-                </select>
-                <p className="admin-help">
-                  En ny version ändrar inga placeringar. Välj sedan den nya
-                  versionen i det innehåll där du vill använda den. Andra
-                  placeringar behåller sin valda version.
-                </p>
-                <label htmlFor="image-file">
-                  Bildfil (JPEG, PNG eller WebP, högst 12 MB)
-                </label>
-                <input
-                  id="image-file"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  required
-                  onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-                />
-                <label htmlFor="image-alt">Bildbeskrivning</label>
-                <textarea
-                  id="image-alt"
-                  value={alt}
-                  onChange={(event) => setAlt(event.target.value)}
-                  maxLength={1000}
-                  required
-                />
-                <label htmlFor="image-credit">
-                  Fotograf / bildkälla (om känt)
-                </label>
-                <input
-                  id="image-credit"
-                  value={credit}
-                  onChange={(event) => setCredit(event.target.value)}
-                  maxLength={1000}
-                />
-                <button className="admin-button" disabled={pending}>
-                  Ladda upp och kontrollera
-                </button>
-              </fieldset>
-            </form>
-            {uploadId && (
-              <button
-                className="admin-button admin-secondary"
-                disabled={pending}
-                onClick={async () => {
-                  setPending(true);
-                  setError("");
-                  try {
-                    await change({ operation: "recover", id: uploadId });
-                    await refresh();
-                    setUploadId(null);
-                    setLibraryMessage(
-                      "Bilden är kontrollerad och sparad i biblioteket.",
-                    );
-                    setUploadOpen(false);
-                    setFile(null);
-                  } catch (error) {
-                    setError(
-                      error instanceof Error
-                        ? error.message
-                        : "Kontrollen misslyckades.",
-                    );
-                  } finally {
-                    setPending(false);
-                  }
-                }}
-              >
-                Försök kontrollera originalet igen
-              </button>
-            )}
-            {error && <p role="alert">{error}</p>}
-            {message && <p role="status">{message}</p>}
-          </Dialog.Popup>
-        </Dialog.Portal>
+        <ImageUploadDialog
+          images={images}
+          replaces={replaces}
+          alt={alt}
+          credit={credit}
+          pending={pending}
+          uploadId={uploadId}
+          error={error}
+          message={message}
+          onReplacementChange={setReplaces}
+          onAltChange={setAlt}
+          onCreditChange={setCredit}
+          onFileChange={setFile}
+          onUpload={uploadFile}
+          onRetry={retryUploadCheck}
+        />
       </Dialog.Root>
       {libraryMessage && <p role="status">{libraryMessage}</p>}
       <div className="media-table-wrapper">
@@ -349,7 +274,7 @@ function ImageMetadata({
                   setMessage("");
                   try {
                     onSaved(
-                      await change({
+                      await changeImage({
                         operation: "metadata",
                         id: image.id,
                         expected: image.revision,
@@ -470,7 +395,7 @@ function ImageMetadata({
                         setPending(true);
                         setMessage("");
                         try {
-                          const result = await change({
+                          const result = await changeImage({
                             operation: "remove",
                             id: image.id,
                           });
