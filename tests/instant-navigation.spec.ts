@@ -45,7 +45,7 @@ test("admin navigation shows a loading state while the editor loads", async ({
     .getByLabel("Lösenord", { exact: true })
     .fill("Disposable owner password 42!");
   await page.getByRole("button", { name: "Logga in", exact: true }).click();
-  const link = page.getByRole("link", { name: "Redigera startsidan →" });
+  const link = page.getByRole("link", { name: "Startsida", exact: true });
   await expect(link).toBeVisible();
   await instant(page, async () => {
     await link.click();

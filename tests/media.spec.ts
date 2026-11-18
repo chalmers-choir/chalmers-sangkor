@@ -18,7 +18,7 @@ test("owner edits library metadata and selects an image for a concert", async ({
     .getByLabel("Lösenord", { exact: true })
     .fill("Disposable owner password 42!");
   await page.getByRole("button", { name: "Logga in", exact: true }).click();
-  await page.getByRole("link", { name: "Öppna bildbiblioteket →" }).click();
+  await page.getByRole("link", { name: "Bilder", exact: true }).click();
   const library = await (await page.request.get("/api/admin/media/")).json();
   const selected = library.find(
     (image: { id: string; alt: string }) =>
@@ -107,7 +107,7 @@ test("owner chooses replacement deliberately, sees usage protection and confirms
     .getByLabel("Lösenord", { exact: true })
     .fill("Disposable owner password 42!");
   await page.getByRole("button", { name: "Logga in", exact: true }).click();
-  await page.getByRole("link", { name: "Öppna bildbiblioteket →" }).click();
+  await page.getByRole("link", { name: "Bilder", exact: true }).click();
   const before = await (await page.request.get("/api/admin/choirs/kk/")).json();
   const originalId = before.current.image.split("/")[2];
   const protectedRow = page.locator(`tr[data-image-id="${originalId}"]`);

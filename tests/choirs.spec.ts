@@ -6,10 +6,16 @@ test("owner edits, previews, publishes one choir", async ({ page }, info) => {
     .getByLabel("Lösenord", { exact: true })
     .fill("Disposable owner password 42!");
   await page.getByRole("button", { name: "Logga in", exact: true }).click();
-  await page.getByRole("link", { name: "Redigera körer →" }).click();
-  await page.getByRole("link", { name: "Redigera →" }).first().click();
+  await page.getByRole("link", { name: "Körer", exact: true }).click();
+  await page
+    .getByRole("listitem")
+    .filter({
+      has: page.getByRole("heading", { name: "Kammarkören", exact: true }),
+    })
+    .getByRole("link", { name: "Redigera →" })
+    .click();
   const description = `Kammarkör ${info.project.name} ny beskrivning`;
-  await page.getByLabel("Beskrivning").fill(description);
+  await page.getByLabel("Om kören · fördjupad presentation").fill(description);
   await page
     .getByLabel("Repetition: dag och eventuell tid")
     .fill("Måndagar 19.00");

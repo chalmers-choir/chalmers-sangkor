@@ -6,7 +6,7 @@ test("owner edits, previews, publishes contacts", async ({ page }, info) => {
     .getByLabel("Lösenord", { exact: true })
     .fill("Disposable owner password 42!");
   await page.getByRole("button", { name: "Logga in", exact: true }).click();
-  await page.getByRole("link", { name: "Redigera kontakter →" }).click();
+  await page.getByRole("link", { name: "Kontakter", exact: true }).click();
 
   await page.getByRole("button", { name: "Redigera Bokning" }).click();
   await page.locator("#name-booking").fill(`Bokning ${info.project.name}`);

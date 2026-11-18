@@ -15,9 +15,9 @@ const requestTimePaths = new Set([
   "/konserter/",
   "/konserter/julkonsert-2026/",
   "/om-oss/",
-  "/om-oss/kammarkorens-historia/",
-  "/om-oss/manskorens-historia/",
-  "/om-oss/damkorens-historia/",
+  "/om-oss/kammarkoren/",
+  "/om-oss/manskoren/",
+  "/om-oss/damkoren/",
   "/kontakta-oss/",
   "/sok-till-koren/",
 ]);
@@ -39,9 +39,9 @@ const destinations = [
     path: "/konserter/julkonsert-2026/",
     heading: "Julkonsert med Chalmers Sångkör",
   },
-  { path: "/om-oss/kammarkorens-historia/", heading: "Kammarkören" },
-  { path: "/om-oss/manskorens-historia/", heading: "Manskören" },
-  { path: "/om-oss/damkorens-historia/", heading: "Damkören" },
+  { path: "/om-oss/kammarkoren/", heading: "Kammarkören" },
+  { path: "/om-oss/manskoren/", heading: "Manskören" },
+  { path: "/om-oss/damkoren/", heading: "Damkören" },
 ];
 
 async function prepareDestinations(page: Page, source = "/") {
@@ -173,7 +173,7 @@ test("choir detail transition, in-app return, and browser history", async ({
   await observeTransitions(page);
   await prepareDestinations(page, "/om-oss/");
   const blocked = await blockUncachedNavigation(page);
-  await page.locator('main a[href="/om-oss/kammarkorens-historia/"]').click();
+  await page.locator('main a[href="/om-oss/kammarkoren/"]').click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Kammarkören", exact: true }),
   ).toBeVisible();
@@ -187,24 +187,19 @@ test("choir detail transition, in-app return, and browser history", async ({
       ),
     )
     .toBe(true);
+  await expect(page).toHaveURL("/om-oss/kammarkoren/");
+  const documentStart = await page.evaluate(() => performance.timeOrigin);
   await page
-    .locator(".breadcrumbs")
+    .getByRole("main")
     .getByRole("link", { name: "Om kören", exact: true })
     .click();
   await expect(
     page.getByRole("heading", { level: 1, name: "En kör att höra till." }),
   ).toBeVisible();
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        window.navigationTransitions.some(
-          (transition) =>
-            transition.ready && transition.types.includes("nav-back"),
-        ),
-      ),
-    )
-    .toBe(true);
+  await expect(page).toHaveURL("/om-oss/");
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentStart);
   await page.goBack();
+  await expect(page).toHaveURL("/om-oss/kammarkoren/");
   await expect(
     page.getByRole("heading", { level: 1, name: "Kammarkören", exact: true }),
   ).toBeVisible();

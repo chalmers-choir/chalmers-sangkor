@@ -8,7 +8,7 @@ test("owner composes the fixed-hero homepage, previews, publishes", async ({
     .getByLabel("Lösenord", { exact: true })
     .fill("Disposable owner password 42!");
   await page.getByRole("button", { name: "Logga in", exact: true }).click();
-  await page.getByRole("link", { name: "Redigera startsidan →" }).click();
+  await page.getByRole("link", { name: "Startsida", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/front-page\/$/);
   const before = await (
     await page.request.get("/api/admin/front-page/")
@@ -31,10 +31,12 @@ test("owner composes the fixed-hero homepage, previews, publishes", async ({
     await page.request.get("/api/admin/front-page/")
   ).json();
   const title = `Röster ${info.project.name}\nför oss\nsamman.`;
-  await page.getByLabel("Rubrik", { exact: true }).fill(title);
-  await page.getByLabel("Inledningstext").fill("Vår nya gemenskap i musiken.");
-  await page.getByLabel("Knapp 1 · text").fill("Våra livekonserter");
-  const photo = page.getByLabel("Huvudbild", { exact: true });
+  await page.getByRole("button", { name: "Redigera", exact: true }).click();
+  const hero = page.getByRole("dialog", { name: "Redigera inledning" });
+  await hero.getByLabel("Rubrik", { exact: true }).fill(title);
+  await hero.getByLabel("Inledningstext").fill("Vår nya gemenskap i musiken.");
+  await hero.getByLabel("Knapp 1 · text").fill("Våra livekonserter");
+  const photo = hero.getByLabel("Huvudbild", { exact: true });
   const options = await photo.locator("option").evaluateAll((options) =>
     options.map((option) => ({
       value: (option as HTMLOptionElement).value,
@@ -46,8 +48,13 @@ test("owner composes the fixed-hero homepage, previews, publishes", async ({
   )!;
   expect(alternative.label).toContain("filversion");
   await photo.selectOption(alternative.value);
-  const recruitment = page.getByLabel("Visa rekrytering", { exact: true });
-  await recruitment.uncheck();
+  await hero.getByRole("button", { name: "Klart", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Dölj rekrytering", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Visa rekrytering", exact: true }),
+  ).toHaveAttribute("aria-pressed", "false");
   const bookingUp = page.getByRole("button", {
     name: "Flytta bokning uppåt",
     exact: true,

@@ -8,23 +8,48 @@ test("owner edits, previews, publishes the joint recruitment round", async ({
     .getByLabel("Lösenord", { exact: true })
     .fill("Disposable owner password 42!");
   await page.getByRole("button", { name: "Logga in", exact: true }).click();
-  await page.getByRole("link", { name: "Redigera rekrytering →" }).click();
+  await page.getByRole("link", { name: "Rekrytering", exact: true }).click();
   await page
+    .getByRole("button", { name: "Redigera period eller termin" })
+    .click();
+  const period = page.getByRole("dialog", {
+    name: "Redigera period eller termin",
+  });
+  await period
     .getByLabel("Period eller termin")
     .fill(`Våren ${info.project.name}`);
-  await page.getByLabel("Ansökningens status").selectOption("open");
-  await page
-    .getByLabel("Information när ansökan är öppen")
-    .fill("Ansök till vår gemensamma kör.");
-  await page
-    .getByLabel("Ansökningslänk (https)")
-    .fill("https://example.com/apply");
-  await page
-    .getByLabel("Information när ansökan är stängd")
+  await period.getByRole("button", { name: "Klar", exact: true }).click();
+
+  const applicationStatus = page.getByRole("switch", { name: /^Ansökan är/ });
+  await applicationStatus.uncheck();
+  await page.getByRole("button", { name: "Redigera stängd ansökan" }).click();
+  const closedApplication = page.getByRole("dialog", {
+    name: "Redigera stängd ansökan",
+  });
+  await closedApplication
+    .getByLabel("Information", { exact: true })
     .fill("Anmäl ditt intresse.");
-  await page
+  await closedApplication
     .getByLabel("Länk till intresseformulär (https)")
     .fill("https://example.com/interest");
+  await closedApplication
+    .getByRole("button", { name: "Klar", exact: true })
+    .click();
+
+  await applicationStatus.check();
+  await page.getByRole("button", { name: "Redigera öppen ansökan" }).click();
+  const openApplication = page.getByRole("dialog", {
+    name: "Redigera öppen ansökan",
+  });
+  await openApplication
+    .getByLabel("Information", { exact: true })
+    .fill("Ansök till vår gemensamma kör.");
+  await openApplication
+    .getByLabel("Ansökningslänk (https)")
+    .fill("https://example.com/apply");
+  await openApplication
+    .getByRole("button", { name: "Klar", exact: true })
+    .click();
   await expect(page.getByLabel("Rubrik", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Spara utkast" }).click();
   await expect(page.getByRole("status")).toHaveText("Utkast sparat.");
@@ -55,7 +80,7 @@ test("owner edits, previews, publishes the joint recruitment round", async ({
   await page.goto("/sok-till-koren/");
   await expect(page.getByText(`Våren ${info.project.name}`)).toBeVisible();
   await page.goto("/admin/recruitment/");
-  await page.getByLabel("Ansökningens status").selectOption("closed");
+  await applicationStatus.uncheck();
   await page.getByRole("button", { name: "Spara utkast" }).click();
   await expect(page.getByRole("status")).toHaveText("Utkast sparat.");
   const closedPopup = page.waitForEvent("popup");
