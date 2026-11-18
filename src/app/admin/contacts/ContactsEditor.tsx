@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "@/app/admin/AdminLink";
 import {
   PublicationRecovery,
-  usePublicationRecovery,
+  usePublicationEditor,
 } from "@/app/admin/PublicationRecovery";
 import Image from "next/image";
 import { Dialog } from "@base-ui/react/dialog";
@@ -14,7 +14,6 @@ import {
   type LibraryImage,
 } from "@/lib/media/contract";
 import type { Contact } from "@/lib/contacts/contract";
-import { useRouter } from "next/navigation";
 import type { ownerContacts } from "@/lib/contacts/server";
 import { contactsAction } from "./actions";
 type State = Awaited<ReturnType<typeof ownerContacts>>;
@@ -166,44 +165,24 @@ export function ContactsEditor({
   initial: State;
   images: LibraryImage[];
 }) {
-  const publication = usePublicationRecovery(initial, "/api/admin/contacts/");
-  const { state, draft, setDraft, recovery, pending, start } = publication;
-  const writesPaused = pending || recovery !== null;
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  const router = useRouter();
-  const dirty = JSON.stringify(draft) !== JSON.stringify(state.working);
-  const unpublished =
-    JSON.stringify(state.working) !== JSON.stringify(state.current);
-  function act(operation: "save" | "publish" | "refresh") {
-    if (writesPaused) return;
-    setMessage("");
-    setError("");
-    start(async () => {
-      try {
-        const result = await contactsAction(
-          operation,
-          state.version,
-          operation === "save" ? draft : undefined,
-        );
-        if ("error" in result) {
-          setError(result.error);
-          return;
-        }
-        if (result.refreshStatus === "unknown") {
-          publication.requireReload(result.message);
-          return;
-        }
-        publication.acceptState(result.state, operation === "save");
-        setMessage(result.message);
-        router.refresh();
-      } catch {
-        setError(
-          "Svaret kunde inte hämtas. Läs in senaste versionen innan du försöker igen.",
-        );
-      }
-    });
-  }
+  const publication = usePublicationEditor(
+    initial,
+    "/api/admin/contacts/",
+    contactsAction,
+  );
+  const {
+    state,
+    draft,
+    setDraft,
+    recovery,
+    pending,
+    writesPaused,
+    dirty,
+    unpublished,
+    message,
+    error,
+    runPublicationAction,
+  } = publication;
   return (
     <section className="admin-panel">
       <div className="faq-panel-top">
@@ -243,7 +222,7 @@ export function ContactsEditor({
         className="admin-form"
         onSubmit={(e) => {
           e.preventDefault();
-          act("save");
+          runPublicationAction("save");
         }}
       >
         <label className="admin-switch">
@@ -313,7 +292,7 @@ export function ContactsEditor({
             disabled={
               writesPaused || dirty || !unpublished || state.refreshPending
             }
-            onClick={() => act("publish")}
+            onClick={() => runPublicationAction("publish")}
           >
             Publicera
           </button>
@@ -322,7 +301,7 @@ export function ContactsEditor({
               className="admin-button"
               type="button"
               disabled={writesPaused}
-              onClick={() => act("refresh")}
+              onClick={() => runPublicationAction("refresh")}
             >
               Försök uppdatera publika sidor igen
             </button>

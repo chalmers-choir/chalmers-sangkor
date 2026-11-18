@@ -1,10 +1,8 @@
 "use client";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "@/app/admin/AdminLink";
 import {
   PublicationRecovery,
-  usePublicationRecovery,
+  usePublicationEditor,
 } from "@/app/admin/PublicationRecovery";
 import type { ownerAbout } from "@/lib/about/server";
 import { aboutAction, reloadAbout } from "./actions";
@@ -12,43 +10,20 @@ import { aboutAction, reloadAbout } from "./actions";
 type State = Awaited<ReturnType<typeof ownerAbout>>;
 
 export function AboutEditor({ initial }: { initial: State }) {
-  const publication = usePublicationRecovery(initial, reloadAbout);
-  const { state, draft, setDraft, recovery, pending, start } = publication;
-  const writesPaused = pending || recovery !== null;
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  const router = useRouter();
-  const dirty = JSON.stringify(draft) !== JSON.stringify(state.working);
-  const unpublished =
-    JSON.stringify(state.working) !== JSON.stringify(state.current);
-
-  function act(operation: "save" | "publish" | "refresh") {
-    if (writesPaused) return;
-    setMessage("");
-    setError("");
-    start(async () => {
-      try {
-        const result = await aboutAction(
-          operation,
-          state.version,
-          operation === "save" ? draft : undefined,
-        );
-        if ("error" in result) {
-          setError(result.error);
-          return;
-        }
-        if (result.refreshStatus === "unknown") {
-          publication.requireReload(result.message);
-          return;
-        }
-        publication.acceptState(result.state, operation === "save");
-        setMessage(result.message);
-        router.refresh();
-      } catch {
-        setError("Kunde inte spara. Läs in senaste versionen och försök igen.");
-      }
-    });
-  }
+  const publication = usePublicationEditor(initial, reloadAbout, aboutAction);
+  const {
+    state,
+    draft,
+    setDraft,
+    recovery,
+    pending,
+    writesPaused,
+    dirty,
+    unpublished,
+    message,
+    error,
+    runPublicationAction,
+  } = publication;
 
   return (
     <section className="admin-panel">
@@ -85,7 +60,7 @@ export function AboutEditor({ initial }: { initial: State }) {
         className="admin-form"
         onSubmit={(event) => {
           event.preventDefault();
-          act("save");
+          runPublicationAction("save");
         }}
       >
         <fieldset disabled={pending}>
@@ -123,7 +98,7 @@ export function AboutEditor({ initial }: { initial: State }) {
             disabled={
               writesPaused || dirty || !unpublished || state.refreshPending
             }
-            onClick={() => act("publish")}
+            onClick={() => runPublicationAction("publish")}
           >
             Publicera
           </button>
@@ -132,7 +107,7 @@ export function AboutEditor({ initial }: { initial: State }) {
               type="button"
               className="admin-button"
               disabled={writesPaused}
-              onClick={() => act("refresh")}
+              onClick={() => runPublicationAction("refresh")}
             >
               Försök uppdatera igen
             </button>

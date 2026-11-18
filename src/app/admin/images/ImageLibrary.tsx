@@ -34,7 +34,7 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
   const [uploadId, setUploadId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  async function refresh() {
+  async function refreshLibrary() {
     const response = await fetch("/api/admin/media/", { cache: "no-store" });
     if (!response.ok)
       throw new Error("Bildbiblioteket kunde inte hämtas. Logga in igen.");
@@ -42,6 +42,13 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
     setImages(next);
     return next;
   }
+  function finishUpload() {
+    setUploadId(null);
+    setLibraryMessage("Bilden är kontrollerad och sparad i biblioteket.");
+    setUploadOpen(false);
+    setFile(null);
+  }
+
   async function uploadFile() {
     setPending(true);
     setError("");
@@ -67,12 +74,9 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
       });
       setMessage("Originalet är uppladdat. Väntar på bildkontroll…");
       for (let attempt = 0; attempt < 12; attempt++) {
-        const next = await refresh();
+        const next = await refreshLibrary();
         if (next.some((image) => image.id === prepared.id)) {
-          setUploadId(null);
-          setLibraryMessage("Bilden är kontrollerad och sparad i biblioteket.");
-          setUploadOpen(false);
-          setFile(null);
+          finishUpload();
           return;
         }
         await new Promise((done) => setTimeout(done, 1000));
@@ -93,11 +97,8 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
     setError("");
     try {
       await changeImage({ operation: "recover", id });
-      await refresh();
-      setUploadId(null);
-      setLibraryMessage("Bilden är kontrollerad och sparad i biblioteket.");
-      setUploadOpen(false);
-      setFile(null);
+      await refreshLibrary();
+      finishUpload();
     } catch (error) {
       setError(
         error instanceof Error ? error.message : "Kontrollen misslyckades.",
@@ -167,7 +168,7 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
                 key={image.id}
                 image={image}
                 onRemoved={async (message) => {
-                  await refresh();
+                  await refreshLibrary();
                   setLibraryMessage(message);
                 }}
                 onReplace={() => {

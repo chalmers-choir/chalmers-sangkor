@@ -1,13 +1,11 @@
 "use client";
-import { useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, X } from "lucide-react";
 import Link from "@/app/admin/AdminLink";
 import {
   PublicationRecovery,
-  usePublicationRecovery,
+  usePublicationEditor,
 } from "@/app/admin/PublicationRecovery";
-import { useRouter } from "next/navigation";
 import type { ownerFrontPage } from "@/lib/front-page/server";
 import { sectionLabels } from "@/lib/front-page/contract";
 import {
@@ -26,44 +24,24 @@ export function FrontPageEditor({
   initial: State;
   images: LibraryImage[];
 }) {
-  const publication = usePublicationRecovery(initial, "/api/admin/front-page/");
-  const { state, draft, setDraft, recovery, pending, start } = publication;
-  const writesPaused = pending || recovery !== null;
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  const router = useRouter();
-  const dirty = JSON.stringify(draft) !== JSON.stringify(state.working);
-  const unpublished =
-    JSON.stringify(state.working) !== JSON.stringify(state.current);
-  function act(operation: "save" | "publish" | "refresh") {
-    if (writesPaused) return;
-    setMessage("");
-    setError("");
-    start(async () => {
-      try {
-        const result = await frontPageAction(
-          operation,
-          state.version,
-          operation === "save" ? draft : undefined,
-        );
-        if ("error" in result) {
-          setError(result.error);
-          return;
-        }
-        if (result.refreshStatus === "unknown") {
-          publication.requireReload(result.message);
-          return;
-        }
-        publication.acceptState(result.state, operation === "save");
-        setMessage(result.message);
-        router.refresh();
-      } catch {
-        setError(
-          "Svaret kunde inte hämtas. Läs in senaste versionen innan du försöker igen.",
-        );
-      }
-    });
-  }
+  const publication = usePublicationEditor(
+    initial,
+    "/api/admin/front-page/",
+    frontPageAction,
+  );
+  const {
+    state,
+    draft,
+    setDraft,
+    recovery,
+    pending,
+    writesPaused,
+    dirty,
+    unpublished,
+    message,
+    error,
+    runPublicationAction,
+  } = publication;
   function move(index: number, offset: number) {
     const sections = [...draft.sections];
     const other = index + offset;
@@ -101,7 +79,7 @@ export function FrontPageEditor({
         className="admin-form"
         onSubmit={(e) => {
           e.preventDefault();
-          act("save");
+          runPublicationAction("save");
         }}
       >
         <div className="front-page-preview-heading">
@@ -370,7 +348,7 @@ export function FrontPageEditor({
             disabled={
               writesPaused || dirty || !unpublished || state.refreshPending
             }
-            onClick={() => act("publish")}
+            onClick={() => runPublicationAction("publish")}
           >
             Publicera
           </button>
@@ -378,7 +356,7 @@ export function FrontPageEditor({
             <button
               type="button"
               disabled={writesPaused}
-              onClick={() => act("refresh")}
+              onClick={() => runPublicationAction("refresh")}
             >
               Försök uppdatera publika sidor igen
             </button>

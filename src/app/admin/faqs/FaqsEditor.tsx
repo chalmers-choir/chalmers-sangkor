@@ -3,54 +3,33 @@ import { useState } from "react";
 import Link from "@/app/admin/AdminLink";
 import {
   PublicationRecovery,
-  usePublicationRecovery,
+  usePublicationEditor,
 } from "@/app/admin/PublicationRecovery";
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import type { ownerFaqs } from "@/lib/faqs/server";
 import { rehearsalFaqId } from "@/lib/faqs/contract";
 import { faqsAction } from "./actions";
 type State = Awaited<ReturnType<typeof ownerFaqs>>;
 export function FaqsEditor({ initial }: { initial: State }) {
-  const publication = usePublicationRecovery(initial, "/api/admin/faqs/");
-  const { state, draft, setDraft, recovery, pending, start } = publication;
-  const writesPaused = pending || recovery !== null;
+  const publication = usePublicationEditor(
+    initial,
+    "/api/admin/faqs/",
+    faqsAction,
+  );
+  const {
+    state,
+    draft,
+    setDraft,
+    recovery,
+    pending,
+    writesPaused,
+    dirty,
+    unpublished,
+    message,
+    error,
+    runPublicationAction,
+  } = publication;
   const [openIds, setOpenIds] = useState<string[]>([]);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  const router = useRouter();
-  const dirty = JSON.stringify(draft) !== JSON.stringify(state.working);
-  const unpublished =
-    JSON.stringify(state.working) !== JSON.stringify(state.current);
-  function act(operation: "save" | "publish" | "refresh") {
-    if (writesPaused) return;
-    setMessage("");
-    setError("");
-    start(async () => {
-      try {
-        const result = await faqsAction(
-          operation,
-          state.version,
-          operation === "save" ? draft : undefined,
-        );
-        if ("error" in result) {
-          setError(result.error);
-          return;
-        }
-        if (result.refreshStatus === "unknown") {
-          publication.requireReload(result.message);
-          return;
-        }
-        publication.acceptState(result.state, operation === "save");
-        setMessage(result.message);
-        router.refresh();
-      } catch {
-        setError(
-          "Svaret kunde inte hämtas. Läs in senaste versionen innan du försöker igen.",
-        );
-      }
-    });
-  }
   function move(index: number, offset: number) {
     const next = [...draft];
     const other = index + offset;
@@ -88,7 +67,7 @@ export function FaqsEditor({ initial }: { initial: State }) {
         className="admin-form"
         onSubmit={(e) => {
           e.preventDefault();
-          act("save");
+          runPublicationAction("save");
         }}
       >
         {draft.map((faq, index) => (
@@ -255,7 +234,7 @@ export function FaqsEditor({ initial }: { initial: State }) {
             disabled={
               writesPaused || dirty || !unpublished || state.refreshPending
             }
-            onClick={() => act("publish")}
+            onClick={() => runPublicationAction("publish")}
           >
             Publicera
           </button>
@@ -263,7 +242,7 @@ export function FaqsEditor({ initial }: { initial: State }) {
             <button
               type="button"
               disabled={writesPaused}
-              onClick={() => act("refresh")}
+              onClick={() => runPublicationAction("refresh")}
             >
               Försök uppdatera publika sidor igen
             </button>

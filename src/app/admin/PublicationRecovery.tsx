@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 
 type Recovery =
   { kind: "reload"; message: string; failed?: boolean } | { kind: "conflict" };
@@ -88,6 +89,77 @@ export function usePublicationRecovery<State extends { working: unknown }>(
     resolveConflict,
     pending,
     start,
+  };
+}
+
+type PublicationOperation = "save" | "publish" | "refresh";
+
+type PublicationAction<State> = (
+  operation: PublicationOperation,
+  expected: number,
+  draft?: unknown,
+) => Promise<
+  | { error: string }
+  | { refreshStatus: "unknown"; message: string }
+  | { refreshStatus?: "clear" | "pending"; message: string; state: State }
+>;
+
+export function usePublicationEditor<
+  State extends { version: number; working: unknown; current: unknown },
+>(
+  initial: State,
+  source: string | (() => Promise<State>),
+  action: PublicationAction<NoInfer<State>>,
+  failureMessage = "Svaret kunde inte hämtas. Läs in senaste versionen innan du försöker igen.",
+) {
+  const publication = usePublicationRecovery(initial, source);
+  const { state, draft, recovery, pending, start } = publication;
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const router = useRouter();
+
+  const writesPaused = pending || recovery !== null;
+  const dirty = JSON.stringify(draft) !== JSON.stringify(state.working);
+  const unpublished =
+    JSON.stringify(state.working) !== JSON.stringify(state.current);
+
+  function runPublicationAction(operation: PublicationOperation) {
+    if (writesPaused) return;
+    setMessage("");
+    setError("");
+    start(async () => {
+      try {
+        const saving = operation === "save";
+        const result = await action(
+          operation,
+          state.version,
+          saving ? draft : undefined,
+        );
+        if ("error" in result) {
+          setError(result.error);
+          return;
+        }
+        if (result.refreshStatus === "unknown") {
+          publication.requireReload(result.message);
+          return;
+        }
+        publication.acceptState(result.state, saving);
+        setMessage(result.message);
+        router.refresh();
+      } catch {
+        setError(failureMessage);
+      }
+    });
+  }
+
+  return {
+    ...publication,
+    writesPaused,
+    dirty,
+    unpublished,
+    message,
+    error,
+    runPublicationAction,
   };
 }
 

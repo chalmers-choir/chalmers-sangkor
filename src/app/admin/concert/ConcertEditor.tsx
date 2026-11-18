@@ -34,7 +34,13 @@ export function ConcertEditor({
   const dirty = JSON.stringify(draft) !== JSON.stringify(state.working);
   const unpublished =
     JSON.stringify(state.working) !== JSON.stringify(state.current);
-  function act(operation: ConcertOperation) {
+  const visibilityAction = !state.current || state.hidden ? "show" : "hide";
+  let publicationLabel = "Publicerad";
+  if (!state.current) publicationLabel = "Inte publicerad";
+  else if (state.hidden) publicationLabel = "Dold";
+  else if (unpublished) publicationLabel = "Opublicerade ändringar";
+
+  function runConcertAction(operation: ConcertOperation) {
     if (writesPaused) return;
     setError("");
     setMessage("");
@@ -83,13 +89,7 @@ export function ConcertEditor({
                 : "faq-tag-warning"
             }
           >
-            {!state.current
-              ? "Inte publicerad"
-              : state.hidden
-                ? "Dold"
-                : unpublished
-                  ? "Opublicerade ändringar"
-                  : "Publicerad"}
+            {publicationLabel}
           </span>
         </div>
       </div>
@@ -107,7 +107,7 @@ export function ConcertEditor({
         className="admin-form"
         onSubmit={(event) => {
           event.preventDefault();
-          act("save");
+          runConcertAction("save");
         }}
       >
         <ConcertDetails
@@ -162,34 +162,28 @@ export function ConcertEditor({
             disabled={
               writesPaused || dirty || !unpublished || state.refreshPending
             }
-            onClick={() => act("publish")}
+            onClick={() => runConcertAction("publish")}
           >
             Publicera
           </button>
-          {
-            <button
-              className="admin-button admin-secondary"
-              type="button"
-              disabled={
-                writesPaused ||
-                state.refreshPending ||
-                (!state.current && dirty)
-              }
-              onClick={() =>
-                act(!state.current || state.hidden ? "show" : "hide")
-              }
-            >
-              {!state.current || state.hidden
-                ? "Visa på webbplatsen"
-                : "Dölj från webbplatsen"}
-            </button>
-          }
+          <button
+            className="admin-button admin-secondary"
+            type="button"
+            disabled={
+              writesPaused || state.refreshPending || (!state.current && dirty)
+            }
+            onClick={() => runConcertAction(visibilityAction)}
+          >
+            {visibilityAction === "show"
+              ? "Visa på webbplatsen"
+              : "Dölj från webbplatsen"}
+          </button>
           {recovery?.kind !== "reload" && state.refreshPending && (
             <button
               className="admin-button"
               type="button"
               disabled={writesPaused}
-              onClick={() => act("refresh")}
+              onClick={() => runConcertAction("refresh")}
             >
               Försök uppdatera publika sidor igen
             </button>

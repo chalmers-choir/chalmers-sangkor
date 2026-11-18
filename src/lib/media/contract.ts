@@ -17,7 +17,8 @@ export type ImageUsage = {
   snapshot: "working" | "current";
 };
 export function imageChoiceLabel(image: LibraryImage) {
-  return `${image.alt} · filversion ${image.fileVersion ?? 1}${image.credit ? ` · ${image.credit}` : ""}`;
+  const label = `${image.alt} · filversion ${image.fileVersion ?? 1}`;
+  return image.credit ? `${label} · ${image.credit}` : label;
 }
 export type LibraryImage = {
   fileVersion?: number;
