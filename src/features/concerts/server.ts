@@ -12,11 +12,13 @@ import {
   describeRefresh,
   parseRequest,
   publicationEditor,
+  type PublicationResult,
 } from "@/lib/publication/editor";
 import { invalidatePublication } from "@/lib/publication/invalidate";
 import { settlePublication } from "@/lib/publication/recovery";
 import {
   PublicationError,
+  type PublicationState,
   type PublicationTransaction,
 } from "@/lib/publication/store";
 
@@ -96,7 +98,10 @@ const concertRequestSchema = z
 export type ConcertRequest = z.input<typeof concertRequestSchema>;
 export type ConcertOperation = ConcertRequest["operation"];
 
-export async function mutateConcert(headers: Headers, input: unknown) {
+export async function mutateConcert(
+  headers: Headers,
+  input: unknown,
+): Promise<PublicationResult<PublicationState<ConcertContent>>> {
   await requireWebsiteOwner(headers);
   const { operation, expected, content, id } = parseRequest(
     concertRequestSchema,
