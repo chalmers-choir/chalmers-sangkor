@@ -60,7 +60,7 @@ test("owner edits library metadata and selects an image for a concert", async ({
     await page
       .getByLabel("Bild ur bildbanken")
       .selectOption(`/media/${selected.id}/`);
-    await expect(page.locator(".concert-image-preview")).toHaveJSProperty(
+    await expect(page.locator(".image-select-preview")).toHaveJSProperty(
       "naturalWidth",
       1024,
     );

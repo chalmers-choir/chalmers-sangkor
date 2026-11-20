@@ -184,7 +184,7 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
     await expect(
       page.getByRole("button", { name: "Publicera", exact: true }),
     ).toBeDisabled();
-    await expect(page.getByRole("status")).toHaveCount(0);
+    await expect(page.getByRole("status")).toContainText("Ändringen är sparad");
     const current = await (await page.request.get(endpoint)).json();
     expect(
       (

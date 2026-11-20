@@ -84,7 +84,7 @@ const concertRequestSchema = z
     operation: z.enum(["create", "save", "publish", "hide", "show", "refresh"]),
     // A new concert has no version yet, so `create` sends 0.
     expected: z.number().int().nonnegative(),
-    content: z.unknown(),
+    content: z.unknown().optional(),
     id: z
       .string()
       .max(250)

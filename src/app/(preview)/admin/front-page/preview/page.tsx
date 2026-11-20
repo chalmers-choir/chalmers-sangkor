@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { PreviewNotice } from "@/components/admin/PreviewNotice";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ownerFrontPage } from "@/features/front-page/server";
@@ -22,13 +22,9 @@ export default async function FrontPagePreview() {
   });
   return (
     <>
-      <aside className="front-page-preview-notice">
-        <strong>Förhandsvisning · Startsida</strong>
-        <p>
-          Sparat utkast, version {state.version}. Övrigt innehåll är publicerat.
-        </p>
-        <Link href="/admin/front-page/">Tillbaka till redigeringen</Link>
-      </aside>
+      <PreviewNotice title="Startsida" backHref="/admin/front-page/">
+        Sparat utkast, version {state.version}. Övrigt innehåll är publicerat.
+      </PreviewNotice>
       <SiteHeader />
       <main id="main">
         <HomePage content={state.working} preview />

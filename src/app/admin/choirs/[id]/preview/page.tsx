@@ -1,4 +1,4 @@
-import { AdminLink } from "@/components/admin/AdminLink";
+import { PreviewNotice } from "@/components/admin/PreviewNotice";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminAccessError } from "@/lib/auth/server";
@@ -24,13 +24,9 @@ export default async function ChoirPreview({
   const choir = choirs.find((c) => c.id === id)!;
   return (
     <>
-      <aside className="preview-notice">
-        <strong>Förhandsvisning · {choir.name}</strong>
-        <p>Sparat utkast, version {state.version}.</p>
-        <AdminLink href={`/admin/choirs/${id}/`}>
-          Tillbaka till redigeringen
-        </AdminLink>
-      </aside>
+      <PreviewNotice title={choir.name} backHref={`/admin/choirs/${id}/`}>
+        Sparat utkast, version {state.version}.
+      </PreviewNotice>
       <ChoirAbout choir={{ ...choir, ...state.working }} preview />
     </>
   );

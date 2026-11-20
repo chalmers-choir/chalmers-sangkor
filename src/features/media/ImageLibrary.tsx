@@ -1,10 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { AdminLink } from "@/components/admin/AdminLink";
 import Image from "next/image";
-import { Dialog } from "@base-ui/react/dialog";
-import { Pencil, Plus, X } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
+
+import { AdminPanel } from "@/components/admin/PublicationEditor";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { upload } from "@vercel/blob/client";
 import {
   imageAddress,
@@ -111,31 +123,27 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
     }
   }
   return (
-    <section className="admin-panel">
-      <AdminLink href="/admin/">← Administration</AdminLink>
-      <Dialog.Root
+    <AdminPanel title="Bildbibliotek">
+      <Dialog
         open={uploadOpen}
         onOpenChange={(open) => {
           if (!pending) setUploadOpen(open);
         }}
       >
-        <div className="concert-overview-heading">
-          <h1>Bildbibliotek</h1>
-          <Dialog.Trigger
-            className="faq-add"
-            aria-label="Ladda upp en bild"
-            onClick={() => {
-              setReplaces("");
-              setAlt("");
-              setCredit("");
-              setFile(null);
-              setError("");
-              setMessage("");
-            }}
-          >
-            <Plus aria-hidden="true" />
-          </Dialog.Trigger>
-        </div>
+        <DialogTrigger
+          render={<Button />}
+          onClick={() => {
+            setReplaces("");
+            setAlt("");
+            setCredit("");
+            setFile(null);
+            setError("");
+            setMessage("");
+          }}
+        >
+          <Plus aria-hidden="true" />
+          Ladda upp en bild
+        </DialogTrigger>
         <ImageUploadDialog
           images={images}
           replaces={replaces}
@@ -152,20 +160,26 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
           onUpload={uploadFile}
           onRetry={retryUploadCheck}
         />
-      </Dialog.Root>
-      {libraryMessage && <p role="status">{libraryMessage}</p>}
-      <div className="media-table-wrapper">
-        <table className="media-table">
-          <thead>
+      </Dialog>
+
+      {libraryMessage && (
+        <p role="status" className="text-sm">
+          {libraryMessage}
+        </p>
+      )}
+
+      <Card className="py-0">
+        <table className="w-full text-sm">
+          <thead className="border-b text-left text-muted-foreground">
             <tr>
-              <th>Bild</th>
-              <th>Beskrivning</th>
-              <th>
+              <th className="p-3 font-medium">Bild</th>
+              <th className="p-3 font-medium">Beskrivning</th>
+              <th className="p-3">
                 <span className="sr-only">Åtgärd</span>
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y">
             {images.map((image) => (
               <ImageMetadata
                 key={image.id}
@@ -194,11 +208,20 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
             ))}
           </tbody>
         </table>
-      </div>
-      {!images.length && <p>Inga färdigkontrollerade bilder ännu.</p>}
-    </section>
+      </Card>
+      {!images.length && (
+        <p className="text-muted-foreground">
+          Inga färdigkontrollerade bilder ännu.
+        </p>
+      )}
+    </AdminPanel>
   );
 }
+
+const snapshotLabels = {
+  working: "sparat utkast",
+  current: "publicering (även tillfälligt dold)",
+};
 
 function ImageMetadata({
   image,
@@ -213,16 +236,69 @@ function ImageMetadata({
 }) {
   const [open, setOpen] = useState(false);
   const [confirmRemoval, setConfirmRemoval] = useState(false);
-  const [alt, setAlt] = useState(image.alt),
-    [credit, setCredit] = useState(image.credit);
+  const [alt, setAlt] = useState(image.alt);
+  const [credit, setCredit] = useState(image.credit);
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const inUse = !!image.usage?.length;
+
+  async function save() {
+    setPending(true);
+    setMessage("");
+    try {
+      onSaved(
+        await changeImage({
+          operation: "metadata",
+          id: image.id,
+          expected: image.revision,
+          alt,
+          credit,
+        }),
+      );
+      setMessage(
+        "Bilduppgifterna är sparade. Befintliga placeringar behåller sin text.",
+      );
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Kunde inte spara.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  // The first click asks for confirmation; a pending deletion retries at once.
+  async function remove() {
+    if (!image.deletionPending && !confirmRemoval) {
+      setConfirmRemoval(true);
+      return;
+    }
+
+    setPending(true);
+    setMessage("");
+    try {
+      const result = await changeImage({ operation: "remove", id: image.id });
+      await onRemoved(
+        result.retryAt
+          ? `Versionen är spärrad. Uppladdningsbehörigheten löper ut ${new Date(result.retryAt).toLocaleTimeString("sv-SE")}. Försök slutföra borttagningen därefter.`
+          : result.cleanupPending
+            ? "Versionen är spärrad. Lagringstjänsten kunde inte ta bort originalet. Försök slutföra borttagningen igen."
+            : "Bildversionen och dess lagrade original är borttagna.",
+      );
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Kunde inte ta bort bilden.",
+      );
+    } finally {
+      setPending(false);
+      setConfirmRemoval(false);
+    }
+  }
+
   return (
     <tr data-image-id={image.id}>
-      <td>
+      <td className="p-3">
         {!image.deletionPending && (
           <Image
-            className="media-table-thumb"
+            className="h-16 w-24 rounded-md object-cover"
             src={imageAddress(image.id, true)}
             alt=""
             width={96}
@@ -231,220 +307,173 @@ function ImageMetadata({
           />
         )}
       </td>
-      <td>
+      <td className="p-3">
         {image.alt}
         {image.deletionPending && (
-          <p className="admin-help">Borttagning väntar</p>
+          <p className="text-muted-foreground">Borttagning väntar</p>
         )}
       </td>
-      <td>
-        <Dialog.Root
+      <td className="p-3 text-right">
+        <Dialog
           open={open}
           onOpenChange={(next) => {
-            if (!pending) {
-              if (next) {
-                setAlt(image.alt);
-                setCredit(image.credit);
-                setMessage("");
-                setConfirmRemoval(false);
-              }
-              setOpen(next);
+            if (pending) return;
+            if (next) {
+              setAlt(image.alt);
+              setCredit(image.credit);
+              setMessage("");
+              setConfirmRemoval(false);
             }
+            setOpen(next);
           }}
         >
-          <Dialog.Trigger
-            className="media-edit-button"
+          <DialogTrigger
+            render={<Button variant="ghost" size="icon" />}
             aria-label={`Redigera ${image.alt}`}
           >
             <Pencil aria-hidden="true" />
-          </Dialog.Trigger>
-          <Dialog.Portal>
-            <Dialog.Backdrop className="concert-dialog-backdrop" />
-            <Dialog.Popup className="concert-dialog concert-edit-dialog">
-              <div className="concert-dialog-heading">
-                <Dialog.Title>Redigera bild</Dialog.Title>
-                <Dialog.Close
-                  className="concert-dialog-close"
-                  aria-label="Stäng"
-                  disabled={pending}
-                >
-                  <X aria-hidden="true" />
-                </Dialog.Close>
-              </div>
-              <form
-                className="admin-form media-card"
-                onSubmit={async (event) => {
-                  event.preventDefault();
-                  setPending(true);
-                  setMessage("");
-                  try {
-                    onSaved(
-                      await changeImage({
-                        operation: "metadata",
-                        id: image.id,
-                        expected: image.revision,
-                        alt,
-                        credit,
-                      }),
-                    );
-                    setMessage(
-                      "Bilduppgifterna är sparade. Befintliga placeringar behåller sin text.",
-                    );
-                  } catch (error) {
-                    setMessage(
-                      error instanceof Error
-                        ? error.message
-                        : "Kunde inte spara.",
-                    );
-                  } finally {
-                    setPending(false);
-                  }
-                }}
-              >
-                {!image.deletionPending && (
-                  <Image
-                    src={imageAddress(image.id, true)}
-                    alt={image.alt}
-                    width={360}
-                    height={240}
-                    unoptimized
-                  />
-                )}
-                <p>
+          </DialogTrigger>
+          <DialogContent
+            showCloseButton={!pending}
+            className="max-h-[90dvh] overflow-y-auto text-left sm:max-w-xl"
+          >
+            <DialogHeader>
+              <DialogTitle>Redigera bild</DialogTitle>
+            </DialogHeader>
+            <form
+              className="space-y-5"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void save();
+              }}
+            >
+              {!image.deletionPending && (
+                <Image
+                  className="w-full rounded-lg"
+                  src={imageAddress(image.id, true)}
+                  alt={image.alt}
+                  width={360}
+                  height={240}
+                  unoptimized
+                />
+              )}
+              <div className="space-y-1 text-sm">
+                <p className="font-medium">
+                  {image.deletionPending
+                    ? "Borttagning väntar på lagringstjänsten"
+                    : `Bildversion ${image.fileVersion ?? 1}`}
+                </p>
+                <p className="text-muted-foreground">
                   {image.width} × {image.height} px · {image.contentType} ·
                   Originalet behålls
                 </p>
-                <p>
-                  <strong>
-                    {image.deletionPending
-                      ? "Borttagning väntar på lagringstjänsten"
-                      : `Bildversion ${image.fileVersion ?? 1}`}
-                  </strong>
+              </div>
+
+              {inUse ? (
+                <div className="text-sm">
+                  <p>Kan inte tas bort. Används i:</p>
+                  <ul className="list-disc pl-5">
+                    {image.usage!.map((use) => (
+                      <li key={`${use.unitId}-${use.snapshot}`}>
+                        {use.label} · {snapshotLabels[use.snapshot]}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Oanvänd version. Inget sparat utkast eller någon bevarad
+                  publicering använder den.
                 </p>
-                {!!image.usage?.length ? (
-                  <>
-                    <p>Kan inte tas bort. Används i:</p>
-                    <ul>
-                      {image.usage.map((use) => (
-                        <li key={`${use.unitId}-${use.snapshot}`}>
-                          {use.label} ·{" "}
-                          {
-                            {
-                              working: "sparat utkast",
-                              current: "publicering (även tillfälligt dold)",
-                            }[use.snapshot]
-                          }
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                ) : (
-                  <p>
-                    Oanvänd version. Inget sparat utkast eller någon bevarad
-                    publicering använder den.
-                  </p>
-                )}
-                <fieldset disabled={pending || image.deletionPending}>
-                  <legend>Bilduppgifter</legend>
-                  <label htmlFor={`alt-${image.id}`}>Bildbeskrivning</label>
-                  <textarea
+              )}
+
+              <fieldset
+                disabled={pending || image.deletionPending}
+                className="space-y-4"
+              >
+                <legend className="sr-only">Bilduppgifter</legend>
+                <Field>
+                  <FieldLabel htmlFor={`alt-${image.id}`}>
+                    Bildbeskrivning
+                  </FieldLabel>
+                  <Textarea
                     id={`alt-${image.id}`}
                     value={alt}
                     onChange={(event) => setAlt(event.target.value)}
                     required
                     maxLength={1000}
                   />
-                  <label htmlFor={`credit-${image.id}`}>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor={`credit-${image.id}`}>
                     Fotograf / bildkälla (om känt)
-                  </label>
-                  <input
+                  </FieldLabel>
+                  <Input
                     id={`credit-${image.id}`}
                     value={credit}
                     onChange={(event) => setCredit(event.target.value)}
                     maxLength={1000}
                   />
-                  <button
-                    className="admin-button admin-secondary"
-                    disabled={pending}
-                  >
+                </Field>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="submit" disabled={pending}>
                     Spara bilduppgifter
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="outline"
                     type="button"
-                    className="admin-button admin-secondary"
                     onClick={() => {
                       setOpen(false);
                       onReplace();
                     }}
                   >
                     Ladda upp ny version
-                  </button>
-                </fieldset>
-                {!image.usage?.length && (
-                  <>
-                    {confirmRemoval && (
-                      <p>
-                        Ta bort just denna version och dess original permanent?
-                        Åtgärden kan inte ångras.
-                      </p>
-                    )}
-                    <button
+                  </Button>
+                </div>
+              </fieldset>
+
+              {!inUse && (
+                <div className="space-y-2 border-t pt-4">
+                  {confirmRemoval && (
+                    <p className="text-sm">
+                      Ta bort just denna version och dess original permanent?
+                      Åtgärden kan inte ångras.
+                    </p>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="destructive"
                       type="button"
-                      className="admin-button admin-secondary"
                       disabled={pending}
-                      onClick={async () => {
-                        if (!image.deletionPending && !confirmRemoval) {
-                          setConfirmRemoval(true);
-                          return;
-                        }
-                        setPending(true);
-                        setMessage("");
-                        try {
-                          const result = await changeImage({
-                            operation: "remove",
-                            id: image.id,
-                          });
-                          await onRemoved(
-                            result.retryAt
-                              ? `Versionen är spärrad. Uppladdningsbehörigheten löper ut ${new Date(result.retryAt).toLocaleTimeString("sv-SE")}. Försök slutföra borttagningen därefter.`
-                              : result.cleanupPending
-                                ? "Versionen är spärrad. Lagringstjänsten kunde inte ta bort originalet. Försök slutföra borttagningen igen."
-                                : "Bildversionen och dess lagrade original är borttagna.",
-                          );
-                        } catch (error) {
-                          setMessage(
-                            error instanceof Error
-                              ? error.message
-                              : "Kunde inte ta bort bilden.",
-                          );
-                        } finally {
-                          setPending(false);
-                          setConfirmRemoval(false);
-                        }
-                      }}
+                      onClick={remove}
                     >
                       {image.deletionPending
                         ? "Försök slutföra borttagningen"
                         : confirmRemoval
                           ? "Ja, ta bort versionen permanent"
                           : "Ta bort oanvänd version"}
-                    </button>
+                    </Button>
                     {confirmRemoval && (
-                      <button
+                      <Button
+                        variant="outline"
                         type="button"
-                        className="admin-button admin-secondary"
                         onClick={() => setConfirmRemoval(false)}
                       >
                         Avbryt borttagning
-                      </button>
+                      </Button>
                     )}
-                  </>
-                )}
-                {message && <p role="status">{message}</p>}
-              </form>
-            </Dialog.Popup>
-          </Dialog.Portal>
-        </Dialog.Root>
+                  </div>
+                </div>
+              )}
+
+              {message && (
+                <p role="status" className="text-sm">
+                  {message}
+                </p>
+              )}
+            </form>
+          </DialogContent>
+        </Dialog>
       </td>
     </tr>
   );

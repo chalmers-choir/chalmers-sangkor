@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { AdminLink } from "@/components/admin/AdminLink";
-import { ArrowLeft } from "lucide-react";
+import { PreviewNotice } from "@/components/admin/PreviewNotice";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ownerFaqs } from "@/features/faqs/server";
@@ -21,12 +20,7 @@ export default async function FaqPreview() {
   const recruitment = await readPublishedRecruitment();
   return (
     <>
-      <aside className="faq-preview-banner" aria-label="Förhandsvisning">
-        <AdminLink href="/admin/faqs/" aria-label="Tillbaka till redigeringen">
-          <ArrowLeft aria-hidden="true" />
-        </AdminLink>
-        <strong>Förhandsvisning</strong>
-      </aside>
+      <PreviewNotice title="Vanliga frågor" backHref="/admin/faqs/" />
       {recruitment && (
         <RecruitmentPage content={recruitment} faqEntries={state.working} />
       )}

@@ -7,7 +7,7 @@ function PendingIndicator() {
   const { pending } = useLinkStatus();
   return (
     <span
-      className="admin-link-pending"
+      className="ml-1.5 hidden size-3 shrink-0 animate-spin rounded-full motion-reduce:animate-none border-2 border-current border-t-transparent align-middle data-[pending=true]:inline-block"
       aria-hidden="true"
       data-pending={pending}
     />

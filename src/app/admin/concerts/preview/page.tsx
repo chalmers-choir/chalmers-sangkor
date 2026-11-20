@@ -1,6 +1,6 @@
 import { concertCollections } from "@/features/concerts/contract";
 import type { Metadata } from "next";
-import { AdminLink } from "@/components/admin/AdminLink";
+import { PreviewNotice } from "@/components/admin/PreviewNotice";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ownerConcert } from "@/features/concerts/server";
@@ -24,16 +24,13 @@ export default async function ConcertPreview({
   });
   return (
     <>
-      <aside className="preview-notice">
-        <strong>Förhandsvisning · {state.working.title}</strong>
-        <p>
-          Sparat utkast, version {state.version}. Bara denna konsert
-          förhandsvisas.
-        </p>
-        <AdminLink href={`/admin/concerts/?id=${encodeURIComponent(state.id)}`}>
-          Tillbaka till redigeringen
-        </AdminLink>
-      </aside>
+      <PreviewNotice
+        title={state.working.title}
+        backHref={`/admin/concerts/?id=${encodeURIComponent(state.id)}`}
+      >
+        Sparat utkast, version {state.version}. Bara denna konsert
+        förhandsvisas.
+      </PreviewNotice>
       <ConcertDetail
         content={state.working}
         preview

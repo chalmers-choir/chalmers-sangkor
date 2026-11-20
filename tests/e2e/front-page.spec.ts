@@ -28,7 +28,9 @@ test("owner composes the fixed-hero homepage, previews, publishes", async ({
     await page.request.get("/api/admin/front-page/")
   ).json();
   const title = `Röster ${info.project.name}\nför oss\nsamman.`;
-  await page.getByRole("button", { name: "Redigera", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Redigera inledning", exact: true })
+    .click();
   const hero = page.getByRole("dialog", { name: "Redigera inledning" });
   await hero.getByLabel("Rubrik", { exact: true }).fill(title);
   await hero.getByLabel("Inledningstext").fill("Vår nya gemenskap i musiken.");
@@ -45,7 +47,7 @@ test("owner composes the fixed-hero homepage, previews, publishes", async ({
   )!;
   expect(alternative.label).toContain("filversion");
   await photo.selectOption(alternative.value);
-  await hero.getByRole("button", { name: "Klart", exact: true }).click();
+  await hero.getByRole("button", { name: "Klar", exact: true }).click();
   await page
     .getByRole("button", { name: "Dölj rekrytering", exact: true })
     .click();

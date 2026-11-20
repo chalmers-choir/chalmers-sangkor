@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AdminLink } from "@/components/admin/AdminLink";
+import { PreviewNotice } from "@/components/admin/PreviewNotice";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ownerContacts } from "@/features/contacts/server";
@@ -18,16 +18,9 @@ export default async function ContactsPreview() {
   });
   return (
     <>
-      <aside className="preview-notice">
-        <strong>Förhandsvisning · Kontakter</strong>
-        <p>
-          Sparat utkast, version {state.version}. Bara kontakterna
-          förhandsvisas.
-        </p>
-        <AdminLink href="/admin/contacts/">
-          Tillbaka till redigeringen
-        </AdminLink>
-      </aside>
+      <PreviewNotice title="Kontakter" backHref="/admin/contacts/">
+        Sparat utkast, version {state.version}. Bara kontakterna förhandsvisas.
+      </PreviewNotice>
       <ContactsPage
         contacts={state.working.contacts}
         variant={state.working.variant}

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AdminLink } from "@/components/admin/AdminLink";
+import { PreviewNotice } from "@/components/admin/PreviewNotice";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ownerRecruitment } from "@/features/recruitment/server";
@@ -19,16 +19,10 @@ export default async function RecruitmentPreview() {
   });
   return (
     <>
-      <aside className="preview-notice">
-        <strong>Förhandsvisning · Rekrytering</strong>
-        <p>
-          Sparat utkast, version {state.version}. Bara rekryteringen
-          förhandsvisas.
-        </p>
-        <AdminLink href="/admin/recruitment/">
-          Tillbaka till redigeringen
-        </AdminLink>
-      </aside>
+      <PreviewNotice title="Rekrytering" backHref="/admin/recruitment/">
+        Sparat utkast, version {state.version}. Bara rekryteringen
+        förhandsvisas.
+      </PreviewNotice>
       <div className="container banner-container">
         <JoinBanner content={state.working} />
       </div>

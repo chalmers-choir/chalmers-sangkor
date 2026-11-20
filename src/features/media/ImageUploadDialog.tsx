@@ -1,7 +1,19 @@
-import { Dialog } from "@base-ui/react/dialog";
-import { X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
 import { imageChoiceLabel, type LibraryImage } from "@/features/media/contract";
 
+/** The upload form. ImageLibrary owns the state and the upload itself. */
 export function ImageUploadDialog({
   images,
   replaces,
@@ -34,53 +46,52 @@ export function ImageUploadDialog({
   onRetry: (id: string) => Promise<void>;
 }) {
   return (
-    <Dialog.Portal>
-      <Dialog.Backdrop className="concert-dialog-backdrop" />
-      <Dialog.Popup className="concert-dialog concert-edit-dialog">
-        <div className="concert-dialog-heading">
-          <Dialog.Title>
-            {replaces ? "Ladda upp en ny bildversion" : "Ladda upp en bild"}
-          </Dialog.Title>
-          <Dialog.Close
-            className="concert-dialog-close"
-            aria-label="Stäng"
-            disabled={pending}
-          >
-            <X aria-hidden="true" />
-          </Dialog.Close>
-        </div>
-        <form
-          className="admin-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            onUpload();
-          }}
-        >
-          <fieldset disabled={pending}>
-            <label htmlFor="image-replaces">Spara som</label>
-            <select
+    <DialogContent
+      showCloseButton={!pending}
+      className="max-h-[90dvh] overflow-y-auto sm:max-w-xl"
+    >
+      <DialogHeader>
+        <DialogTitle>
+          {replaces ? "Ladda upp en ny bildversion" : "Ladda upp en bild"}
+        </DialogTitle>
+      </DialogHeader>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          onUpload();
+        }}
+      >
+        <fieldset disabled={pending} className="space-y-5">
+          <Field>
+            <FieldLabel htmlFor="image-replaces">Spara som</FieldLabel>
+            <NativeSelect
               id="image-replaces"
+              className="w-full"
               value={replaces}
               onChange={(event) => onReplacementChange(event.target.value)}
             >
-              <option value="">Ny bild i biblioteket</option>
+              <NativeSelectOption value="">
+                Ny bild i biblioteket
+              </NativeSelectOption>
               {images
                 .filter((image) => !image.deletionPending)
                 .map((image) => (
-                  <option key={image.id} value={image.id}>
+                  <NativeSelectOption key={image.id} value={image.id}>
                     Ny version av {imageChoiceLabel(image)}
-                  </option>
+                  </NativeSelectOption>
                 ))}
-            </select>
-            <p className="admin-help">
+            </NativeSelect>
+            <FieldDescription>
               En ny version ändrar inga placeringar. Välj sedan den nya
               versionen i det innehåll där du vill använda den. Andra
               placeringar behåller sin valda version.
-            </p>
-            <label htmlFor="image-file">
+            </FieldDescription>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="image-file">
               Bildfil (JPEG, PNG eller WebP, högst 12 MB)
-            </label>
-            <input
+            </FieldLabel>
+            <Input
               id="image-file"
               type="file"
               accept="image/jpeg,image/png,image/webp"
@@ -89,38 +100,52 @@ export function ImageUploadDialog({
                 onFileChange(event.target.files?.[0] ?? null)
               }
             />
-            <label htmlFor="image-alt">Bildbeskrivning</label>
-            <textarea
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="image-alt">Bildbeskrivning</FieldLabel>
+            <Textarea
               id="image-alt"
               value={alt}
               onChange={(event) => onAltChange(event.target.value)}
               maxLength={1000}
               required
             />
-            <label htmlFor="image-credit">Fotograf / bildkälla (om känt)</label>
-            <input
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="image-credit">
+              Fotograf / bildkälla (om känt)
+            </FieldLabel>
+            <Input
               id="image-credit"
               value={credit}
               onChange={(event) => onCreditChange(event.target.value)}
               maxLength={1000}
             />
-            <button className="admin-button" disabled={pending}>
-              Ladda upp och kontrollera
-            </button>
-          </fieldset>
-        </form>
-        {uploadId && (
-          <button
-            className="admin-button admin-secondary"
-            disabled={pending}
-            onClick={() => onRetry(uploadId)}
-          >
-            Försök kontrollera originalet igen
-          </button>
-        )}
-        {error && <p role="alert">{error}</p>}
-        {message && <p role="status">{message}</p>}
-      </Dialog.Popup>
-    </Dialog.Portal>
+          </Field>
+          <Button type="submit" disabled={pending}>
+            Ladda upp och kontrollera
+          </Button>
+        </fieldset>
+      </form>
+      {uploadId && (
+        <Button
+          variant="outline"
+          disabled={pending}
+          onClick={() => onRetry(uploadId)}
+        >
+          Försök kontrollera originalet igen
+        </Button>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      {message && (
+        <p role="status" className="text-sm">
+          {message}
+        </p>
+      )}
+    </DialogContent>
   );
 }

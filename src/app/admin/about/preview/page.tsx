@@ -1,4 +1,4 @@
-import { AdminLink } from "@/components/admin/AdminLink";
+import { PreviewNotice } from "@/components/admin/PreviewNotice";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { CskAbout } from "@/features/about/CskAbout";
@@ -17,11 +17,9 @@ export default async function AboutPreview() {
   });
   return (
     <>
-      <aside className="preview-notice">
-        <strong>Förhandsvisning · Om Chalmers Sångkör</strong>
-        <p>Sparat utkast, version {state.version}.</p>
-        <AdminLink href="/admin/about/">Tillbaka till redigeringen</AdminLink>
-      </aside>
+      <PreviewNotice title="Om Chalmers Sångkör" backHref="/admin/about/">
+        Sparat utkast, version {state.version}.
+      </PreviewNotice>
       <CskAbout content={state.working} />
     </>
   );
