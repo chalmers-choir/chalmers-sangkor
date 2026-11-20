@@ -1,64 +1,24 @@
 import "server-only";
+
 import { cacheLife, cacheTag } from "next/cache";
-import { serverDatabase } from "@/db/server";
-import { requireWebsiteOwner } from "@/lib/auth/server";
-import { settlePublication } from "@/lib/publication/recovery";
-import { PublicationError, publicationStore } from "@/lib/publication/store";
+
+import { publicationEditor } from "@/lib/publication/editor";
+
 import { faqsContract, faqsId } from "./contract";
-function store() {
-  return publicationStore(serverDatabase(), "faqs", faqsContract);
-}
+
+const editor = publicationEditor({ kind: "faqs", contract: faqsContract });
+
 export async function readPublishedFaqs() {
   "use cache";
   cacheLife("days");
   cacheTag("publications");
-  return store().published(faqsId);
+  return editor.store().published(faqsId);
 }
-export async function ownerFaqs(headers: Headers) {
-  await requireWebsiteOwner(headers);
-  return store().read(faqsId);
+
+export function ownerFaqs(headers: Headers) {
+  return editor.readForOwner(headers, faqsId);
 }
-export async function mutateFaqs(
-  headers: Headers,
-  operation: "save" | "publish" | "refresh",
-  expected: number,
-  content: unknown,
-  invalidate: (paths: string[]) => Promise<void>,
-) {
-  await requireWebsiteOwner(headers);
-  if (
-    !["save", "publish", "refresh"].includes(operation) ||
-    !Number.isSafeInteger(expected) ||
-    expected < 1
-  )
-    throw new PublicationError("Ogiltig åtgärd.", 422);
-  const publication = store();
-  if (operation === "save")
-    return {
-      state: await publication.save(faqsId, expected, content),
-      message: "Utkast sparat.",
-    };
-  const outcome = await settlePublication(
-    publication,
-    faqsId,
-    invalidate,
-    operation === "publish"
-      ? () => publication.publish(faqsId, expected)
-      : undefined,
-  );
-  if (outcome.refreshStatus === "unknown")
-    return {
-      refreshStatus: outcome.refreshStatus,
-      message:
-        operation === "publish"
-          ? "Publiceringen är sparad. Status för uppdatering av publika sidor är okänd."
-          : "Status för uppdatering av publika sidor är okänd.",
-    };
-  return {
-    state: outcome.state,
-    message:
-      outcome.refreshStatus === "pending"
-        ? "Publiceringen är sparad, men uppdatering av publika sidor väntar."
-        : "Publiceringen är sparad. Redan öppna sidor kan behöva laddas om.",
-  };
+
+export function mutateFaqs(headers: Headers, input: unknown) {
+  return editor.mutate(headers, faqsId, input);
 }

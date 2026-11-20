@@ -61,6 +61,7 @@ export const recruitmentContract: PublicationContract<RecruitmentContent> = {
     };
   },
   async validateReferences() {},
+  validatePublication: validateRecruitmentPublication,
 };
 export function validateRecruitmentPublication(content: RecruitmentContent) {
   const selected = selectedRecruitment(content);

@@ -1,25 +1,12 @@
 "use server";
+
 import { headers } from "next/headers";
-import { invalidatePublication } from "@/lib/publication/invalidate";
-import { mutateFrontPage } from "@/features/front-page/server";
-import { PublicationError } from "@/lib/publication/store";
-import { AdminAccessError } from "@/lib/auth/server";
-export async function frontPageAction(
-  operation: "save" | "publish" | "refresh",
-  expected: number,
-  content?: unknown,
-) {
-  try {
-    return await mutateFrontPage(
-      await headers(),
-      operation,
-      expected,
-      content,
-      invalidatePublication,
-    );
-  } catch (error) {
-    if (error instanceof PublicationError || error instanceof AdminAccessError)
-      return { error: error.message };
-    throw error;
-  }
+
+import { adminAction } from "@/lib/admin-http";
+import type { PublicationRequest } from "@/lib/publication/editor";
+
+import { mutateFrontPage } from "./server";
+
+export async function frontPageAction(request: PublicationRequest) {
+  return adminAction(async () => mutateFrontPage(await headers(), request));
 }

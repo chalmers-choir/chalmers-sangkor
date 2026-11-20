@@ -1,27 +1,14 @@
 "use server";
+
 import { headers } from "next/headers";
-import { invalidatePublication } from "@/lib/publication/invalidate";
-import { mutateBanner, ownerBanner } from "@/features/banner/server";
-import { PublicationError } from "@/lib/publication/store";
-import { AdminAccessError } from "@/lib/auth/server";
-export async function bannerAction(
-  operation: "save" | "publish" | "refresh",
-  expected: number,
-  content?: unknown,
-) {
-  try {
-    return await mutateBanner(
-      await headers(),
-      operation,
-      expected,
-      content,
-      () => invalidatePublication(["/"], "layout"),
-    );
-  } catch (error) {
-    if (error instanceof PublicationError || error instanceof AdminAccessError)
-      return { error: error.message };
-    throw error;
-  }
+
+import { adminAction } from "@/lib/admin-http";
+import type { PublicationRequest } from "@/lib/publication/editor";
+
+import { mutateBanner, ownerBanner } from "./server";
+
+export async function bannerAction(request: PublicationRequest) {
+  return adminAction(async () => mutateBanner(await headers(), request));
 }
 
 export async function reloadBanner() {

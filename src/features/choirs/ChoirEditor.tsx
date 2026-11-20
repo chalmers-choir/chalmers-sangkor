@@ -26,7 +26,7 @@ export function ChoirEditor({
   const publication = usePublicationEditor(
     initial,
     `/api/admin/choirs/${encodeURIComponent(id)}/`,
-    (operation, expected, draft) => choirAction(id, operation, expected, draft),
+    (request) => choirAction(id, request),
     "Kunde inte spara. Läs in senaste versionen och försök igen.",
   );
   const {

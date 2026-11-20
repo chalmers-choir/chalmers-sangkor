@@ -1,75 +1,32 @@
 import "server-only";
+
 import { cacheLife, cacheTag } from "next/cache";
-import { serverDatabase } from "@/db/server";
-import { requireWebsiteOwner } from "@/lib/auth/server";
+
 import { imageAttribution } from "@/features/media/reference";
-import { settlePublication } from "@/lib/publication/recovery";
-import { PublicationError, publicationStore } from "@/lib/publication/store";
+import { publicationEditor } from "@/lib/publication/editor";
+
 import { frontPageContract, frontPageId } from "./contract";
-function store() {
-  return publicationStore(serverDatabase(), "front-page", frontPageContract);
-}
+
+const editor = publicationEditor({
+  kind: "front-page",
+  contract: frontPageContract,
+  async prepareDraft(draft, previous, tx) {
+    const attribution = await imageAttribution(tx, draft.image, previous);
+    return { ...draft, ...attribution };
+  },
+});
+
 export async function readPublishedFrontPage() {
   "use cache";
   cacheLife("days");
   cacheTag("publications");
-  return store().published(frontPageId);
+  return editor.store().published(frontPageId);
 }
-export async function ownerFrontPage(headers: Headers) {
-  await requireWebsiteOwner(headers);
-  return store().read(frontPageId);
+
+export function ownerFrontPage(headers: Headers) {
+  return editor.readForOwner(headers, frontPageId);
 }
-export async function mutateFrontPage(
-  headers: Headers,
-  operation: "save" | "publish" | "refresh",
-  expected: number,
-  content: unknown,
-  invalidate: (paths: string[]) => Promise<void>,
-) {
-  await requireWebsiteOwner(headers);
-  const key = frontPageId;
-  if (
-    !Number.isSafeInteger(expected) ||
-    expected < 1 ||
-    !["save", "publish", "refresh"].includes(operation)
-  )
-    throw new PublicationError("Ogiltig åtgärd.", 422);
-  const publication = store();
-  if (operation === "save") {
-    const parsed = frontPageContract.parse(content);
-    return {
-      state: await publication.savePrepared(
-        key,
-        expected,
-        async (previous, tx) => ({
-          ...parsed,
-          ...(await imageAttribution(tx, parsed.image, previous)),
-        }),
-      ),
-      message: "Utkast sparat.",
-    };
-  }
-  const outcome = await settlePublication(
-    publication,
-    key,
-    invalidate,
-    operation === "publish"
-      ? () => publication.publish(key, expected)
-      : undefined,
-  );
-  if (outcome.refreshStatus === "unknown")
-    return {
-      refreshStatus: outcome.refreshStatus,
-      message:
-        operation === "publish"
-          ? "Publiceringen är sparad. Status för uppdatering av publika sidor är okänd."
-          : "Status för uppdatering av publika sidor är okänd.",
-    };
-  return {
-    state: outcome.state,
-    message:
-      outcome.refreshStatus === "pending"
-        ? "Publiceringen är sparad, men uppdatering av publika sidor väntar."
-        : "Publiceringen är sparad. Redan öppna sidor kan behöva laddas om.",
-  };
+
+export function mutateFrontPage(headers: Headers, input: unknown) {
+  return editor.mutate(headers, frontPageId, input);
 }

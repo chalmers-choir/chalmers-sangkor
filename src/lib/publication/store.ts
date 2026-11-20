@@ -10,6 +10,18 @@ export type PublicationContract<T> = {
   validateReferences(value: T, tx: PublicationTransaction): Promise<void>;
   validatePublication?(value: T): void;
 };
+/** A unit as the owner sees it: the working draft beside the published version. */
+export type PublicationState<T> = {
+  id: string;
+  hidden: boolean;
+  version: number;
+  working: T;
+  current: T | null;
+  refreshPending: boolean;
+  savedAt: string;
+  publishedAt: string | null;
+};
+
 export class PublicationError extends Error {
   constructor(
     message: string,
@@ -24,7 +36,9 @@ export function publicationStore<T>(
   contract: PublicationContract<T>,
 ) {
   const scope = (id: string) => and(eq(units.id, id), eq(units.kind, kind));
-  function decode(row: typeof units.$inferSelect | undefined) {
+  function decode(
+    row: typeof units.$inferSelect | undefined,
+  ): PublicationState<T> {
     if (!row) throw new PublicationError("Innehållet saknas.", 404);
     return {
       id: row.id,

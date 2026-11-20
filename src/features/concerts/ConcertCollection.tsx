@@ -55,8 +55,10 @@ export function ConcertCollection({
                   setError("");
                   start(async () => {
                     try {
-                      const result = await concertAction("create", 0, {
-                        title,
+                      const result = await concertAction({
+                        operation: "create",
+                        expected: 0,
+                        content: { title },
                       });
                       if ("error" in result) setError(result.error);
                       else if (result.refreshStatus === "unknown")

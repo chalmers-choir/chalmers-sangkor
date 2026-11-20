@@ -1,45 +1,8 @@
-import { invalidatePublication } from "@/lib/publication/invalidate";
-import { ownerContacts, mutateContacts } from "@/features/contacts/server";
-import { PublicationError } from "@/lib/publication/store";
-import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
-function failure(error: unknown) {
-  if (error instanceof PublicationError || error instanceof AdminAccessError)
-    return Response.json({ error: error.message }, { status: error.status });
-  throw error;
-}
-export async function GET(request: Request) {
-  try {
-    return Response.json(await ownerContacts(request.headers));
-  } catch (error) {
-    return failure(error);
-  }
-}
-export async function POST(request: Request) {
-  try {
-    await requireWebsiteOwner(request.headers);
-    if (request.headers.get("origin") !== new URL(process.env.SITE_URL!).origin)
-      return Response.json({ error: "Otillåtet ursprung." }, { status: 403 });
-    const input = await request.json();
-    if (
-      !input ||
-      typeof input !== "object" ||
-      !["save", "publish", "refresh"].includes(input.operation) ||
-      !Number.isSafeInteger(input.expected) ||
-      input.expected < 1
-    )
-      return Response.json({ error: "Ogiltig åtgärd." }, { status: 422 });
-    return Response.json(
-      await mutateContacts(
-        request.headers,
-        input.operation,
-        input.expected,
-        input.content,
-        invalidatePublication,
-      ),
-    );
-  } catch (error) {
-    if (error instanceof SyntaxError)
-      return Response.json({ error: "Ogiltig begäran." }, { status: 400 });
-    return failure(error);
-  }
-}
+import { mutateContacts, ownerContacts } from "@/features/contacts/server";
+import { adminRoute, readOwnerPost } from "@/lib/admin-http";
+
+export const GET = adminRoute((request) => ownerContacts(request.headers));
+
+export const POST = adminRoute(async (request) =>
+  mutateContacts(request.headers, await readOwnerPost(request)),
+);

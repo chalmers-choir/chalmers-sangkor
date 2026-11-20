@@ -1,107 +1,73 @@
 import "server-only";
+
 import { cacheLife, cacheTag } from "next/cache";
-import { serverDatabase } from "@/db/server";
-import { requireWebsiteOwner } from "@/lib/auth/server";
-import { imageAttribution } from "@/features/media/reference";
-import { settlePublication } from "@/lib/publication/recovery";
-import { PublicationError, publicationStore } from "@/lib/publication/store";
-import { choirContract, choirId, choirIds } from "./contract";
+
 import { choirs } from "@/content/site";
-function store() {
-  return publicationStore(serverDatabase(), "choir", choirContract);
-}
+import { imageAttribution } from "@/features/media/reference";
+import { publicationEditor } from "@/lib/publication/editor";
+import { invalidatePublication } from "@/lib/publication/invalidate";
+
+import { choirContract, choirId, choirIds } from "./contract";
+
+const editor = publicationEditor({
+  kind: "choir",
+  contract: choirContract,
+
+  async prepareDraft(draft, previous, tx) {
+    const photo = await imageAttribution(tx, draft.image, previous);
+    const conductor = await imageAttribution(
+      tx,
+      draft.conductorImage,
+      {
+        image: previous.conductorImage,
+        alt: previous.conductorImageAlt,
+        credit: previous.conductorImageCredit,
+      },
+      "Välj en bild på dirigenten ur bildbiblioteket.",
+    );
+
+    return {
+      ...draft,
+      ...photo,
+      conductorImageAlt: conductor.alt,
+      conductorImageCredit: conductor.credit,
+    };
+  },
+
+  // A choir appears on the home, about, its own and the recruitment page.
+  invalidate(paths, id) {
+    const choir = choirs.find((item) => `choir:${item.id}` === id)!;
+    const choirPaths = [
+      "/",
+      "/om-oss/",
+      `/om-oss/${choir.aboutSlug}/`,
+      "/sok-till-koren/",
+    ];
+
+    return invalidatePublication([...new Set([...paths, ...choirPaths])]);
+  },
+});
+
 export async function readPublishedChoirs() {
   "use cache";
   cacheLife("days");
   cacheTag("publications");
+
+  const store = editor.store();
   const contents = await Promise.all(
-    choirIds.map((id) => store().published(`choir:${id}`)),
+    choirIds.map((id) => store.published(`choir:${id}`)),
   );
-  return choirs.flatMap((c, i) =>
-    contents[i] ? [{ ...c, ...contents[i]! }] : [],
-  );
+
+  return choirs.flatMap((choir, index) => {
+    const content = contents[index];
+    return content ? [{ ...choir, ...content }] : [];
+  });
 }
-export async function ownerChoir(headers: Headers, id: string) {
-  await requireWebsiteOwner(headers);
-  return store().read(`choir:${choirId(id)}`);
+
+export function ownerChoir(headers: Headers, id: string) {
+  return editor.readForOwner(headers, `choir:${choirId(id)}`);
 }
-export async function mutateChoir(
-  headers: Headers,
-  id: string,
-  operation: "save" | "publish" | "refresh",
-  expected: number,
-  content: unknown,
-  invalidate: (paths: string[]) => Promise<void>,
-) {
-  await requireWebsiteOwner(headers);
-  const key = `choir:${choirId(id)}`;
-  if (
-    !Number.isSafeInteger(expected) ||
-    expected < 1 ||
-    !["save", "publish", "refresh"].includes(operation)
-  )
-    throw new PublicationError("Ogiltig åtgärd.", 422);
-  const publication = store();
-  if (operation === "save") {
-    const parsed = choirContract.parse(content);
-    return {
-      state: await publication.savePrepared(
-        key,
-        expected,
-        async (previous, tx) => {
-          const photo = await imageAttribution(tx, parsed.image, previous);
-          const conductor = await imageAttribution(
-            tx,
-            parsed.conductorImage,
-            {
-              image: previous.conductorImage,
-              alt: previous.conductorImageAlt,
-              credit: previous.conductorImageCredit,
-            },
-            "Välj en bild på dirigenten ur bildbiblioteket.",
-          );
-          return {
-            ...parsed,
-            ...photo,
-            conductorImageAlt: conductor.alt,
-            conductorImageCredit: conductor.credit,
-          };
-        },
-      ),
-      message: "Utkast sparat.",
-    };
-  }
-  const route = choirs.find((choir) => choir.id === id)!;
-  const outcome = await settlePublication(
-    publication,
-    key,
-    (paths) =>
-      invalidate([
-        ...new Set([
-          ...paths,
-          "/",
-          "/om-oss/",
-          `/om-oss/${route.aboutSlug}/`,
-          "/sok-till-koren/",
-        ]),
-      ]),
-    operation === "publish"
-      ? () => publication.publish(key, expected)
-      : undefined,
-  );
-  if (outcome.refreshStatus === "unknown")
-    return {
-      refreshStatus: outcome.refreshStatus,
-      message:
-        operation === "publish"
-          ? "Publiceringen är sparad. Status för uppdatering av publika sidor är okänd."
-          : "Status för uppdatering av publika sidor är okänd.",
-    };
-  return {
-    state: outcome.state,
-    message:
-      outcome.refreshStatus === "pending"
-        ? "Publiceringen är sparad, men uppdatering av publika sidor väntar."
-        : "Publiceringen är sparad. Redan öppna sidor kan behöva laddas om.",
-  };
+
+export function mutateChoir(headers: Headers, id: string, input: unknown) {
+  return editor.mutate(headers, `choir:${choirId(id)}`, input);
 }

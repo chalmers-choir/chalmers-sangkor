@@ -1,6 +1,6 @@
 import { PublicationError } from "./store";
 
-type RefreshOutcome<State> =
+export type RefreshOutcome<State> =
   | { refreshStatus: "clear" | "pending"; state: State }
   | { refreshStatus: "unknown" };
 

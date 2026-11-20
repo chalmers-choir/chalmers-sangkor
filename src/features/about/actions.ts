@@ -1,28 +1,14 @@
 "use server";
-import { headers } from "next/headers";
-import { invalidatePublication } from "@/lib/publication/invalidate";
-import { AdminAccessError } from "@/lib/auth/server";
-import { PublicationError } from "@/lib/publication/store";
-import { mutateAbout, ownerAbout } from "@/features/about/server";
 
-export async function aboutAction(
-  operation: "save" | "publish" | "refresh",
-  expected: number,
-  content?: unknown,
-) {
-  try {
-    return await mutateAbout(
-      await headers(),
-      operation,
-      expected,
-      content,
-      invalidatePublication,
-    );
-  } catch (error) {
-    if (error instanceof PublicationError || error instanceof AdminAccessError)
-      return { error: error.message };
-    throw error;
-  }
+import { headers } from "next/headers";
+
+import { adminAction } from "@/lib/admin-http";
+import type { PublicationRequest } from "@/lib/publication/editor";
+
+import { mutateAbout, ownerAbout } from "./server";
+
+export async function aboutAction(request: PublicationRequest) {
+  return adminAction(async () => mutateAbout(await headers(), request));
 }
 
 export async function reloadAbout() {

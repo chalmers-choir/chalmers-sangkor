@@ -1,11 +1,7 @@
-import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
-export async function GET(request: Request) {
-  try {
-    const { displayName } = await requireWebsiteOwner(request.headers);
-    return Response.json({ actor: { name: displayName } });
-  } catch (error) {
-    if (error instanceof AdminAccessError)
-      return Response.json({ error: error.message }, { status: error.status });
-    throw error;
-  }
-}
+import { adminRoute } from "@/lib/admin-http";
+import { requireWebsiteOwner } from "@/lib/auth/server";
+
+export const GET = adminRoute(async (request) => {
+  const { displayName } = await requireWebsiteOwner(request.headers);
+  return { actor: { name: displayName } };
+});

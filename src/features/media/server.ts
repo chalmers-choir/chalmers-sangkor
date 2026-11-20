@@ -1,7 +1,12 @@
 import "server-only";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { serverDatabase } from "@/db/server";
-import { requireWebsiteOwner, AdminAccessError } from "@/lib/auth/server";
+import { ownerFacingError } from "@/lib/admin-http";
+import {
+  AdminAccessError,
+  isSameOrigin,
+  requireWebsiteOwner,
+} from "@/lib/auth/server";
 import { PublicationError } from "@/lib/publication/store";
 import { mediaStore } from "./store";
 import { privateStorage } from "./storage";
@@ -14,14 +19,14 @@ export async function ownerImages(headers: Headers) {
 }
 export async function ownerMediaWrite(request: Request) {
   await requireWebsiteOwner(request.headers);
-  if (request.headers.get("origin") !== new URL(process.env.SITE_URL!).origin)
-    throw new AdminAccessError(403);
+  if (!isSameOrigin(request)) throw new AdminAccessError(403);
 }
 export function mediaFailure(error: unknown) {
-  if (error instanceof PublicationError || error instanceof AdminAccessError)
-    return Response.json({ error: error.message }, { status: error.status });
-  if (error instanceof SyntaxError)
-    return Response.json({ error: "Ogiltig begäran." }, { status: 400 });
+  const known = ownerFacingError(error);
+  if (known) {
+    return Response.json({ error: known.message }, { status: known.status });
+  }
+
   // Blob credentials/locations never belong in responses.
   console.error(
     "Private image operation failed:",

@@ -43,7 +43,7 @@ async function loseFinalRead(
     const response = await route.fetch();
     const payload = await response.text();
     const body = payload.replace(
-      /^([0-9a-f]+):\{"state":.*,"message":.*\}$/m,
+      /^([0-9a-f]+):\{.*"state":.*"message":.*\}$/m,
       (_, id: string) => {
         injected = true;
         return `${id}:${JSON.stringify({ refreshStatus: "unknown", message })}`;
@@ -188,7 +188,7 @@ test("Concert recovery holds local edits until the editor resolves a draft confl
   expect(result.working.title).toBe("Min lokala konserttitel");
 });
 
-test("the remaining editors preserve their publish messages and reload with local edits intact", async ({
+test("the remaining editors report publication and reload with local edits intact", async ({
   page,
 }) => {
   test.setTimeout(60000);
@@ -196,21 +196,16 @@ test("the remaining editors preserve their publish messages and reload with loca
 
   const standard =
     "Publiceringen är sparad. Redan öppna sidor kan behöva laddas om.";
-  const refreshRequested =
-    "Publiceringen är sparad och uppdatering har begärts. Redan öppna besökarsidor kan behöva laddas om.";
   const unknown =
     "Publiceringen är sparad. Status för uppdatering av publika sidor är okänd.";
   const editors = [
     {
       path: "about",
-      success:
-        "Publiceringen är sparad. Ladda om öppna sidor för att se ändringen.",
       edit: (text: string) =>
         page.getByLabel("Om kören", { exact: true }).fill(text),
     },
     {
       path: "banner",
-      success: standard,
       async edit(text: string) {
         await page.getByLabel("Text", { exact: true }).fill(text);
         await page.getByRole("switch", { name: "Visa bannern" }).check();
@@ -218,25 +213,21 @@ test("the remaining editors preserve their publish messages and reload with loca
     },
     {
       path: "choirs/kk",
-      success: standard,
       edit: (text: string) =>
         page.getByLabel("Kort presentation · översiktskort").fill(text),
     },
     {
       path: "contacts",
-      success: refreshRequested,
       edit: () =>
         page.getByRole("switch", { name: "Visa Lucia-varianten" }).click(),
     },
     {
       path: "front-page",
-      success: standard,
       edit: () =>
         page.getByRole("button", { name: /^(Dölj|Visa) bokning$/ }).click(),
     },
     {
       path: "recruitment",
-      success: refreshRequested,
       async edit(text: string) {
         await page
           .getByRole("button", { name: "Redigera period eller termin" })
@@ -263,12 +254,7 @@ test("the remaining editors preserve their publish messages and reload with loca
       });
       await expect(publish).toBeEnabled();
 
-      await loseFinalRead(
-        page,
-        new RegExp(`${path}$`),
-        unknown,
-        editor.success,
-      );
+      await loseFinalRead(page, new RegExp(`${path}$`), unknown, standard);
       await publish.click();
       const reload = page.getByRole("button", {
         name: "Läs in senaste versionen",

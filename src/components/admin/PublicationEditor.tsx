@@ -94,11 +94,11 @@ export function usePublicationRecovery<State extends { working: unknown }>(
 
 type PublicationOperation = "save" | "publish" | "refresh";
 
-type PublicationAction<State> = (
-  operation: PublicationOperation,
-  expected: number,
-  draft?: unknown,
-) => Promise<
+type PublicationAction<State> = (request: {
+  operation: PublicationOperation;
+  expected: number;
+  content?: unknown;
+}) => Promise<
   | { error: string }
   | { refreshStatus: "unknown"; message: string }
   | { refreshStatus?: "clear" | "pending"; message: string; state: State }
@@ -130,11 +130,11 @@ export function usePublicationEditor<
     start(async () => {
       try {
         const saving = operation === "save";
-        const result = await action(
+        const result = await action({
           operation,
-          state.version,
-          saving ? draft : undefined,
-        );
+          expected: state.version,
+          content: saving ? draft : undefined,
+        });
         if ("error" in result) {
           setError(result.error);
           return;

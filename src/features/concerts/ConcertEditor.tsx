@@ -49,12 +49,12 @@ export function ConcertEditor({
     setMessage("");
     start(async () => {
       try {
-        const result = await concertAction(
+        const result = await concertAction({
           operation,
-          state.version,
-          operation === "save" ? draft : undefined,
-          state.id,
-        );
+          expected: state.version,
+          content: operation === "save" ? draft : undefined,
+          id: state.id,
+        });
         if ("error" in result) {
           setError(result.error);
           return;
