@@ -192,9 +192,7 @@ export function PublicationRecovery({
     return (
       <Alert>
         <AlertDescription className="space-y-3">
-          <p>
-            {recovery.message} Läs in senaste versionen för att fortsätta.
-          </p>
+          <p>{recovery.message} Läs in senaste versionen för att fortsätta.</p>
           {recovery.failed && (
             <p>
               Det gick inte att läsa in senaste versionen. Dina ändringar finns

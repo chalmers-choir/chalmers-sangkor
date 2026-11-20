@@ -45,7 +45,9 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
     page.getByRole("button", { name: "Spara utkast", exact: true }),
   ).toBeDisabled();
   await page.getByRole("button", { name: "Publicera", exact: true }).click();
-  await expect(page.getByRole("main").getByRole("alert")).toContainText("före publicering");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "före publicering",
+  );
   const visitor = await browser.newContext({
     baseURL: process.env.SITE_URL,
   });
