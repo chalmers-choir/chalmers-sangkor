@@ -1,7 +1,6 @@
 .env*
 .local/
 .local-media/
-.scratch/
 .agent-browser/
 output/
 test-results/
