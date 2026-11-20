@@ -141,7 +141,7 @@ test("Concert recovery holds local edits until the editor resolves a draft confl
   await page.getByLabel("Konsertens namn").fill("Min lokala konserttitel");
   await page.getByRole("button", { name: "Klar", exact: true }).click();
 
-  const editorPath = /\/admin\/concert\/\?id=/;
+  const editorPath = /\/admin\/concerts\/\?id=/;
   const savedMessage = "Ändringen är sparad. Uppdateringens status är okänd.";
   await loseFinalRead(page, editorPath, savedMessage);
   await page.getByRole("button", { name: "Dölj från webbplatsen" }).click();

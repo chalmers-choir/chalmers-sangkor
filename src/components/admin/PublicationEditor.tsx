@@ -192,11 +192,11 @@ export function PublicationRecovery({
     return (
       <Alert>
         <AlertDescription className="space-y-3">
-          <p role="alert">
+          <p>
             {recovery.message} Läs in senaste versionen för att fortsätta.
           </p>
           {recovery.failed && (
-            <p role="alert">
+            <p>
               Det gick inte att läsa in senaste versionen. Dina ändringar finns
               kvar här.
             </p>
@@ -217,7 +217,7 @@ export function PublicationRecovery({
   return (
     <Alert>
       <AlertDescription className="space-y-3">
-        <p role="alert">
+        <p>
           Det sparade utkastet har ändrats. Om du behåller dina ändringar
           ersätter de det nyare utkastet nästa gång du sparar.
         </p>
@@ -387,7 +387,7 @@ export function PublicationForm({
         {error && (
           <Alert variant="destructive">
             <AlertDescription>
-              <p role="alert">{error}</p>
+              <p>{error}</p>
             </AlertDescription>
           </Alert>
         )}

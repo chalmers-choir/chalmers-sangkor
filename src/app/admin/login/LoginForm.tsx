@@ -84,7 +84,7 @@ export function LoginForm({ devSignIn }: { devSignIn: boolean }) {
         {error && (
           <Alert variant="destructive">
             <AlertDescription>
-              <p role="alert">{error}</p>
+              <p>{error}</p>
             </AlertDescription>
           </Alert>
         )}
