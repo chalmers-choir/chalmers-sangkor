@@ -13,6 +13,9 @@ import { privateStorage } from "../../src/features/media/storage";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 
+// Retires the seeded images and edits shared units, so it needs a database of
+// its own. test:server does not run it.
+
 test("repeated seed preserves edited units after their original images are retired", async () => {
   const connection = createDatabase(process.env.DATABASE_URL!);
   try {

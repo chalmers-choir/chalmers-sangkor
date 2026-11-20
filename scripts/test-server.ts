@@ -95,7 +95,6 @@ try {
       "tests/integration/media.test.ts",
       "tests/integration/media-lifecycle.test.ts",
       "tests/integration/media-import.test.ts",
-      "tests/integration/seed-retired-images.test.ts",
     ],
     env,
   );
