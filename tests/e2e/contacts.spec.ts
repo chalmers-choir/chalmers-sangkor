@@ -52,7 +52,7 @@ test("owner edits, previews, publishes contacts", async ({ page }, info) => {
   await preview.close();
   await page.getByRole("button", { name: "Publicera", exact: true }).click();
   await expect(page.getByRole("status")).toContainText(
-    "uppdatering har begärts",
+    "Publiceringen är sparad",
   );
   await page.goto("/kontakta-oss/");
   await expect(

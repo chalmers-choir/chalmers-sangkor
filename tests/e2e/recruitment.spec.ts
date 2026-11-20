@@ -72,7 +72,7 @@ test("owner edits, previews, publishes the joint recruitment round", async ({
   await preview.close();
   await page.getByRole("button", { name: "Publicera", exact: true }).click();
   await expect(page.getByRole("status")).toContainText(
-    "uppdatering har begärts",
+    "Publiceringen är sparad",
   );
   await page.goto("/sok-till-koren/");
   await expect(page.getByText(`Våren ${info.project.name}`)).toBeVisible();
@@ -92,7 +92,7 @@ test("owner edits, previews, publishes the joint recruitment round", async ({
   await closedPreview.close();
   await page.getByRole("button", { name: "Publicera", exact: true }).click();
   await expect(page.getByRole("status")).toContainText(
-    "uppdatering har begärts",
+    "Publiceringen är sparad",
   );
   await page.goto("/");
   await expect(page.getByText("Anmäl ditt intresse.")).toBeVisible();
