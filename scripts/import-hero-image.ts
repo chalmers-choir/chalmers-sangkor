@@ -6,6 +6,7 @@ import {
   originalFrontPage,
   originalHeroImage,
 } from "../src/features/front-page/seed";
+
 export async function importHeroImage(db: PublicationDatabase) {
   if (!process.env.BLOB_READ_WRITE_TOKEN)
     throw new Error(

@@ -9,7 +9,6 @@ import {
 import { PublicationError } from "@/lib/publication/store";
 
 export const recruitmentId = "recruitment:joint";
-
 const link = httpsUrl("Länken måste vara en fullständig https-adress.");
 
 const recruitmentSchema = z

@@ -3,6 +3,7 @@ import { TemporaryBanner } from "@/features/banner/TemporaryBanner";
 import { NavigationPrefetch } from "@/components/NavigationPrefetch";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+
 export default async function PublicLayout({
   children,
 }: {

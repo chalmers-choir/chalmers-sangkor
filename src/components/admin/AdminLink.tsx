@@ -14,10 +14,8 @@ function PendingIndicator() {
   );
 }
 
-export default function AdminLink({
-  children,
-  ...props
-}: ComponentProps<typeof Link>) {
+/** A link inside the admin area that shows a spinner while the next page loads. */
+export function AdminLink({ children, ...props }: ComponentProps<typeof Link>) {
   return (
     <Link {...props}>
       {children}

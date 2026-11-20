@@ -17,6 +17,7 @@ import {
 import { imageDelivery } from "./delivery";
 import { hasImagePlacement } from "./placements";
 import type { ImageStorage } from "./storage";
+
 function editorial(value: unknown, required = true) {
   if (!required && value === undefined) return "";
   if (
@@ -30,6 +31,7 @@ function editorial(value: unknown, required = true) {
     );
   return value.trim();
 }
+
 const exposed = {
   // Retained tombstones still count: deleting an old original never renumbers choices.
   fileVersion: sql<number>`(select count(*)::integer from media_version as sibling where sibling.media_id = "media_version"."media_id" and (sibling.created_at, sibling.id) <= ("media_version"."created_at", "media_version"."id"))`,
@@ -44,6 +46,7 @@ const exposed = {
   contentType: mediaVersions.contentType,
   size: mediaVersions.size,
 };
+
 async function imageUsage(
   db: PublicationDatabase | PublicationTransaction,
   id: string,
@@ -74,6 +77,7 @@ async function imageUsage(
       })),
   );
 }
+
 export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
   return {
     async prepare(

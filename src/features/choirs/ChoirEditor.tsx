@@ -1,5 +1,6 @@
 "use client";
-import Link from "@/components/admin/AdminLink";
+
+import { AdminLink } from "@/components/admin/AdminLink";
 import {
   PublicationRecovery,
   usePublicationEditor,
@@ -11,7 +12,9 @@ import {
   type LibraryImage,
 } from "@/features/media/contract";
 import { choirAction } from "./actions";
+
 type State = Awaited<ReturnType<typeof ownerChoir>>;
+
 export function ChoirEditor({
   id,
   name,
@@ -45,7 +48,7 @@ export function ChoirEditor({
   return (
     <section className="admin-panel">
       <div className="faq-panel-top">
-        <Link href="/admin/choirs/">← Körer</Link>
+        <AdminLink href="/admin/choirs/">← Körer</AdminLink>
         <div className="faq-status-tags" aria-live="polite">
           <span className={dirty ? "faq-tag-warning" : "faq-tag-success"}>
             {dirty ? "Osparade ändringar" : "Utkast sparat"}
@@ -160,7 +163,9 @@ export function ChoirEditor({
                 ))}
             </select>
             <p>
-              <Link href="/admin/images/">Välj en bild ur bildbiblioteket</Link>
+              <AdminLink href="/admin/images/">
+                Välj en bild ur bildbiblioteket
+              </AdminLink>
             </p>
           </div>
           <div>
@@ -191,7 +196,7 @@ export function ChoirEditor({
                 ))}
             </select>
             <p>
-              <Link href="/admin/images/">Öppna bildbiblioteket</Link>
+              <AdminLink href="/admin/images/">Öppna bildbiblioteket</AdminLink>
             </p>
           </div>
         </fieldset>
@@ -202,13 +207,13 @@ export function ChoirEditor({
           <button className="admin-button" disabled={writesPaused}>
             Spara utkast
           </button>
-          <Link
+          <AdminLink
             className="admin-button admin-secondary"
             href={`/admin/choirs/${id}/preview/`}
             target="_blank"
           >
             Förhandsvisa sparat utkast
-          </Link>
+          </AdminLink>
           <button
             type="button"
             className="admin-button"

@@ -1,7 +1,8 @@
 "use client";
+
 import { useState } from "react";
 import type { LibraryImage } from "@/features/media/contract";
-import Link from "@/components/admin/AdminLink";
+import { AdminLink } from "@/components/admin/AdminLink";
 import {
   PublicationRecovery,
   usePublicationRecovery,
@@ -17,6 +18,7 @@ import { ConcertPerformances } from "./ConcertPerformances";
 import { ConcertTickets } from "./ConcertTickets";
 
 type State = Awaited<ReturnType<typeof ownerConcert>>;
+
 export function ConcertEditor({
   initial,
   images,
@@ -26,7 +28,7 @@ export function ConcertEditor({
 }) {
   const publication = usePublicationRecovery(
     initial,
-    `/api/admin/concert/?id=${encodeURIComponent(initial.id)}`,
+    `/api/admin/concerts/?id=${encodeURIComponent(initial.id)}`,
   );
   const { state, draft, setDraft, recovery, pending, start } = publication;
   const writesPaused = pending || recovery !== null;
@@ -80,7 +82,7 @@ export function ConcertEditor({
   return (
     <section className="admin-panel">
       <div className="faq-panel-top">
-        <Link href="/admin/concert/">← Alla konserter</Link>
+        <AdminLink href="/admin/concerts/">← Alla konserter</AdminLink>
         <div className="faq-status-tags" aria-live="polite">
           <span className={dirty ? "faq-tag-warning" : "faq-tag-success"}>
             {dirty ? "Osparade ändringar" : "Utkast sparat"}
@@ -135,7 +137,7 @@ export function ConcertEditor({
         {error && (
           <p role="alert">
             {error}{" "}
-            <a href={`/admin/concert/?id=${encodeURIComponent(state.id)}`}>
+            <a href={`/admin/concerts/?id=${encodeURIComponent(state.id)}`}>
               Läs in senaste versionen
             </a>
           </p>
@@ -151,14 +153,14 @@ export function ConcertEditor({
           >
             Spara utkast
           </button>
-          <Link
+          <AdminLink
             className="admin-button admin-secondary"
-            href={`/admin/concert/preview/?id=${encodeURIComponent(state.id)}`}
+            href={`/admin/concerts/preview/?id=${encodeURIComponent(state.id)}`}
             prefetch={false}
             target="_blank"
           >
             Förhandsvisa sparat utkast
-          </Link>
+          </AdminLink>
           <button
             className="admin-button"
             type="button"
@@ -199,9 +201,9 @@ export function ConcertEditor({
         </p>
       </form>
       {state.current && !state.hidden && (
-        <Link href={`/konserter/${state.current.slug}/`}>
+        <AdminLink href={`/konserter/${state.current.slug}/`}>
           Visa publicerad konsert →
-        </Link>
+        </AdminLink>
       )}
     </section>
   );

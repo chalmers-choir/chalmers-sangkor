@@ -1,7 +1,8 @@
 "use client";
+
 import { Dialog } from "@base-ui/react/dialog";
 import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, X } from "lucide-react";
-import Link from "@/components/admin/AdminLink";
+import { AdminLink } from "@/components/admin/AdminLink";
 import {
   PublicationRecovery,
   usePublicationEditor,
@@ -16,7 +17,9 @@ import {
 import Image from "next/image";
 import { HomeHero } from "@/features/front-page/HomeHero";
 import { frontPageAction } from "./actions";
+
 type State = Awaited<ReturnType<typeof ownerFrontPage>>;
+
 export function FrontPageEditor({
   initial,
   images,
@@ -51,7 +54,7 @@ export function FrontPageEditor({
   return (
     <section className="admin-panel">
       <div className="faq-panel-top">
-        <Link href="/admin/">← Administration</Link>
+        <AdminLink href="/admin/">← Administration</AdminLink>
         <div className="faq-status-tags" aria-live="polite">
           <span className={dirty ? "faq-tag-warning" : "faq-tag-success"}>
             {dirty ? "Osparade ändringar" : "Utkast sparat"}
@@ -164,7 +167,8 @@ export function FrontPageEditor({
                   {draft.credit && <p>Foto: {draft.credit}</p>}
                   <p className="admin-help">
                     Bildbeskrivning och fotograf följer med från{" "}
-                    <Link href="/admin/images/">bildbiblioteket</Link>.
+                    <AdminLink href="/admin/images/">bildbiblioteket</AdminLink>
+                    .
                   </p>
                   <details>
                     <summary>Justera bildutsnitt (valfritt)</summary>
@@ -335,13 +339,13 @@ export function FrontPageEditor({
           >
             Spara utkast
           </button>
-          <Link
+          <AdminLink
             className="admin-button admin-secondary"
             href="/admin/front-page/preview/"
             target="_blank"
           >
             Förhandsvisa sparat utkast
-          </Link>
+          </AdminLink>
           <button
             className="admin-button"
             type="button"
@@ -366,7 +370,7 @@ export function FrontPageEditor({
           Förhandsvisningen visar det sparade utkastet.
         </p>
       </form>
-      <Link href="/">Visa publicerad startsida →</Link>
+      <AdminLink href="/">Visa publicerad startsida →</AdminLink>
     </section>
   );
 }

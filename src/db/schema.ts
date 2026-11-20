@@ -74,6 +74,7 @@ export const adminActor = pgTable(
     ),
   ],
 );
+
 // Only SHA-256 digests of session tokens and sign-in codes are stored.
 export const adminSession = pgTable(
   "admin_session",
@@ -89,6 +90,7 @@ export const adminSession = pgTable(
   },
   (table) => [index("admin_session_actor_idx").on(table.actorId)],
 );
+
 export const adminSignInCode = pgTable(
   "admin_sign_in_code",
   {
@@ -155,6 +157,7 @@ export const media = pgTable("media", {
     .notNull()
     .defaultNow(),
 });
+
 export const mediaVersions = pgTable("media_version", {
   id: uuid("id").primaryKey(),
   mediaId: uuid("media_id")

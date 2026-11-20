@@ -10,17 +10,21 @@ import {
 import { PublicationError } from "@/lib/publication/store";
 import { mediaStore } from "./store";
 import { privateStorage } from "./storage";
+
 export function library() {
   return mediaStore(serverDatabase(), privateStorage);
 }
+
 export async function ownerImages(headers: Headers) {
   await requireWebsiteOwner(headers);
   return library().list();
 }
+
 export async function ownerMediaWrite(request: Request) {
   await requireWebsiteOwner(request.headers);
   if (!isSameOrigin(request)) throw new AdminAccessError(403);
 }
+
 export function mediaFailure(error: unknown) {
   const known = ownerFacingError(error);
   if (known) {
@@ -37,6 +41,7 @@ export function mediaFailure(error: unknown) {
     { status: 503 },
   );
 }
+
 export async function uploadRequest(request: Request) {
   const body = (await request.json()) as HandleUploadBody;
   if (
@@ -79,6 +84,7 @@ export async function uploadRequest(request: Request) {
     },
   });
 }
+
 export async function deliverImage(
   request: Request,
   id: string,

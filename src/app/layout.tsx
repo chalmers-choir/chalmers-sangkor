@@ -9,6 +9,7 @@ const display = localFont({
   display: "swap",
   weight: "200 800",
 });
+
 const sans = localFont({
   src: "../../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2",
   variable: "--font-body",

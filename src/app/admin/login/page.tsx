@@ -1,5 +1,6 @@
 import { devSignInEnabled } from "@/lib/auth/dev";
 import { LoginForm } from "./LoginForm";
+
 export default function LoginPage() {
   return (
     <section className="admin-panel admin-login">

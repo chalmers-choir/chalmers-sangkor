@@ -1,4 +1,5 @@
 import { bannerTextColor, type Banner } from "@/features/banner/contract";
+
 export function TemporaryBanner({ banner }: { banner: Banner }) {
   if (!banner.enabled) return null;
   const contents = banner.scroll ? (

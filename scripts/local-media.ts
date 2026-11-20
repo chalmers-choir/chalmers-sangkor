@@ -2,11 +2,13 @@
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
 const [action = "dev", localDirectory = ".local"] = process.argv.slice(2);
 if (!["dev", "seed"].includes(action))
   throw new Error(
     "Usage: bun scripts/local-media.ts dev|seed [local-db-directory]",
   );
+
 const local = Object.fromEntries(
   (await readFile(join(localDirectory, "runtime.env"), "utf8"))
     .trim()
@@ -21,12 +23,15 @@ if (
   new URL(local.DATABASE_URL).hostname !== "127.0.0.1"
 )
   throw new Error("Use a disposable local database.");
+
 // A stable directory belongs to this local database for cross-process seed/dev persistence.
 const state = JSON.parse(
   await readFile(join(localDirectory, "state.json"), "utf8"),
 );
+
 const directory = join(tmpdir(), `choir-media-${state.token}`);
-const preload = join(process.cwd(), "tests/media/blob-preload.cjs");
+const preload = join(process.cwd(), "tests/support/blob-preload.cjs");
+
 const env = {
   ...process.env,
   ...local,
@@ -35,6 +40,7 @@ const env = {
   NODE_OPTIONS: `--require=${preload}`,
   VERCEL_BLOB_CALLBACK_URL: local.SITE_URL,
 };
+
 const args =
   action === "seed"
     ? ["bun", "--preload", preload, "scripts/seed.ts"]
@@ -50,6 +56,7 @@ const args =
 console.log(
   "Local media fixtures selected: storage responses are simulated; hosted uploads are unverified.",
 );
+
 const child = Bun.spawn(args, {
   env,
   stdin: "inherit",

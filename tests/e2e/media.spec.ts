@@ -2,10 +2,11 @@ import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
-import { createDatabase } from "../src/db/client";
-import { mediaVersions } from "../src/db/schema";
+import { createDatabase } from "../../src/db/client";
+import { mediaVersions } from "../../src/db/schema";
 import { eq } from "drizzle-orm";
 import { signIn } from "./sign-in";
+
 const { put } = createRequire(resolve(process.cwd(), "package.json"))(
   "@vercel/blob",
 ) as typeof import("@vercel/blob");
@@ -51,7 +52,7 @@ test("owner edits library metadata and selects an image for a concert", async ({
     expect(
       (await anonymous.request.get(`/media/${selected.id}/`)).status(),
     ).toBe(404);
-    await page.goto("/admin/concert/?id=concert%3Ajulkonsert-2026");
+    await page.goto("/admin/concerts/?id=concert%3Ajulkonsert-2026");
     await page
       .getByRole("button", { name: "Redigera Konsert", exact: true })
       .click();

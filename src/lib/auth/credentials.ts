@@ -6,9 +6,9 @@ import { adminSession, adminSignInCode } from "@/db/schema";
 
 /** Owners created with `bun run owner create`; the subject is their email. */
 export const cliIssuer = "chalmers-sangkor:cli";
+
 /** Seeded identities for `next dev` only; see ./dev.ts. */
 export const devIssuer = "chalmers-sangkor:local-development";
-
 export const sessionLifetimeMs = 8 * 60 * 60 * 1000;
 export const signInCodeLifetimeMs = 15 * 60 * 1000;
 

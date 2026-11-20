@@ -1,15 +1,17 @@
 import { concertCollections } from "@/features/concerts/contract";
 import type { Metadata } from "next";
-import Link from "@/components/admin/AdminLink";
+import { AdminLink } from "@/components/admin/AdminLink";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ownerConcert } from "@/features/concerts/server";
 import { AdminAccessError } from "@/lib/auth/server";
 import { ConcertDetail } from "@/features/concerts/ConcertDetail";
+
 export const metadata: Metadata = {
   title: "Förhandsvisning av konsert",
   robots: { index: false, follow: false },
 };
+
 export default async function ConcertPreview({
   searchParams,
 }: {
@@ -28,9 +30,9 @@ export default async function ConcertPreview({
           Sparat utkast, version {state.version}. Bara denna konsert
           förhandsvisas.
         </p>
-        <Link href={`/admin/concert/?id=${encodeURIComponent(state.id)}`}>
+        <AdminLink href={`/admin/concerts/?id=${encodeURIComponent(state.id)}`}>
           Tillbaka till redigeringen
-        </Link>
+        </AdminLink>
       </aside>
       <ConcertDetail
         content={state.working}

@@ -45,6 +45,7 @@ export function TextFields({
     </>
   );
 }
+
 export function FieldSummary({
   fields,
   draft,
@@ -63,6 +64,7 @@ export function FieldSummary({
     </>
   );
 }
+
 export function EditSection({
   title,
   summary,

@@ -6,6 +6,7 @@ import {
   originalChoirs,
   originalChoirImages,
 } from "../src/features/choirs/seed";
+
 export async function importChoirImages(
   db: PublicationDatabase,
   missingIds = originalChoirs.map((choir) => choir.id),

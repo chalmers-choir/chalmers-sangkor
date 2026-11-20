@@ -28,6 +28,7 @@ import { publicationStore } from "../src/lib/publication/store";
 import { concertContract, concertId } from "../src/features/concerts/contract";
 import { originalConcert } from "../src/features/concerts/seed";
 import { importConcertImage } from "./import-concert-image";
+
 const { db, close } = createDatabase(process.env.DATABASE_URL!);
 try {
   const existing = await db.select().from(publicationUnits);

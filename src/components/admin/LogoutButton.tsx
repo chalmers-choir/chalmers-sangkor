@@ -1,6 +1,8 @@
 "use client";
+
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+
 export function LogoutButton() {
   const router = useRouter();
   const pathname = usePathname();

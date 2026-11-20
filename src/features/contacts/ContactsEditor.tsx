@@ -1,6 +1,7 @@
 "use client";
+
 import { useState } from "react";
-import Link from "@/components/admin/AdminLink";
+import { AdminLink } from "@/components/admin/AdminLink";
 import {
   PublicationRecovery,
   usePublicationEditor,
@@ -16,7 +17,9 @@ import {
 import type { Contact } from "@/features/contacts/contract";
 import type { ownerContacts } from "@/features/contacts/server";
 import { contactsAction } from "./actions";
+
 type State = Awaited<ReturnType<typeof ownerContacts>>;
+
 function ContactCard({
   contact,
   images,
@@ -158,6 +161,7 @@ function ContactCard({
     </section>
   );
 }
+
 export function ContactsEditor({
   initial,
   images,
@@ -187,7 +191,7 @@ export function ContactsEditor({
     <section className="admin-panel">
       <div className="faq-panel-top">
         {" "}
-        <Link href="/admin/">← Administration</Link>
+        <AdminLink href="/admin/">← Administration</AdminLink>
         <div className="faq-status-tags" aria-live="polite">
           <span className={dirty ? "faq-tag-warning" : "faq-tag-success"}>
             {dirty ? "Osparade ändringar" : "Utkast sparat"}
@@ -278,14 +282,14 @@ export function ContactsEditor({
           >
             Spara utkast
           </button>
-          <Link
+          <AdminLink
             className="admin-button admin-secondary"
             href="/admin/contacts/preview/"
             prefetch={false}
             target="_blank"
           >
             Förhandsvisa sparat utkast
-          </Link>
+          </AdminLink>
           <button
             className="admin-button"
             type="button"
@@ -308,7 +312,7 @@ export function ContactsEditor({
           )}
         </div>
       </form>
-      <Link href="/kontakta-oss/">Visa publicerade kontakter →</Link>
+      <AdminLink href="/kontakta-oss/">Visa publicerade kontakter →</AdminLink>
     </section>
   );
 }

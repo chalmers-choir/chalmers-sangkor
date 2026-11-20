@@ -111,7 +111,7 @@ test("Concert recovery holds local edits until the editor resolves a draft confl
   page,
 }) => {
   await signIn(page);
-  const endpoint = "/api/admin/concert/";
+  const endpoint = "/api/admin/concerts/";
   const fixture = await read(page, endpoint);
   const created = await act(page, endpoint, "create", 0, {
     title: "Konsert för återhämtning",
@@ -136,7 +136,7 @@ test("Concert recovery holds local edits until the editor resolves a draft confl
     created.id,
   );
   const query = `?id=${encodeURIComponent(created.id)}`;
-  await page.goto(`/admin/concert/${query}`);
+  await page.goto(`/admin/concerts/${query}`);
   await page.getByRole("button", { name: "Redigera Konsert" }).click();
   await page.getByLabel("Konsertens namn").fill("Min lokala konserttitel");
   await page.getByRole("button", { name: "Klar", exact: true }).click();

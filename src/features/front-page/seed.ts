@@ -1,9 +1,11 @@
 import { frontPageContract } from "@/features/front-page/contract";
 import { imageAddress } from "@/features/media/contract";
+
 export const originalHeroImage = {
   id: "42c8ea8a-9d3d-4e69-8c91-81e01525e001",
   mediaId: "42c8ea8a-9d3d-4e69-8c91-81e01525e000",
 };
+
 export const originalFrontPage = frontPageContract.parse({
   title: "Röster som\nför oss\nsamman.",
   description:

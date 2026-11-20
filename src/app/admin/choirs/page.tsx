@@ -1,8 +1,9 @@
-import Link from "@/components/admin/AdminLink";
+import { AdminLink } from "@/components/admin/AdminLink";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
 import { choirs } from "@/content/site";
+
 export default async function ChoirsAdmin() {
   await requireWebsiteOwner(await headers()).catch((e) => {
     if (e instanceof AdminAccessError) redirect("/admin/login/");
@@ -10,13 +11,13 @@ export default async function ChoirsAdmin() {
   });
   return (
     <section className="admin-panel">
-      <Link href="/admin/">← Administration</Link>
+      <AdminLink href="/admin/">← Administration</AdminLink>
       <h1>Körer</h1>
       <ul className="admin-sections">
         {choirs.map((c) => (
           <li key={c.id}>
             <h2>{c.name}</h2>
-            <Link href={`/admin/choirs/${c.id}/`}>Redigera →</Link>
+            <AdminLink href={`/admin/choirs/${c.id}/`}>Redigera →</AdminLink>
           </li>
         ))}
       </ul>

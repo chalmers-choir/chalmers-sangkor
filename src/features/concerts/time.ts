@@ -11,6 +11,7 @@ export function stockholmInput(date: string) {
   const get = (key: string) => parts.find((part) => part.type === key)!.value;
   return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
 }
+
 /** Resolve Swedish wall-clock input to an instant; reject skipped spring times.
  * On the autumn repeated hour, choose its first occurrence. */
 export function stockholmDate(input: string) {
@@ -21,6 +22,7 @@ export function stockholmDate(input: string) {
   }
   return input; // The typed server contract rejects unresolved/nonexistent local times.
 }
+
 export function performanceSummary(performances: { date: string }[]) {
   const count = performances.length;
   const number =

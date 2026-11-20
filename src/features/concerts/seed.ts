@@ -1,5 +1,6 @@
 import { concert } from "@/content/site";
 import { concertContract } from "@/features/concerts/contract";
+
 // Explicit curated import: rerunning it never overwrites an existing unit.
 export const originalConcert = concertContract.parse({
   ...concert,

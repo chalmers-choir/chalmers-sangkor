@@ -8,10 +8,12 @@ import {
   readConcertCollections,
 } from "@/features/concerts/server";
 import { warmPublicImages } from "@/features/media/warm-public";
+
 export async function generateStaticParams() {
   await warmPublicImages();
   return (await readPublishedConcerts()).map(({ slug }) => ({ slug }));
 }
+
 export async function generateMetadata({
   params,
 }: {
@@ -26,6 +28,7 @@ export async function generateMetadata({
       }
     : {};
 }
+
 export default async function ConcertPage({
   params,
 }: {

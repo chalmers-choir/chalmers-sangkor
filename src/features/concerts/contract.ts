@@ -12,7 +12,6 @@ import { PublicationError } from "@/lib/publication/store";
 import { performanceSummary } from "./time";
 
 export const concertId = "concert:julkonsert-2026";
-
 export const performingChoirs = ["mk", "dk", "kk"] as const;
 export type PerformingChoir = (typeof performingChoirs)[number];
 
@@ -41,7 +40,6 @@ const performanceSchema = z.object({
 });
 
 const priceSchema = z.object({ label: text(10000), price: text(10000) });
-
 const optionalText = text(10000).default("");
 
 const concertSchema = z
@@ -175,6 +173,7 @@ export function concertCollections(
     .sort((a, b) => final(b) - final(a));
   return { upcoming, archive, featured: upcoming[0] ?? null };
 }
+
 export function concertPresentation(content: ConcertContent) {
   const format = (date: string, options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat("sv-SE", {

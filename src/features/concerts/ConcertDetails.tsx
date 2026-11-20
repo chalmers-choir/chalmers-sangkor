@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "@/components/admin/AdminLink";
+import { AdminLink } from "@/components/admin/AdminLink";
 import {
   imageAddress,
   imageChoiceLabel,
@@ -18,6 +18,7 @@ const concertFields: [keyof ConcertContent, string, boolean?][] = [
   ["description", "Kort beskrivning", true],
   ["longDescription", "Lång beskrivning", true],
 ];
+
 const choirs = [
   ["mk", "Manskören (MK)"],
   ["dk", "Damkören (DK)"],
@@ -133,7 +134,7 @@ export function ConcertDetails({
               </>
             )}
             <p className="admin-help">
-              <Link href="/admin/images/">Öppna bildbanken</Link>
+              <AdminLink href="/admin/images/">Öppna bildbanken</AdminLink>
             </p>
           </div>
           <fieldset className="performing-choirs">

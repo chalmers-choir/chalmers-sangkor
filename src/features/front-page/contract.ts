@@ -17,6 +17,7 @@ export const sectionIds = [
   "recruitment",
   "booking",
 ] as const;
+
 export type SectionId = (typeof sectionIds)[number];
 
 export const sectionLabels: Record<SectionId, string> = {

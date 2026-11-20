@@ -12,6 +12,7 @@ export const metadata: Metadata = {
     "Upplev Chalmers Sångkör live. Här hittar du nästa konsert, tider och biljetter.",
   alternates: { canonical: "/konserter/" },
 };
+
 export default async function ConcertsPage() {
   const { upcoming, archive } = await readConcertCollections();
   return (

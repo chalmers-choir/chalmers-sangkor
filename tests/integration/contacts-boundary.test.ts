@@ -3,6 +3,7 @@ import type { ContactsPageContent } from "../../src/features/contacts/contract";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 import { signInOwner } from "./owner-session";
+
 const base = process.env.SITE_URL!;
 test("contacts protect drafts, reject conflicts and preserve other units", async () => {
   expect((await fetch(base + "/api/admin/contacts/")).status).toBe(401);
@@ -76,7 +77,7 @@ test("contacts protect drafts, reject conflicts and preserve other units", async
     await (await fetch(base + "/admin/contacts/preview/", { headers })).text(),
   ).toContain(`/api/admin/media/${image.id}/`);
   const seed = Bun.spawn(
-    ["bun", "--preload", "./tests/media/blob-preload.cjs", "scripts/seed.ts"],
+    ["bun", "--preload", "./tests/support/blob-preload.cjs", "scripts/seed.ts"],
     {
       env: process.env,
       stdout: "ignore",

@@ -3,6 +3,7 @@ import { readPublishedFaqs } from "@/features/faqs/server";
 import { readPublishedChoirs } from "@/features/choirs/server";
 import { rehearsalFaqId, type Faq as FaqEntry } from "@/features/faqs/contract";
 import { FaqAccordion } from "./FaqAccordion";
+
 export async function Faq({ entries }: { entries?: FaqEntry[] }) {
   const faqs = entries ?? (await readPublishedFaqs()) ?? originalFaqs;
   const choirs = await readPublishedChoirs();

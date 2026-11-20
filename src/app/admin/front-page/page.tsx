@@ -4,6 +4,7 @@ import { ownerFrontPage } from "@/features/front-page/server";
 import { AdminAccessError } from "@/lib/auth/server";
 import { ownerImages } from "@/features/media/server";
 import { FrontPageEditor } from "@/features/front-page/FrontPageEditor";
+
 export default async function FrontPageEditorPage() {
   const state = await ownerFrontPage(await headers()).catch((error) => {
     if (error instanceof AdminAccessError) redirect("/admin/login/");

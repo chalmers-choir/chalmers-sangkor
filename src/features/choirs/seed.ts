@@ -1,5 +1,6 @@
 import { choirs } from "@/content/site";
 import { imageAddress } from "@/features/media/contract";
+
 export const originalChoirImages = [
   {
     id: "12c8ea8a-9d3d-4e69-8c91-81e01525e001",
@@ -17,6 +18,7 @@ export const originalChoirImages = [
     file: "women-choir.webp",
   },
 ] as const;
+
 export const originalChoirs = choirs.map((c) => ({
   id: c.id,
   slug: c.slug,

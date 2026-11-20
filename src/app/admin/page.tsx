@@ -1,4 +1,4 @@
-import Link from "@/components/admin/AdminLink";
+import { AdminLink } from "@/components/admin/AdminLink";
 import { Pencil } from "lucide-react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -18,7 +18,7 @@ export default async function AdminPage() {
           ["Tillfällig banner", "/admin/banner/"],
           ["Startsida", "/admin/front-page/"],
           ["Om Chalmers Sångkör", "/admin/about/"],
-          ["Konserter", "/admin/concert/"],
+          ["Konserter", "/admin/concerts/"],
           ["Rekrytering", "/admin/recruitment/"],
           ["Körer", "/admin/choirs/"],
           ["Kontakter", "/admin/contacts/"],
@@ -26,16 +26,16 @@ export default async function AdminPage() {
           ["Bilder", "/admin/images/"],
         ].map(([name, href]) => (
           <li key={name}>
-            <Link href={href}>
+            <AdminLink href={href}>
               <h2>{name}</h2>
               <Pencil aria-hidden="true" />
-            </Link>
+            </AdminLink>
           </li>
         ))}
       </ul>
-      <Link className="admin-public-link" href="/" prefetch={false}>
+      <AdminLink className="admin-public-link" href="/" prefetch={false}>
         Visa den publika webbplatsen →
-      </Link>
+      </AdminLink>
     </section>
   );
 }

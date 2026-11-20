@@ -1,5 +1,6 @@
 import { PageTransition } from "@/components/PageTransition";
 import { ActionLink } from "@/components/ActionLink";
+
 export default function NotFound() {
   return (
     <main id="main">

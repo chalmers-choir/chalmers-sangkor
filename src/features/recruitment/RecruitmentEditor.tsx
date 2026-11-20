@@ -1,15 +1,18 @@
 "use client";
+
 import { useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { Pencil, X } from "lucide-react";
-import Link from "@/components/admin/AdminLink";
+import { AdminLink } from "@/components/admin/AdminLink";
 import {
   PublicationRecovery,
   usePublicationEditor,
 } from "@/components/admin/PublicationEditor";
 import type { ownerRecruitment } from "@/features/recruitment/server";
 import { recruitmentAction } from "./actions";
+
 type State = Awaited<ReturnType<typeof ownerRecruitment>>;
+
 export function RecruitmentEditor({ initial }: { initial: State }) {
   const publication = usePublicationEditor(
     initial,
@@ -34,7 +37,7 @@ export function RecruitmentEditor({ initial }: { initial: State }) {
   return (
     <section className="admin-panel">
       <div className="faq-panel-top">
-        <Link href="/admin/">← Administration</Link>
+        <AdminLink href="/admin/">← Administration</AdminLink>
         <div className="faq-status-tags" aria-live="polite">
           <span className={dirty ? "faq-tag-warning" : "faq-tag-success"}>
             {dirty ? "Osparade ändringar" : "Utkast sparat"}
@@ -254,14 +257,14 @@ export function RecruitmentEditor({ initial }: { initial: State }) {
           >
             Spara utkast
           </button>
-          <Link
+          <AdminLink
             className="admin-button admin-secondary"
             href="/admin/recruitment/preview/"
             prefetch={false}
             target="_blank"
           >
             Förhandsvisa sparat utkast
-          </Link>
+          </AdminLink>
           <button
             className="admin-button"
             type="button"
@@ -288,7 +291,9 @@ export function RecruitmentEditor({ initial }: { initial: State }) {
           kan behöva laddas om.
         </p>
       </form>
-      <Link href="/sok-till-koren/">Visa publicerad rekrytering →</Link>
+      <AdminLink href="/sok-till-koren/">
+        Visa publicerad rekrytering →
+      </AdminLink>
     </section>
   );
 }

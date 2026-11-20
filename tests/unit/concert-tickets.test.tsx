@@ -1,14 +1,16 @@
 import { expect, test, mock } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-mock.module("../src/features/media/PublishedImage", () => ({
+mock.module("../../src/features/media/PublishedImage", () => ({
   PublishedImage: () => null,
 }));
+
 const { ConcertDetail } =
-  await import("../src/features/concerts/ConcertDetail");
+  await import("../../src/features/concerts/ConcertDetail");
+
 import {
   concertContract,
   emptyConcert,
-} from "../src/features/concerts/contract";
+} from "../../src/features/concerts/contract";
 
 const concert = {
   ...emptyConcert("test"),

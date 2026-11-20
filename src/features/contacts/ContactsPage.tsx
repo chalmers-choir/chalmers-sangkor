@@ -9,6 +9,7 @@ import {
   type Contacts,
   type ContactsVariant,
 } from "@/features/contacts/contract";
+
 export function ContactsPage({
   contacts,
   variant = "normal",

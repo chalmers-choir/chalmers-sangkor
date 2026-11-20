@@ -25,7 +25,7 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
     page.getByRole("heading", { name: "Redigera konsert", exact: true }),
   ).toBeVisible();
   const id = new URL(page.url()).searchParams.get("id")!;
-  const endpoint = `/api/admin/concert/?id=${encodeURIComponent(id)}`;
+  const endpoint = `/api/admin/concerts/?id=${encodeURIComponent(id)}`;
   const initial = await (await page.request.get(endpoint)).json();
   const path = `/konserter/${initial.working.slug}/`;
   expect(initial.working.longDescription).toBe("");
@@ -188,7 +188,7 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
     const current = await (await page.request.get(endpoint)).json();
     expect(
       (
-        await page.request.post("/api/admin/concert/", {
+        await page.request.post("/api/admin/concerts/", {
           headers: { Origin: process.env.SITE_URL! },
           data: { operation: "restore", id, expected: current.version },
         })
@@ -238,7 +238,7 @@ test("owner creates independent concert drafts, previews, publishes and hides/sh
   } finally {
     const state = await (await page.request.get(endpoint)).json();
     if (!state.hidden && state.current)
-      await page.request.post("/api/admin/concert/", {
+      await page.request.post("/api/admin/concerts/", {
         headers: { Origin: process.env.SITE_URL! },
         data: { operation: "hide", id, expected: state.version },
       });

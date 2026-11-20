@@ -5,7 +5,6 @@ import React, { useEffect, useRef } from "react";
 import "./StarBorder.css";
 
 export type StarBorderTheme = "dark" | "light";
-
 export type StarBorderHover = "lap" | "brighten" | "reveal" | "none";
 
 type StarBorderOwnProps = {
@@ -36,7 +35,6 @@ export type StarBorderProps<T extends React.ElementType = "button"> =
   } & Omit<React.ComponentPropsWithoutRef<T>, keyof StarBorderOwnProps | "as">;
 
 type Palette = { surface: string; text: string; track: string; light: string };
-
 type Rgb = [number, number, number];
 
 type Segment = {
@@ -49,9 +47,7 @@ type Segment = {
 };
 
 type Shape = { r: number; segments: Segment[]; total: number };
-
 type Point = { x: number; y: number; nx: number; ny: number };
-
 type Pulse = { origin: number; age: number };
 
 type Mote = {
@@ -104,15 +100,19 @@ const WHITE: Rgb = [255, 255, 255];
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
+
 const wrap = (value: number, total: number) =>
   ((value % total) + total) % total;
+
 const ease = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - (2 - 2 * t) ** 3 / 2;
+
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => [
   a[0] + (b[0] - a[0]) * t,
   a[1] + (b[1] - a[1]) * t,
   a[2] + (b[2] - a[2]) * t,
 ];
+
 const rgba = (rgb: Rgb, alpha: number) =>
   `rgba(${Math.round(rgb[0])}, ${Math.round(rgb[1])}, ${Math.round(rgb[2])}, ${clamp(alpha, 0, 1).toFixed(3)})`;
 

@@ -12,6 +12,7 @@ import { JoinBanner } from "@/features/recruitment/JoinBanner";
 import { HomeHero } from "@/features/front-page/HomeHero";
 
 import type { FrontPageContent } from "@/features/front-page/contract";
+
 export async function HomePage({
   content,
   preview = false,

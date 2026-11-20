@@ -5,6 +5,7 @@ import { ownerImages } from "@/features/media/server";
 import { AdminAccessError } from "@/lib/auth/server";
 import { ConcertEditor } from "@/features/concerts/ConcertEditor";
 import { ConcertCollection } from "@/features/concerts/ConcertCollection";
+
 export default async function ConcertEditorPage({
   searchParams,
 }: {

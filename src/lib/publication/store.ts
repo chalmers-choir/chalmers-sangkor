@@ -1,15 +1,19 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import type { createDatabase } from "@/db/client";
 import { publicationUnits as units } from "@/db/schema";
+
 export type PublicationDatabase = ReturnType<typeof createDatabase>["db"];
+
 export type PublicationTransaction = Parameters<
   Parameters<PublicationDatabase["transaction"]>[0]
 >[0];
+
 export type PublicationContract<T> = {
   parse(value: unknown): T;
   validateReferences?(value: T, tx: PublicationTransaction): Promise<void>;
   validatePublication?(value: T): void;
 };
+
 /** A unit as the owner sees it: the working draft beside the published version. */
 export type PublicationState<T> = {
   id: string;
@@ -30,6 +34,7 @@ export class PublicationError extends Error {
     super(message);
   }
 }
+
 export function publicationStore<T>(
   db: PublicationDatabase,
   kind: string,

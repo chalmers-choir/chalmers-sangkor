@@ -32,10 +32,12 @@ export const historyRoutes = [
 ] as const;
 
 export type HistoryKey = (typeof historyRoutes)[number]["key"];
+
 export type HistoryBlock =
   | { type: "paragraph" | "heading" | "quote"; text: string }
   | { type: "rule" }
   | { type: "image"; src: string; alt: string; caption?: string };
+
 export type HistoryPageData = {
   title: string;
   source: string;

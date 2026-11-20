@@ -14,8 +14,10 @@ import {
 } from "../../src/features/media/reference";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
+
 // Typed restorable shared-unit fixture: no concert restore or editor controls.
 type Placement = { image: string; title: string };
+
 const contract: PublicationContract<Placement> = {
   parse(value) {
     const row = value as Placement;

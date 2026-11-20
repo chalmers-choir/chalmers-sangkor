@@ -8,6 +8,7 @@ import {
   postSignIn,
   signInOwner,
 } from "./owner-session";
+
 const base = process.env.SITE_URL!;
 test("anonymous callers cannot read the owner administration boundary", async () => {
   const response = await fetch(`${base}/api/admin/session/`, {
@@ -24,6 +25,7 @@ async function boundary(cookie: string) {
     redirect: "manual",
   });
 }
+
 async function withDatabase<T>(
   work: (
     db: ReturnType<typeof import("../../src/db/client").createDatabase>["db"],
@@ -38,6 +40,7 @@ async function withDatabase<T>(
     await close();
   }
 }
+
 async function ownerCommand(action: string) {
   const child = Bun.spawn(["bun", "scripts/owner.ts", action, ownerEmail], {
     stdout: "pipe",
@@ -129,7 +132,7 @@ test("authenticated identities without website permission are denied", async () 
   expect((await boundary(cookie)).status).toBe(403);
   expect(
     (
-      await fetch(`${base}/api/admin/concert/`, {
+      await fetch(`${base}/api/admin/concerts/`, {
         headers: { Cookie: cookie },
       })
     ).status,
@@ -137,7 +140,7 @@ test("authenticated identities without website permission are denied", async () 
   for (const operation of ["save", "publish", "restore", "refresh"]) {
     expect(
       (
-        await fetch(`${base}/api/admin/concert/`, {
+        await fetch(`${base}/api/admin/concerts/`, {
           method: "POST",
           headers: {
             Cookie: cookie,
@@ -151,7 +154,7 @@ test("authenticated identities without website permission are denied", async () 
   }
   expect(
     (
-      await fetch(`${base}/admin/concert/preview/`, {
+      await fetch(`${base}/admin/concerts/preview/`, {
         headers: { Cookie: cookie },
         redirect: "manual",
       })

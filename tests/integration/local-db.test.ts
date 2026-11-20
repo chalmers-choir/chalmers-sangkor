@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const script = join(process.cwd(), "scripts/local-db.ts");
+
 async function cli(directory: string, action: string) {
   const process = Bun.spawn(["bun", script, action, directory], {
     stdout: "pipe",

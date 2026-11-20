@@ -1,5 +1,6 @@
 "use client";
-import Link from "@/components/admin/AdminLink";
+
+import { AdminLink } from "@/components/admin/AdminLink";
 import { Dialog } from "@base-ui/react/dialog";
 import { Plus, X } from "lucide-react";
 import { useState, useTransition } from "react";
@@ -29,7 +30,7 @@ export function ConcertCollection({
   );
   return (
     <section className="admin-panel">
-      <Link href="/admin/">← Administration</Link>
+      <AdminLink href="/admin/">← Administration</AdminLink>
       <div className="concert-overview-heading">
         <h1>Konserter</h1>
         <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -65,7 +66,7 @@ export function ConcertCollection({
                         setError(result.message);
                       else
                         router.push(
-                          `/admin/concert/?id=${encodeURIComponent(result.state.id)}`,
+                          `/admin/concerts/?id=${encodeURIComponent(result.state.id)}`,
                         );
                     } catch {
                       setError("Konserten kunde inte skapas. Försök igen.");
@@ -139,12 +140,12 @@ export function ConcertCollection({
                     >
                       {status}
                     </span>
-                    <Link
-                      href={`/admin/concert/?id=${encodeURIComponent(state.id)}`}
+                    <AdminLink
+                      href={`/admin/concerts/?id=${encodeURIComponent(state.id)}`}
                       aria-label={`Redigera ${state.working.title || "konsert"}`}
                     >
                       Redigera
-                    </Link>
+                    </AdminLink>
                   </li>
                 );
               })}

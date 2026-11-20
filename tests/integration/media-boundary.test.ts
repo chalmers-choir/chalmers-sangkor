@@ -18,13 +18,17 @@ import { mediaStore } from "../../src/features/media/store";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 import { signInOwner } from "./owner-session";
+
 const base = process.env.SITE_URL!;
+
 let ownerCookie: string | undefined;
+
 async function login() {
   if (ownerCookie) return ownerCookie;
   ownerCookie = await signInOwner();
   return ownerCookie;
 }
+
 async function post(
   path: string,
   body: unknown,
@@ -214,7 +218,7 @@ test("owner direct uploads bind immutable keys and real SDK signatures before co
       "public, max-age=120, s-maxage=60, must-revalidate",
     );
     const hidden = await post(
-      "/api/admin/concert/",
+      "/api/admin/concerts/",
       { operation: "hide", id: fixture, expected: state.version },
       cookie,
     );
@@ -226,7 +230,7 @@ test("owner direct uploads bind immutable keys and real SDK signatures before co
     expect(withdrawn.status).toBe(404);
     expect(withdrawn.headers.get("cache-control")).toContain("no-store");
     const shown = await post(
-      "/api/admin/concert/",
+      "/api/admin/concerts/",
       { operation: "show", id: fixture, expected: state.version },
       cookie,
     );
@@ -236,14 +240,14 @@ test("owner direct uploads bind immutable keys and real SDK signatures before co
     expect(
       (
         await post(
-          "/api/admin/concert/",
+          "/api/admin/concerts/",
           { operation: "restore", id: fixture, expected: state.version },
           cookie,
         )
       ).status,
     ).toBe(422);
     await post(
-      "/api/admin/concert/",
+      "/api/admin/concerts/",
       { operation: "hide", id: fixture, expected: state.version },
       cookie,
     );
@@ -498,7 +502,7 @@ test("all four image save paths capture library attribution and keep it on uncha
       [label.alt, label.credit],
     );
     const checkConcert = await select<ConcertContent>(
-      "/api/admin/concert/",
+      "/api/admin/concerts/",
       (draft) => ({
         ...draft,
         image: address,

@@ -1,6 +1,7 @@
 "use client";
+
 import { useState } from "react";
-import Link from "@/components/admin/AdminLink";
+import { AdminLink } from "@/components/admin/AdminLink";
 import {
   PublicationRecovery,
   usePublicationEditor,
@@ -9,7 +10,9 @@ import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from "lucide-react";
 import type { ownerFaqs } from "@/features/faqs/server";
 import { rehearsalFaqId } from "@/features/faqs/contract";
 import { faqsAction } from "./actions";
+
 type State = Awaited<ReturnType<typeof ownerFaqs>>;
+
 export function FaqsEditor({ initial }: { initial: State }) {
   const publication = usePublicationEditor(
     initial,
@@ -39,7 +42,7 @@ export function FaqsEditor({ initial }: { initial: State }) {
   return (
     <section className="admin-panel">
       <div className="faq-panel-top">
-        <Link href="/admin/">← Administration</Link>
+        <AdminLink href="/admin/">← Administration</AdminLink>
         <div className="faq-status-tags" aria-live="polite">
           <span className={dirty ? "faq-tag-warning" : "faq-tag-success"}>
             {dirty ? "Osparade ändringar" : "Utkast sparat"}
@@ -164,7 +167,9 @@ export function FaqsEditor({ initial }: { initial: State }) {
                   <p>
                     Efter inledningen visas körernas publicerade
                     repetitionstider. De uppdateras när en kör publiceras.{" "}
-                    <Link href="/admin/choirs/">Redigera körer →</Link>
+                    <AdminLink href="/admin/choirs/">
+                      Redigera körer →
+                    </AdminLink>
                   </p>
                 </>
               ) : (
@@ -221,13 +226,13 @@ export function FaqsEditor({ initial }: { initial: State }) {
           >
             Spara utkast
           </button>
-          <Link
+          <AdminLink
             className="admin-button admin-secondary"
             href="/admin/faqs/preview/"
             target="_blank"
           >
             Förhandsvisa sparat utkast
-          </Link>
+          </AdminLink>
           <button
             className="admin-button"
             type="button"
@@ -249,7 +254,7 @@ export function FaqsEditor({ initial }: { initial: State }) {
           )}
         </div>
       </form>
-      <Link href="/sok-till-koren/">Visa publicerade frågor →</Link>
+      <AdminLink href="/sok-till-koren/">Visa publicerade frågor →</AdminLink>
     </section>
   );
 }

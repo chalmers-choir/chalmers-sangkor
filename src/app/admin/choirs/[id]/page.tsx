@@ -5,6 +5,7 @@ import { ownerChoir } from "@/features/choirs/server";
 import { ownerImages } from "@/features/media/server";
 import { choirs } from "@/content/site";
 import { ChoirEditor } from "@/features/choirs/ChoirEditor";
+
 export default async function ChoirEditorPage({
   params,
 }: {

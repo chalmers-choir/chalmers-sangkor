@@ -1,6 +1,7 @@
 "use client";
+
 import { useState } from "react";
-import Link from "@/components/admin/AdminLink";
+import { AdminLink } from "@/components/admin/AdminLink";
 import Image from "next/image";
 import { Dialog } from "@base-ui/react/dialog";
 import { Pencil, Plus, X } from "lucide-react";
@@ -11,6 +12,7 @@ import {
   type LibraryImage,
 } from "@/features/media/contract";
 import { ImageUploadDialog } from "./ImageUploadDialog";
+
 async function changeImage(input: unknown) {
   const response = await fetch("/api/admin/media/", {
     method: "POST",
@@ -22,6 +24,7 @@ async function changeImage(input: unknown) {
     throw new Error(result.error ?? "Bildåtgärden misslyckades.");
   return result;
 }
+
 export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
   const [images, setImages] = useState(initial);
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -109,7 +112,7 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
   }
   return (
     <section className="admin-panel">
-      <Link href="/admin/">← Administration</Link>
+      <AdminLink href="/admin/">← Administration</AdminLink>
       <Dialog.Root
         open={uploadOpen}
         onOpenChange={(open) => {
@@ -196,6 +199,7 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
     </section>
   );
 }
+
 function ImageMetadata({
   image,
   onSaved,

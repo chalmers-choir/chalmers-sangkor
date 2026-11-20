@@ -1,5 +1,6 @@
 "use client";
-import Link from "@/components/admin/AdminLink";
+
+import { AdminLink } from "@/components/admin/AdminLink";
 import {
   PublicationRecovery,
   usePublicationEditor,
@@ -7,7 +8,9 @@ import {
 import type { ownerBanner } from "@/features/banner/server";
 import { TemporaryBanner } from "@/features/banner/TemporaryBanner";
 import { bannerAction, reloadBanner } from "./actions";
+
 type State = Awaited<ReturnType<typeof ownerBanner>>;
+
 export function BannerEditor({ initial }: { initial: State }) {
   const publication = usePublicationEditor(initial, reloadBanner, bannerAction);
   const {
@@ -25,7 +28,7 @@ export function BannerEditor({ initial }: { initial: State }) {
   return (
     <section className="admin-panel">
       <div className="faq-panel-top">
-        <Link href="/admin/">← Administration</Link>
+        <AdminLink href="/admin/">← Administration</AdminLink>
         <div className="faq-status-tags" aria-live="polite">
           <span className={dirty ? "faq-tag-warning" : "faq-tag-success"}>
             {dirty ? "Osparade ändringar" : "Utkast sparat"}

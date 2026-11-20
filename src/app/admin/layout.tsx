@@ -1,12 +1,15 @@
-import Link from "@/components/admin/AdminLink";
+import { AdminLink } from "@/components/admin/AdminLink";
 import type { Metadata } from "next";
 import { LogoutButton } from "@/components/admin/LogoutButton";
 import "./admin.css";
+
 export const instant = false;
+
 export const metadata: Metadata = {
   title: "Administration",
   robots: { index: false, follow: false, nocache: true },
 };
+
 export default function AdminLayout({
   children,
 }: {
@@ -15,9 +18,9 @@ export default function AdminLayout({
   return (
     <>
       <header className="admin-brand">
-        <Link href="/" prefetch={false}>
+        <AdminLink href="/" prefetch={false}>
           Chalmers Sångkör
-        </Link>
+        </AdminLink>
         <div className="admin-brand-actions">
           <span>Administration</span>
           <LogoutButton />

@@ -1,5 +1,6 @@
 "use client";
-import Link from "@/components/admin/AdminLink";
+
+import { AdminLink } from "@/components/admin/AdminLink";
 import {
   PublicationRecovery,
   usePublicationEditor,
@@ -28,7 +29,7 @@ export function AboutEditor({ initial }: { initial: State }) {
   return (
     <section className="admin-panel">
       <div className="faq-panel-top">
-        <Link href="/admin/">← Administration</Link>
+        <AdminLink href="/admin/">← Administration</AdminLink>
         <div className="faq-status-tags" aria-live="polite">
           <span className={dirty ? "faq-tag-warning" : "faq-tag-success"}>
             {dirty ? "Osparade ändringar" : "Utkast sparat"}
@@ -85,13 +86,13 @@ export function AboutEditor({ initial }: { initial: State }) {
           <button className="admin-button" disabled={writesPaused}>
             Spara utkast
           </button>
-          <Link
+          <AdminLink
             className="admin-button admin-secondary"
             href="/admin/about/preview/"
             target="_blank"
           >
             Förhandsvisa sparat utkast
-          </Link>
+          </AdminLink>
           <button
             type="button"
             className="admin-button"

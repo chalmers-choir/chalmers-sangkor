@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 import { signInOwner } from "./owner-session";
+
 const base = process.env.SITE_URL!;
 test("front page composes, previews privately, publishes as one unit without leaking shared drafts", async () => {
   expect((await fetch(base + "/api/admin/front-page/")).status).toBe(401);
@@ -94,7 +95,7 @@ test("front page composes, previews privately, publishes as one unit without lea
   );
   const saved = await read();
   const seed = Bun.spawn(
-    ["bun", "--preload", "./tests/media/blob-preload.cjs", "scripts/seed.ts"],
+    ["bun", "--preload", "./tests/support/blob-preload.cjs", "scripts/seed.ts"],
     { env: process.env, stdout: "ignore", stderr: "inherit" },
   );
   expect(await seed.exited).toBe(0);

@@ -114,7 +114,7 @@ No Neon or production Blob credentials are required by `bun run test:server`.
 It creates its own disposable PostgreSQL and test storage directory, applies
 migrations/import twice, builds with database/auth/storage credentials removed,
 then runs real auth/services/HTTP and desktop/mobile browser editing. Only the
-external SDK's `get`/`put`/`del` exports are replaced by `tests/media/blob-preload.cjs`.
+external SDK's `get`/`put`/`del` exports are replaced by `tests/support/blob-preload.cjs`.
 The installed client SDK still issues signed test tokens and verifies callback
 HMACs with an explicitly disposable token. Application code has no request or
 environment switch for accepting unsigned callbacks.
