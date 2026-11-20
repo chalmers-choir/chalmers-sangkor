@@ -1,47 +1,95 @@
+import { z } from "zod";
+
 import { validateImageReference } from "@/features/media/reference";
-import type { FocalPoint } from "@/features/media/contract";
-import { performanceSummary } from "./time";
-import type { PublicationContract } from "@/lib/publication/store";
+import {
+  focalPoint,
+  httpsUrl,
+  schemaContract,
+  text,
+} from "@/lib/publication/contract";
 import { PublicationError } from "@/lib/publication/store";
+
+import { performanceSummary } from "./time";
+
+export const concertId = "concert:julkonsert-2026";
+
 export const performingChoirs = ["mk", "dk", "kk"] as const;
 export type PerformingChoir = (typeof performingChoirs)[number];
-export type ConcertContent = {
-  performingChoirs: PerformingChoir[];
-  slug: string;
-  title: string;
-  description: string;
-  longDescription: string;
-  venue: string;
-  address: string;
-  isFree: boolean;
-  ticketUrl: string;
-  paymentNote: string;
-  performances: { date: string }[];
-  prices: { label: string; price: string }[];
-  // Image metadata is captured from the library when selecting a version.
-  image: string;
-  imageCredit: string;
-  featureAlt: string;
-  detailAlt: string;
-  featureFocal?: FocalPoint;
-  detailFocal?: FocalPoint;
-};
-export const concertId = "concert:julkonsert-2026";
-function object(value: unknown): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value))
-    throw new PublicationError("Ogiltigt innehåll.", 422);
-  return value as Record<string, unknown>;
+
+/** An ISO date and time with an offset, such as 2026-11-27T19:00+01:00. */
+function isPerformanceTime(date: string) {
+  const format =
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})$/;
+  if (!format.test(date) || !Number.isFinite(Date.parse(date))) return false;
+
+  // Date.parse rolls over impossible days such as 2026-02-30.
+  const day = date.slice(0, 10);
+  const calendarDay = new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10);
+  if (calendarDay !== day) return false;
+
+  const hours = Number(date.slice(11, 13));
+  const minutes = Number(date.slice(14, 16));
+  const seconds = date[16] === ":" ? Number(date.slice(17, 19)) : 0;
+  return hours <= 23 && minutes <= 59 && seconds <= 59;
 }
-function text(value: unknown, maximum = 10000): string {
-  if (typeof value !== "string" || value.length > maximum)
-    throw new PublicationError("Ogiltigt textfält.", 422);
-  return value.trim();
-}
-function list(value: unknown): unknown[] {
-  if (!Array.isArray(value) || value.length > 50)
-    throw new PublicationError("Ange högst 50 poster.", 422);
-  return value;
-}
+
+const performanceSchema = z.object({
+  date: text(100).refine(
+    isPerformanceTime,
+    "Datumet eller klockslaget är ogiltigt. Välj en giltig tid i kalendern.",
+  ),
+});
+
+const priceSchema = z.object({ label: text(10000), price: text(10000) });
+
+const optionalText = text(10000).default("");
+
+const concertSchema = z
+  .object({
+    slug: text(10000).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Ogiltig adress."),
+    title: optionalText,
+    description: optionalText,
+    longDescription: text(500000).optional(),
+    // Older snapshots stored the long description as paragraphs.
+    paragraphs: z.array(text(10000)).optional(),
+    venue: optionalText,
+    address: optionalText,
+    isFree: z.boolean("Ogiltigt val för fri entré.").default(false),
+    ticketUrl: httpsUrl(
+      "Biljettlänken måste vara en fullständig https-adress.",
+    ).default(""),
+    paymentNote: optionalText,
+    performingChoirs: z
+      .array(z.enum(performingChoirs))
+      .refine(
+        (choirs) => new Set(choirs).size === choirs.length,
+        "Ogiltigt val av körer.",
+      )
+      .default([]),
+    performances: z.array(performanceSchema).max(50, "Ange högst 50 poster."),
+    prices: z.array(priceSchema).max(50, "Ange högst 50 poster.").default([]),
+    // Image alt text and credit are copied from the library on selection.
+    image: optionalText,
+    imageCredit: optionalText,
+    featureAlt: optionalText,
+    detailAlt: optionalText,
+    featureFocal: focalPoint.optional(),
+    detailFocal: focalPoint.optional(),
+  })
+  .transform(({ paragraphs, ...concert }) => ({
+    ...concert,
+    longDescription: concert.longDescription ?? paragraphs?.join("\n\n") ?? "",
+    // Keep choirs in a fixed order and performances by time.
+    performingChoirs: performingChoirs.filter((choir) =>
+      concert.performingChoirs.includes(choir),
+    ),
+    performances: [...concert.performances].sort(
+      (a, b) => Date.parse(a.date) - Date.parse(b.date),
+    ),
+  }));
+
+export type ConcertContent = z.infer<typeof concertSchema>;
+
 export function emptyConcert(slug: string): ConcertContent {
   return {
     slug,
@@ -62,128 +110,37 @@ export function emptyConcert(slug: string): ConcertContent {
     detailAlt: "",
   };
 }
-export const concertContract: PublicationContract<ConcertContent> = {
-  parse(value) {
-    const raw = object(value);
-    const content = emptyConcert(text(raw.slug));
-    for (const key of [
-      "title",
-      "description",
-      "venue",
-      "address",
-      "ticketUrl",
-      "paymentNote",
-    ] as const)
-      content[key] = text(raw[key] ?? "");
-    if (raw.isFree !== undefined && typeof raw.isFree !== "boolean")
-      throw new PublicationError("Ogiltigt val för fri entré.", 422);
-    content.isFree = raw.isFree === true;
-    content.longDescription = text(
-      raw.longDescription ??
-        (Array.isArray(raw.paragraphs)
-          ? raw.paragraphs.map((p) => text(p)).join("\n\n")
-          : ""),
-      500000,
+
+/** Drafts may be incomplete; a published concert needs all of this. */
+function validateConcertPublication(content: ConcertContent) {
+  const complete =
+    content.title &&
+    content.description &&
+    content.longDescription &&
+    content.venue &&
+    content.address &&
+    content.performances.length > 0 &&
+    content.prices.every((price) => price.label && price.price);
+
+  if (!complete) {
+    throw new PublicationError(
+      "Fyll i namn, kort och lång beskrivning, plats och föreställningar före publicering.",
+      422,
     );
-    for (const key of [
-      "image",
-      "imageCredit",
-      "featureAlt",
-      "detailAlt",
-    ] as const)
-      content[key] = text(raw[key] ?? "");
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(content.slug))
-      throw new PublicationError("Ogiltig adress.", 422);
-    if (content.ticketUrl) {
-      try {
-        const url = new URL(content.ticketUrl);
-        if (url.protocol !== "https:" || url.username || url.password)
-          throw new Error();
-      } catch {
-        throw new PublicationError(
-          "Biljettlänken måste vara en fullständig https-adress.",
-          422,
-        );
-      }
-    }
-    for (const key of ["featureFocal", "detailFocal"] as const) {
-      if (raw[key] === undefined) continue;
-      const focal = object(raw[key]);
-      if (
-        typeof focal.x !== "number" ||
-        typeof focal.y !== "number" ||
-        !Number.isFinite(focal.x) ||
-        !Number.isFinite(focal.y) ||
-        focal.x < 0 ||
-        focal.x > 100 ||
-        focal.y < 0 ||
-        focal.y > 100
-      )
-        throw new PublicationError("Ogiltigt bildfokus.", 422);
-      content[key] = { x: focal.x, y: focal.y };
-    }
-    if (raw.performingChoirs !== undefined) {
-      if (
-        !Array.isArray(raw.performingChoirs) ||
-        raw.performingChoirs.some(
-          (choir) => !performingChoirs.includes(choir),
-        ) ||
-        new Set(raw.performingChoirs).size !== raw.performingChoirs.length
-      )
-        throw new PublicationError("Ogiltigt val av körer.", 422);
-      content.performingChoirs = performingChoirs.filter(
-        (choir) =>
-          raw.performingChoirs instanceof Array &&
-          raw.performingChoirs.includes(choir),
-      );
-    }
-    content.performances = list(raw.performances)
-      .map((show) => {
-        const date = text(object(show).date);
-        if (
-          !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})$/.test(
-            date,
-          ) ||
-          !Number.isFinite(Date.parse(date)) ||
-          new Date(`${date.slice(0, 10)}T00:00:00Z`)
-            .toISOString()
-            .slice(0, 10) !== date.slice(0, 10) ||
-          Number(date.slice(11, 13)) > 23 ||
-          Number(date.slice(14, 16)) > 59 ||
-          (date.slice(16, 17) === ":" && Number(date.slice(17, 19)) > 59)
-        )
-          throw new PublicationError(
-            "Datumet eller klockslaget är ogiltigt. Välj en giltig tid i kalendern.",
-            422,
-          );
-        return { date };
-      })
-      .sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
-    content.prices = list(raw.prices ?? []).map((price) => {
-      const row = object(price);
-      return { label: text(row.label), price: text(row.price) };
-    });
-    return content;
+  }
+}
+
+export const concertContract = schemaContract(
+  concertSchema,
+  "Kontrollera konsertens uppgifter.",
+  {
+    async validateReferences(content, tx) {
+      if (content.image) await validateImageReference(content.image, tx);
+    },
+    validatePublication: validateConcertPublication,
   },
-  async validateReferences(content, tx) {
-    if (content.image) await validateImageReference(content.image, tx);
-  },
-  validatePublication(content) {
-    if (
-      !content.title ||
-      !content.description ||
-      !content.longDescription ||
-      !content.venue ||
-      !content.address ||
-      !content.performances.length ||
-      content.prices.some((price) => !price.label || !price.price)
-    )
-      throw new PublicationError(
-        "Fyll i namn, kort och lång beskrivning, plats och föreställningar före publicering.",
-        422,
-      );
-  },
-};
+);
+
 export function concertCollections(
   concerts: ConcertContent[],
   now = new Date(),

@@ -1,20 +1,16 @@
-import {
-  PublicationError,
-  type PublicationContract,
-} from "@/lib/publication/store";
+import { z } from "zod";
+
+import { requiredText, schemaContract } from "@/lib/publication/contract";
 
 export const aboutId = "about:chalmers-sangkor";
 
-export type AboutContent = { body: string };
+const aboutSchema = z.object({
+  body: requiredText(20000, "Skriv en presentation av kören."),
+});
 
-export const aboutContract: PublicationContract<AboutContent> = {
-  parse(value) {
-    if (!value || typeof value !== "object" || Array.isArray(value))
-      throw new PublicationError("Kontrollera presentationen av kören.", 422);
-    const body = (value as Record<string, unknown>).body;
-    if (typeof body !== "string" || body.length > 20000 || !body.trim())
-      throw new PublicationError("Skriv en presentation av kören.", 422);
-    return { body: body.trim() };
-  },
-  async validateReferences() {},
-};
+export type AboutContent = z.infer<typeof aboutSchema>;
+
+export const aboutContract = schemaContract(
+  aboutSchema,
+  "Kontrollera presentationen av kören.",
+);
