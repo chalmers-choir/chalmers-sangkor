@@ -29,10 +29,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     await requireWebsiteOwner(request.headers);
-    if (
-      request.headers.get("origin") !==
-      new URL(process.env.BETTER_AUTH_URL!).origin
-    )
+    if (request.headers.get("origin") !== new URL(process.env.SITE_URL!).origin)
       return Response.json({ error: "Otillåtet ursprung." }, { status: 403 });
     const input = await request.json();
     if (

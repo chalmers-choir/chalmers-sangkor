@@ -1,13 +1,14 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
+import { serverDatabase } from "@/db/server";
+import { requireWebsiteOwner } from "@/lib/auth/server";
 import { imageAttribution } from "@/lib/media/reference";
 import { settlePublication } from "@/lib/publication/recovery";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import { choirContract, choirId, choirIds } from "./contract";
 import { choirs } from "@/content/site";
 function store() {
-  return publicationStore(authServices().db, "choir", choirContract);
+  return publicationStore(serverDatabase(), "choir", choirContract);
 }
 export async function readPublishedChoirs() {
   "use cache";

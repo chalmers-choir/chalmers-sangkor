@@ -3,7 +3,8 @@ import { and, eq, sql } from "drizzle-orm";
 import { publicationUnits } from "@/db/schema";
 import { cacheLife, cacheTag } from "next/cache";
 import { imageAttribution } from "@/lib/media/reference";
-import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
+import { serverDatabase } from "@/db/server";
+import { requireWebsiteOwner } from "@/lib/auth/server";
 import { settlePublication } from "@/lib/publication/recovery";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import {
@@ -13,7 +14,7 @@ import {
   concertCollections,
 } from "./contract";
 function store() {
-  return publicationStore(authServices().db, "concert", concertContract);
+  return publicationStore(serverDatabase(), "concert", concertContract);
 }
 export async function readPublishedConcerts() {
   "use cache";
@@ -26,8 +27,8 @@ export async function readPublishedConcert(slug?: string) {
   cacheLife("days");
   cacheTag("publications");
   if (!slug) return concertCollections(await readPublishedConcerts()).featured;
-  const [row] = await authServices()
-    .db.select({ current: publicationUnits.current })
+  const [row] = await serverDatabase()
+    .select({ current: publicationUnits.current })
     .from(publicationUnits)
     .where(
       and(

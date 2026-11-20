@@ -1,12 +1,13 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { imageAttribution } from "@/lib/media/reference";
-import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
+import { serverDatabase } from "@/db/server";
+import { requireWebsiteOwner } from "@/lib/auth/server";
 import { settlePublication } from "@/lib/publication/recovery";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import { contactsPageContract, contactsId } from "./contract";
 function store() {
-  return publicationStore(authServices().db, "contacts", contactsPageContract);
+  return publicationStore(serverDatabase(), "contacts", contactsPageContract);
 }
 export async function readPublishedContacts() {
   "use cache";

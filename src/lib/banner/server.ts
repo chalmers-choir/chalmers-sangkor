@@ -1,11 +1,12 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
+import { serverDatabase } from "@/db/server";
+import { requireWebsiteOwner } from "@/lib/auth/server";
 import { settlePublication } from "@/lib/publication/recovery";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import { bannerContract, bannerId, defaultBanner } from "./contract";
 function store() {
-  return publicationStore(authServices().db, "banner", bannerContract);
+  return publicationStore(serverDatabase(), "banner", bannerContract);
 }
 export async function readPublishedBanner() {
   "use cache";

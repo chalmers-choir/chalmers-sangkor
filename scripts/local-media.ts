@@ -33,7 +33,7 @@ const env = {
   TEST_BLOB_DIRECTORY: directory,
   BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_disposable_000000000000000000000000",
   NODE_OPTIONS: `--require=${preload}`,
-  VERCEL_BLOB_CALLBACK_URL: local.BETTER_AUTH_URL,
+  VERCEL_BLOB_CALLBACK_URL: local.SITE_URL,
 };
 const args =
   action === "seed"

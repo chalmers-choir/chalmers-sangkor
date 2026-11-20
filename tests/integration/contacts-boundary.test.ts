@@ -2,28 +2,19 @@ import { expect, test } from "bun:test";
 import type { ContactsPageContent } from "../../src/lib/contacts/contract";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
-const base = process.env.BETTER_AUTH_URL!;
+import { signInOwner } from "./owner-session";
+const base = process.env.SITE_URL!;
 test("contacts protect drafts, reject conflicts and preserve other units", async () => {
   expect((await fetch(base + "/api/admin/contacts/")).status).toBe(401);
   expect(
     (await fetch(base + "/admin/contacts/preview/", { redirect: "manual" }))
       .status,
   ).toBe(307);
-  const login = await fetch(base + "/api/auth/sign-in/email/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Origin: base },
-    body: JSON.stringify({
-      email: "owner@example.test",
-      password: "Disposable owner password 42!",
-    }),
-  });
+  const cookie = await signInOwner();
   const headers = {
     "Content-Type": "application/json",
     Origin: base,
-    Cookie: login.headers
-      .getSetCookie()
-      .map((v) => v.split(";")[0])
-      .join("; "),
+    Cookie: cookie,
   };
   const read = async () =>
     (await fetch(base + "/api/admin/contacts/", { headers })).json();

@@ -16,10 +16,8 @@ export function LogoutButton() {
           setPending(true);
           setError(false);
           try {
-            const response = await fetch("/api/auth/sign-out", {
+            const response = await fetch("/api/admin/sign-out/", {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: "{}",
             });
             if (!response.ok) throw new Error("Logout failed");
             router.replace("/admin/login/");

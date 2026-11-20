@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { createDatabase } from "../src/db/client";
 import { mediaVersions } from "../src/db/schema";
 import { eq } from "drizzle-orm";
+import { signIn } from "./sign-in";
 const { put } = createRequire(resolve(process.cwd(), "package.json"))(
   "@vercel/blob",
 ) as typeof import("@vercel/blob");
@@ -13,11 +14,7 @@ test("owner edits library metadata and selects an image for a concert", async ({
   browser,
 }, info) => {
   await page.goto("/admin/login/");
-  await page.getByLabel("E-postadress").fill("owner@example.test");
-  await page
-    .getByLabel("Lösenord", { exact: true })
-    .fill("Disposable owner password 42!");
-  await page.getByRole("button", { name: "Logga in", exact: true }).click();
+  await signIn(page);
   await page.getByRole("link", { name: "Bilder", exact: true }).click();
   const library = await (await page.request.get("/api/admin/media/")).json();
   const selected = library.find(
@@ -48,7 +45,7 @@ test("owner edits library metadata and selects an image for a concert", async ({
     fullPage: true,
   });
   const anonymous = await browser.newContext({
-    baseURL: process.env.BETTER_AUTH_URL,
+    baseURL: process.env.SITE_URL,
   });
   try {
     expect(
@@ -102,11 +99,7 @@ test("owner chooses replacement deliberately, sees usage protection and confirms
   page,
 }, info) => {
   await page.goto("/admin/login/");
-  await page.getByLabel("E-postadress").fill("owner@example.test");
-  await page
-    .getByLabel("Lösenord", { exact: true })
-    .fill("Disposable owner password 42!");
-  await page.getByRole("button", { name: "Logga in", exact: true }).click();
+  await signIn(page);
   await page.getByRole("link", { name: "Bilder", exact: true }).click();
   const before = await (await page.request.get("/api/admin/choirs/kk/")).json();
   const originalId = before.current.image.split("/")[2];
@@ -134,7 +127,7 @@ test("owner chooses replacement deliberately, sees usage protection and confirms
   const bytes = await readFile("scripts/media-import/christmas-concert.webp");
   const prepared = await (
     await page.request.post("/api/admin/media/", {
-      headers: { Origin: process.env.BETTER_AUTH_URL! },
+      headers: { Origin: process.env.SITE_URL! },
       data: {
         operation: "prepare",
         replaces,
@@ -153,7 +146,7 @@ test("owner chooses replacement deliberately, sees usage protection and confirms
   expect(
     (
       await page.request.post("/api/admin/media/", {
-        headers: { Origin: process.env.BETTER_AUTH_URL! },
+        headers: { Origin: process.env.SITE_URL! },
         data: { operation: "recover", id: prepared.id },
       })
     ).status(),

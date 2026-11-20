@@ -1,12 +1,13 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
+import { serverDatabase } from "@/db/server";
+import { requireWebsiteOwner } from "@/lib/auth/server";
 import { imageAttribution } from "@/lib/media/reference";
 import { settlePublication } from "@/lib/publication/recovery";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import { frontPageContract, frontPageId } from "./contract";
 function store() {
-  return publicationStore(authServices().db, "front-page", frontPageContract);
+  return publicationStore(serverDatabase(), "front-page", frontPageContract);
 }
 export async function readPublishedFrontPage() {
   "use cache";

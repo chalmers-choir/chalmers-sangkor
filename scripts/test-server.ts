@@ -37,7 +37,7 @@ async function startServer(env: NodeJS.ProcessEnv) {
     if (server.exitCode !== null)
       throw new Error("Production server exited before readiness.");
     try {
-      if ((await fetch(env.BETTER_AUTH_URL!)).ok) {
+      if ((await fetch(env.SITE_URL!)).ok) {
         ready = true;
         break;
       }
@@ -67,7 +67,7 @@ try {
     NODE_OPTIONS: `--require=${join(process.cwd(), "tests/media/blob-preload.cjs")}`,
     TEST_BLOB_DIRECTORY: join(directory, "blobs"),
     BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_disposable_000000000000000000000000",
-    VERCEL_BLOB_CALLBACK_URL: local.BETTER_AUTH_URL,
+    VERCEL_BLOB_CALLBACK_URL: local.SITE_URL,
   };
   await run(["bun", "run", "db:migrate"], env);
   await run(["bun", "run", "db:migrate"], env);
@@ -128,9 +128,8 @@ try {
     ],
     env,
   );
-  // Authentication boundary tests deliberately exhaust many login attempts.
-  // Restart the same application/database before browser workflows, keeping
-  // production rate limits intact and checking persistence across processes.
+  // Restart the same application/database before browser workflows, checking
+  // persistence across processes.
   server!.kill("SIGTERM");
   await server!.exited;
   await startServer(env);

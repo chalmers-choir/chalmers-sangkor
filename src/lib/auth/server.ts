@@ -1,54 +1,18 @@
 import "server-only";
-import { betterAuth } from "better-auth";
-import { drizzleAdapter } from "@better-auth/drizzle-adapter";
-import { eq } from "drizzle-orm";
-import { createDatabase } from "@/db/client";
-import * as schema from "@/db/schema";
-
-function configure() {
-  const { DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL } = process.env;
-  if (
-    !DATABASE_URL ||
-    !BETTER_AUTH_SECRET ||
-    BETTER_AUTH_SECRET.length < 32 ||
-    !BETTER_AUTH_URL
-  )
-    throw new Error(
-      "Configure DATABASE_URL, BETTER_AUTH_URL and a random BETTER_AUTH_SECRET of at least 32 characters.",
-    );
-  const { db } = createDatabase(DATABASE_URL);
-  const auth = betterAuth({
-    database: drizzleAdapter(db, { provider: "pg", schema }),
-    secret: BETTER_AUTH_SECRET,
-    baseURL: BETTER_AUTH_URL,
-    trustedOrigins: [new URL(BETTER_AUTH_URL).origin],
-    emailAndPassword: {
-      enabled: true,
-      disableSignUp: true,
-      minPasswordLength: 12,
-      maxPasswordLength: 128,
-    },
-    account: {
-      accountLinking: { enabled: false, disableImplicitLinking: true },
-    },
-    session: {
-      expiresIn: 60 * 60 * 8,
-      updateAge: 60 * 30,
-      cookieCache: { enabled: false },
-    },
-    rateLimit: {
-      enabled: true,
-      window: 60,
-      max: 100,
-      customRules: { "/sign-in/email": { window: 60, max: 12 } },
-    },
-  });
-  return { auth, db };
-}
-let services: ReturnType<typeof configure> | undefined;
-export function authServices() {
-  return (services ??= configure());
-}
+import { and, eq, gt } from "drizzle-orm";
+import { serverDatabase } from "@/db/server";
+import {
+  adminActor,
+  adminSession,
+  adminSignInCode,
+  websiteAdministrator,
+} from "@/db/schema";
+import {
+  credentialDigest,
+  isSessionToken,
+  normalizeSignInCode,
+  startSession,
+} from "./credentials";
 
 export class AdminAccessError extends Error {
   constructor(public status: 401 | 403) {
@@ -59,19 +23,96 @@ export class AdminAccessError extends Error {
     );
   }
 }
+
+function siteUrl() {
+  const url = process.env.SITE_URL;
+  if (!url) throw new Error("Configure SITE_URL.");
+  return new URL(url);
+}
+
+/** Rejects cross-site form posts and fetches, including login CSRF. */
+export function isSameOrigin(request: Request) {
+  return request.headers.get("origin") === siteUrl().origin;
+}
+
+function cookieName() {
+  // __Host- pins the cookie to this origin; browsers only accept it over HTTPS.
+  return siteUrl().protocol === "https:"
+    ? "__Host-sangkor_admin"
+    : "sangkor_admin";
+}
+
+export function sessionCookie(token: string, expiresAt: Date) {
+  const secure = siteUrl().protocol === "https:" ? "; Secure" : "";
+  return `${cookieName()}=${token}; Path=/; Expires=${expiresAt.toUTCString()}; HttpOnly; SameSite=Lax${secure}`;
+}
+
+export function clearedSessionCookie() {
+  return sessionCookie("", new Date(0));
+}
+
+function presentedToken(headers: Headers) {
+  const name = cookieName();
+  for (const part of (headers.get("cookie") ?? "").split(";")) {
+    const at = part.indexOf("=");
+    if (at > 0 && part.slice(0, at).trim() === name) {
+      const token = part.slice(at + 1).trim();
+      return isSessionToken(token) ? token : null;
+    }
+  }
+  return null;
+}
+
 /** Call beside every protected read/write, including handlers and server actions. */
 export async function requireWebsiteOwner(headers: Headers) {
-  const { auth, db } = authServices();
-  const session = await auth.api.getSession({
-    headers,
-    query: { disableCookieCache: true },
-  });
+  const token = presentedToken(headers);
+  if (!token) throw new AdminAccessError(401);
+  const [session] = await serverDatabase()
+    .select({
+      actorId: adminActor.id,
+      displayName: adminActor.displayName,
+      permission: websiteAdministrator.permission,
+    })
+    .from(adminSession)
+    .innerJoin(adminActor, eq(adminActor.id, adminSession.actorId))
+    .leftJoin(
+      websiteAdministrator,
+      eq(websiteAdministrator.actorId, adminActor.id),
+    )
+    .where(
+      and(
+        eq(adminSession.tokenDigest, credentialDigest(token)),
+        gt(adminSession.expiresAt, new Date()),
+      ),
+    );
   if (!session) throw new AdminAccessError(401);
-  const [permission] = await db
-    .select({ userId: schema.websiteAdministrator.userId })
-    .from(schema.websiteAdministrator)
-    .where(eq(schema.websiteAdministrator.userId, session.user.id))
-    .limit(1);
-  if (!permission) throw new AdminAccessError(403);
-  return session;
+  if (session.permission !== "owner") throw new AdminAccessError(403);
+  return { actorId: session.actorId, displayName: session.displayName };
+}
+
+/** Consumes a single-use code from `bun run owner sign-in-code`. */
+export async function signInWithCode(input: string) {
+  const code = normalizeSignInCode(input);
+  if (!code) return null;
+  const db = serverDatabase();
+  return db.transaction(async (tx) => {
+    const [consumed] = await tx
+      .delete(adminSignInCode)
+      .where(
+        and(
+          eq(adminSignInCode.codeDigest, credentialDigest(code)),
+          gt(adminSignInCode.expiresAt, new Date()),
+        ),
+      )
+      .returning({ actorId: adminSignInCode.actorId });
+    return consumed ? startSession(tx, consumed.actorId) : null;
+  });
+}
+
+export async function signOut(headers: Headers) {
+  const token = presentedToken(headers);
+  if (token)
+    await serverDatabase()
+      .delete(adminSession)
+      .where(eq(adminSession.tokenDigest, credentialDigest(token)));
 }

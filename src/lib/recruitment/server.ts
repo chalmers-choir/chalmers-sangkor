@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { authServices, requireWebsiteOwner } from "@/lib/auth/server";
+import { serverDatabase } from "@/db/server";
+import { requireWebsiteOwner } from "@/lib/auth/server";
 import { settlePublication } from "@/lib/publication/recovery";
 import { PublicationError, publicationStore } from "@/lib/publication/store";
 import {
@@ -9,11 +10,7 @@ import {
   validateRecruitmentPublication,
 } from "./contract";
 function store() {
-  return publicationStore(
-    authServices().db,
-    "recruitment",
-    recruitmentContract,
-  );
+  return publicationStore(serverDatabase(), "recruitment", recruitmentContract);
 }
 export async function readPublishedRecruitment() {
   "use cache";
