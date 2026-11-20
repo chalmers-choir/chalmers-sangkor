@@ -1,11 +1,12 @@
 import { readFile } from "node:fs/promises";
 import type { PublicationDatabase } from "../src/lib/publication/store";
-import { mediaStore } from "../src/lib/media/store";
-import { privateStorage } from "../src/lib/media/storage";
+import { mediaStore } from "../src/features/media/store";
+import { privateStorage } from "../src/features/media/storage";
 import {
   originalChoirs,
   originalChoirImages,
-} from "../src/content/choir-import";
+} from "../src/features/choirs/seed";
+
 export async function importChoirImages(
   db: PublicationDatabase,
   missingIds = originalChoirs.map((choir) => choir.id),

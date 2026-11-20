@@ -1,6 +1,13 @@
 "use client";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 
 type Attempt = { path: string; body: object };
 
@@ -48,20 +55,20 @@ export function LoginForm({ devSignIn }: { devSignIn: boolean }) {
   }
 
   return (
-    <>
+    <div className="space-y-6">
       <form
         method="post"
         action="/api/admin/sign-in/"
-        className="admin-form"
+        className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
           const code = new FormData(event.currentTarget).get("code");
           void signIn({ path: "/api/admin/sign-in/", body: { code } });
         }}
       >
-        <div>
-          <label htmlFor="admin-code">Inloggningskod</label>
-          <input
+        <Field>
+          <FieldLabel htmlFor="admin-code">Inloggningskod</FieldLabel>
+          <Input
             id="admin-code"
             name="code"
             autoComplete="one-time-code"
@@ -70,39 +77,52 @@ export function LoginForm({ devSignIn }: { devSignIn: boolean }) {
             placeholder="XXXX-XXXX-XXXX"
             required
           />
-        </div>
-        {error && <p role="alert">{error}</p>}
-        <button className="admin-button" type="submit" disabled={pending}>
+          <FieldDescription>
+            Be den som ansvarar för webbplatsens drift om en ny kod.
+          </FieldDescription>
+        </Field>
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>
+              <p>{error}</p>
+            </AlertDescription>
+          </Alert>
+        )}
+        <Button type="submit" disabled={pending}>
           {pending ? "Loggar in…" : "Logga in"}
-        </button>
+        </Button>
       </form>
-      <p className="admin-help">
-        Be den som ansvarar för webbplatsens drift om en ny kod.
-      </p>
+
       {devSignIn && (
-        <section
-          className="admin-dev-sign-in"
-          aria-labelledby="admin-dev-sign-in"
-        >
-          <h2 id="admin-dev-sign-in">Utvecklingsinloggning</h2>
-          <p className="admin-help">Endast lokal utveckling.</p>
-          {(["owner", "non-owner"] as const).map((role) => (
-            <button
-              key={role}
-              type="button"
-              className="admin-button admin-secondary"
-              disabled={pending}
-              onClick={() =>
-                void signIn({ path: "/api/admin/dev-sign-in/", body: { role } })
-              }
-            >
-              {role === "owner"
-                ? "Logga in som ägare"
-                : "Logga in utan behörighet"}
-            </button>
-          ))}
-        </section>
+        <Card size="sm" aria-labelledby="admin-dev-sign-in">
+          <CardHeader>
+            <CardTitle id="admin-dev-sign-in">Utvecklingsinloggning</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Endast lokal utveckling.
+            </p>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            {(["owner", "non-owner"] as const).map((role) => (
+              <Button
+                key={role}
+                variant="outline"
+                type="button"
+                disabled={pending}
+                onClick={() =>
+                  void signIn({
+                    path: "/api/admin/dev-sign-in/",
+                    body: { role },
+                  })
+                }
+              >
+                {role === "owner"
+                  ? "Logga in som ägare"
+                  : "Logga in utan behörighet"}
+              </Button>
+            ))}
+          </CardContent>
+        </Card>
       )}
-    </>
+    </div>
   );
 }

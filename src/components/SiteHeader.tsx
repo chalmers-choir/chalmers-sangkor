@@ -41,6 +41,7 @@ function NavLink({
     </Suspense>
   );
 }
+
 function ActiveLink({
   href,
   children,
@@ -66,6 +67,7 @@ function ActiveLink({
     </Link>
   );
 }
+
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   return (

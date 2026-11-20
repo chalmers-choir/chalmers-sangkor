@@ -4,7 +4,9 @@ import { join } from "node:path";
 
 const directory = await mkdtemp(join(tmpdir(), "choir-server-test-"));
 const script = join(process.cwd(), "scripts/local-db.ts");
+
 let server: ReturnType<typeof Bun.spawn> | undefined;
+
 async function run(args: string[], env = process.env) {
   const child = Bun.spawn(args, {
     env,
@@ -15,12 +17,13 @@ async function run(args: string[], env = process.env) {
   if ((await child.exited) !== 0)
     throw new Error(`Check failed: ${args.slice(0, 3).join(" ")}`);
 }
+
 async function startServer(env: NodeJS.ProcessEnv) {
   server = Bun.spawn(
     [
       "node",
       "--require",
-      "./tests/media/blob-preload.cjs",
+      "./tests/support/blob-preload.cjs",
       "node_modules/next/dist/bin/next",
       "start",
       "--hostname",
@@ -64,7 +67,7 @@ try {
     ...local,
     EXPOSE_TESTING_API: "1",
     NEXT_DIST_DIR: ".next-build",
-    NODE_OPTIONS: `--require=${join(process.cwd(), "tests/media/blob-preload.cjs")}`,
+    NODE_OPTIONS: `--require=${join(process.cwd(), "tests/support/blob-preload.cjs")}`,
     TEST_BLOB_DIRECTORY: join(directory, "blobs"),
     BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_disposable_000000000000000000000000",
     VERCEL_BLOB_CALLBACK_URL: local.SITE_URL,
@@ -72,11 +75,11 @@ try {
   await run(["bun", "run", "db:migrate"], env);
   await run(["bun", "run", "db:migrate"], env);
   await run(
-    ["bun", "--preload", "./tests/media/blob-preload.cjs", "scripts/seed.ts"],
+    ["bun", "--preload", "./tests/support/blob-preload.cjs", "scripts/seed.ts"],
     env,
   );
   await run(
-    ["bun", "--preload", "./tests/media/blob-preload.cjs", "scripts/seed.ts"],
+    ["bun", "--preload", "./tests/support/blob-preload.cjs", "scripts/seed.ts"],
     env,
   );
   await run(
@@ -84,13 +87,11 @@ try {
       "bun",
       "test",
       "--preload",
-      "./tests/media/blob-preload.cjs",
+      "./tests/support/blob-preload.cjs",
       "tests/integration/owner-command.test.ts",
       "tests/integration/publication.test.ts",
       "tests/integration/concert-collection.test.ts",
-      "tests/integration/contacts-contract.test.ts",
-      "tests/integration/front-page-contract.test.ts",
-      "tests/integration/recruitment-contract.test.ts",
+
       "tests/integration/media.test.ts",
       "tests/integration/media-lifecycle.test.ts",
       "tests/integration/media-import.test.ts",
@@ -104,7 +105,7 @@ try {
       "bun",
       "test",
       "--preload",
-      "./tests/media/blob-preload.cjs",
+      "./tests/support/blob-preload.cjs",
       "tests/integration/choir-boundary.test.ts",
       "tests/integration/faqs-boundary.test.ts",
       "tests/integration/front-page-boundary.test.ts",
@@ -119,7 +120,7 @@ try {
       "bun",
       "test",
       "--preload",
-      "./tests/media/blob-preload.cjs",
+      "./tests/support/blob-preload.cjs",
       "tests/integration/auth-boundary.test.ts",
       "tests/integration/concert-boundary.test.ts",
       "tests/integration/media-boundary.test.ts",

@@ -95,7 +95,7 @@ the optimizer caches them using the source lifetime with a 60-second minimum.
 The first request for a size can therefore incur a conversion. A tiny cached
 blur placeholder is generated from each published media version and embedded in
 the rendered page; a replacement version generates a new placeholder. Static
-photo placeholders are recorded in `src/lib/media/static-placeholders.json`;
+photo placeholders are recorded in `src/features/media/static-placeholders.json`;
 run `bun run media:placeholders` after changing files in `public/images`.
 Authenticated previews bypass the optimizer and never expose a draft via its
 shared cache.
@@ -114,7 +114,7 @@ No Neon or production Blob credentials are required by `bun run test:server`.
 It creates its own disposable PostgreSQL and test storage directory, applies
 migrations/import twice, builds with database/auth/storage credentials removed,
 then runs real auth/services/HTTP and desktop/mobile browser editing. Only the
-external SDK's `get`/`put`/`del` exports are replaced by `tests/media/blob-preload.cjs`.
+external SDK's `get`/`put`/`del` exports are replaced by `tests/support/blob-preload.cjs`.
 The installed client SDK still issues signed test tokens and verifies callback
 HMACs with an explicitly disposable token. Application code has no request or
 environment switch for accepting unsigned callbacks.

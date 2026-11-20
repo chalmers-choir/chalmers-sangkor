@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 import { signInOwner } from "./owner-session";
+
 const base = process.env.SITE_URL!;
 test("recruitment boundaries protect drafts and publish one joint round", async () => {
   expect((await fetch(base + "/api/admin/recruitment/")).status).toBe(401);
@@ -41,7 +42,7 @@ test("recruitment boundaries protect drafts and publish one joint round", async 
     });
   const initial = await read();
   const concertBefore = await (
-    await fetch(base + "/api/admin/concert/", { headers })
+    await fetch(base + "/api/admin/concerts/", { headers })
   ).json();
   expect(
     (
@@ -76,7 +77,7 @@ test("recruitment boundaries protect drafts and publish one joint round", async 
   expect((await action("save", incomplete.version, draft)).status).toBe(200);
   const saved = await read();
   const seed = Bun.spawn(
-    ["bun", "--preload", "./tests/media/blob-preload.cjs", "scripts/seed.ts"],
+    ["bun", "--preload", "./tests/support/blob-preload.cjs", "scripts/seed.ts"],
     {
       env: process.env,
       stdout: "ignore",
@@ -94,7 +95,7 @@ test("recruitment boundaries protect drafts and publish one joint round", async 
   expect(await draftPreview.text()).toContain("Vårterminen 2027");
   expect((await action("publish", (await read()).version)).status).toBe(200);
   expect(
-    await (await fetch(base + "/api/admin/concert/", { headers })).json(),
+    await (await fetch(base + "/api/admin/concerts/", { headers })).json(),
   ).toEqual(concertBefore);
   for (const path of ["/", "/om-oss/", "/sok-till-koren/"]) {
     const html = await (await fetch(base + path)).text();

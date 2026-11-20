@@ -6,7 +6,7 @@ import {
   concertContract,
   emptyConcert,
   concertCollections,
-} from "../../src/lib/concerts/contract";
+} from "../../src/features/concerts/contract";
 requireDisposableDatabase();
 test("incomplete independent concert drafts can be saved, publication requires readiness, hide/show preserves the published snapshot", async () => {
   const connection = createDatabase(process.env.DATABASE_URL!);

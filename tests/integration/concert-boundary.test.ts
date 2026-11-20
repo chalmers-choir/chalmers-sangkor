@@ -2,9 +2,10 @@ import { expect, test } from "bun:test";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 import { signInOwner } from "./owner-session";
+
 const base = process.env.SITE_URL!;
 test("concert read, every mutation and preview require owner permission", async () => {
-  expect((await fetch(base + "/api/admin/concert/")).status).toBe(401);
+  expect((await fetch(base + "/api/admin/concerts/")).status).toBe(401);
   for (const operation of [
     "create",
     "save",
@@ -14,14 +15,14 @@ test("concert read, every mutation and preview require owner permission", async 
     "restore",
     "refresh",
   ]) {
-    const response = await fetch(base + "/api/admin/concert/", {
+    const response = await fetch(base + "/api/admin/concerts/", {
       method: "POST",
       headers: { "Content-Type": "application/json", Origin: base },
       body: JSON.stringify({ operation, expected: 1 }),
     });
     expect(response.status).toBe(401);
   }
-  const preview = await fetch(base + "/admin/concert/preview/", {
+  const preview = await fetch(base + "/admin/concerts/preview/", {
     redirect: "manual",
   });
   expect(preview.status).toBe(307);
@@ -35,10 +36,10 @@ test("authorized concert writes reject stale versions, invalid URLs and timezone
     Cookie: cookie,
   };
   const state = await (
-    await fetch(base + "/api/admin/concert/", { headers })
+    await fetch(base + "/api/admin/concerts/", { headers })
   ).json();
   async function save(content: unknown, expected = state.version) {
-    return fetch(base + "/api/admin/concert/", {
+    return fetch(base + "/api/admin/concerts/", {
       method: "POST",
       headers,
       body: JSON.stringify({ operation: "save", expected, content }),
@@ -63,7 +64,7 @@ test("authorized concert writes reject stale versions, invalid URLs and timezone
   expect(imageAttempt.status).toBe(422);
   expect(
     (
-      await fetch(base + "/api/admin/concert/", {
+      await fetch(base + "/api/admin/concerts/", {
         method: "POST",
         headers: { ...headers, Origin: "https://other.invalid" },
         body: JSON.stringify({ operation: "restore", expected: state.version }),
@@ -97,7 +98,7 @@ test("authorized concert writes reject stale versions, invalid URLs and timezone
     content?: unknown,
     id?: string,
   ) {
-    const response = await fetch(base + "/api/admin/concert/", {
+    const response = await fetch(base + "/api/admin/concerts/", {
       method: "POST",
       headers,
       body: JSON.stringify({ operation, expected, content, id }),
@@ -151,8 +152,8 @@ test("a second concert draft remains private when the existing concert is publis
   const { createDatabase } = await import("../../src/db/client");
   const { publicationStore } = await import("../../src/lib/publication/store");
   const { concertContract, concertId } =
-    await import("../../src/lib/concerts/contract");
-  const { originalConcert } = await import("../../src/content/concert-import");
+    await import("../../src/features/concerts/contract");
+  const { originalConcert } = await import("../../src/features/concerts/seed");
   const connection = createDatabase(process.env.DATABASE_URL!);
   try {
     const store = publicationStore(connection.db, "concert", concertContract);
@@ -192,19 +193,19 @@ test("visible published collection drives details, metadata, sitemap and all upc
     "Content-Type": "application/json",
   };
   const all = await (
-    await fetch(base + "/api/admin/concert/?collection=1", { headers })
+    await fetch(base + "/api/admin/concerts/?collection=1", { headers })
   ).json();
   const hidden: string[] = [];
   const created: string[] = [];
   async function state(id: string) {
     return (
-      await fetch(base + `/api/admin/concert/?id=${encodeURIComponent(id)}`, {
+      await fetch(base + `/api/admin/concerts/?id=${encodeURIComponent(id)}`, {
         headers,
       })
     ).json();
   }
   async function act(operation: string, id?: string, content?: unknown) {
-    const response = await fetch(base + "/api/admin/concert/", {
+    const response = await fetch(base + "/api/admin/concerts/", {
       method: "POST",
       headers,
       body: JSON.stringify({
@@ -285,7 +286,7 @@ test("visible published collection drives details, metadata, sitemap and all upc
     expect(home).not.toContain("Opublicerad hemlig ändring");
     await act("hide", next.id);
     const hiddenVersion = (await state(next.id)).version;
-    const replacement = await fetch(base + "/api/admin/concert/", {
+    const replacement = await fetch(base + "/api/admin/concerts/", {
       method: "POST",
       headers,
       body: JSON.stringify({

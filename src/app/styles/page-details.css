@@ -22,14 +22,6 @@
   overflow-wrap: anywhere;
 }
 
-.front-page-preview-notice {
-  padding: 20px max(24px, calc((100vw - 1180px) / 2));
-  background: var(--secondary);
-}
-.front-page-preview-notice a {
-  text-decoration: underline;
-}
-
 .contact-photo {
   margin: 0 0 20px;
 }

@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
-import Link from "@/app/admin/AdminLink";
+import { PreviewNotice } from "@/components/admin/PreviewNotice";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { ownerContacts } from "@/lib/contacts/server";
+import { ownerContacts } from "@/features/contacts/server";
 import { AdminAccessError } from "@/lib/auth/server";
-import { ContactsPage } from "@/components/ContactsPage";
+import { ContactsPage } from "@/features/contacts/ContactsPage";
+
 export const metadata: Metadata = {
   title: "Förhandsvisning av kontakter",
   robots: { index: false, follow: false },
 };
+
 export default async function ContactsPreview() {
   const state = await ownerContacts(await headers()).catch((error) => {
     if (error instanceof AdminAccessError) redirect("/admin/login/");
@@ -16,14 +18,9 @@ export default async function ContactsPreview() {
   });
   return (
     <>
-      <aside className="preview-notice">
-        <strong>Förhandsvisning · Kontakter</strong>
-        <p>
-          Sparat utkast, version {state.version}. Bara kontakterna
-          förhandsvisas.
-        </p>
-        <Link href="/admin/contacts/">Tillbaka till redigeringen</Link>
-      </aside>
+      <PreviewNotice title="Kontakter" backHref="/admin/contacts/">
+        Sparat utkast, version {state.version}. Bara kontakterna förhandsvisas.
+      </PreviewNotice>
       <ContactsPage
         contacts={state.working.contacts}
         variant={state.working.variant}

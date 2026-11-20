@@ -1,8 +1,8 @@
-import { readConcertCollections } from "@/lib/concerts/server";
+import { readConcertCollections } from "@/features/concerts/server";
 import { PageTransition } from "@/components/PageTransition";
 import type { Metadata } from "next";
 import { PageIntro } from "@/components/PageIntro";
-import { ConcertFeature } from "@/components/ConcertFeature";
+import { ConcertFeature } from "@/features/concerts/ConcertFeature";
 import { ActionLink } from "@/components/ActionLink";
 import { site } from "@/content/site";
 
@@ -12,6 +12,7 @@ export const metadata: Metadata = {
     "Upplev Chalmers Sångkör live. Här hittar du nästa konsert, tider och biljetter.",
   alternates: { canonical: "/konserter/" },
 };
+
 export default async function ConcertsPage() {
   const { upcoming, archive } = await readConcertCollections();
   return (

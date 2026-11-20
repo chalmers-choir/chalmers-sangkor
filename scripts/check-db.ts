@@ -3,7 +3,10 @@ import { createDatabase } from "../src/db/client";
 import { concerts, performances } from "../src/db/schema";
 
 if (!process.env.DATABASE_URL)
-  throw new Error("Copy .env.example to .env first.");
+  throw new Error(
+    "Set DATABASE_URL, for example with --env-file=.local/runtime.env.",
+  );
+
 const { db, close } = createDatabase(process.env.DATABASE_URL);
 try {
   await db.execute(sql`select 1`);

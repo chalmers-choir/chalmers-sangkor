@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { publicPaths, site } from "@/content/site";
-import { readPublishedConcerts } from "@/lib/concerts/server";
+import { readPublishedConcerts } from "@/features/concerts/server";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const concerts = await readPublishedConcerts();
   return [

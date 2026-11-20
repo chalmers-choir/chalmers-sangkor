@@ -1,15 +1,31 @@
 import { and, eq, isNotNull } from "drizzle-orm";
 import type { createDatabase } from "@/db/client";
 import { publicationUnits as units } from "@/db/schema";
+
 export type PublicationDatabase = ReturnType<typeof createDatabase>["db"];
+
 export type PublicationTransaction = Parameters<
   Parameters<PublicationDatabase["transaction"]>[0]
 >[0];
+
 export type PublicationContract<T> = {
   parse(value: unknown): T;
-  validateReferences(value: T, tx: PublicationTransaction): Promise<void>;
+  validateReferences?(value: T, tx: PublicationTransaction): Promise<void>;
   validatePublication?(value: T): void;
 };
+
+/** A unit as the owner sees it: the working draft beside the published version. */
+export type PublicationState<T> = {
+  id: string;
+  hidden: boolean;
+  version: number;
+  working: T;
+  current: T | null;
+  refreshPending: boolean;
+  savedAt: string;
+  publishedAt: string | null;
+};
+
 export class PublicationError extends Error {
   constructor(
     message: string,
@@ -18,13 +34,16 @@ export class PublicationError extends Error {
     super(message);
   }
 }
+
 export function publicationStore<T>(
   db: PublicationDatabase,
   kind: string,
   contract: PublicationContract<T>,
 ) {
   const scope = (id: string) => and(eq(units.id, id), eq(units.kind, kind));
-  function decode(row: typeof units.$inferSelect | undefined) {
+  function decode(
+    row: typeof units.$inferSelect | undefined,
+  ): PublicationState<T> {
     if (!row) throw new PublicationError("Innehållet saknas.", 404);
     return {
       id: row.id,
@@ -57,7 +76,7 @@ export function publicationStore<T>(
         );
       const working = await prepare(row.working, tx);
       // Reference validation locks immutable media for the whole draft transaction.
-      await contract.validateReferences(working, tx);
+      await contract.validateReferences?.(working, tx);
       const [updated] = await tx
         .update(units)
         .set({ working, version: expected + 1, savedAt: new Date() })
@@ -89,7 +108,7 @@ export function publicationStore<T>(
           })
           .onConflictDoNothing()
           .returning({ id: units.id });
-        if (created) await contract.validateReferences(value, tx);
+        if (created) await contract.validateReferences?.(value, tx);
       });
     },
     async publishedList() {
@@ -184,7 +203,7 @@ export function publicationStore<T>(
       const value = row.working;
       const parsed = contract.parse(value);
       contract.validatePublication?.(parsed);
-      await contract.validateReferences(parsed, tx);
+      await contract.validateReferences?.(parsed, tx);
       const [updated] = await tx
         .update(units)
         .set({

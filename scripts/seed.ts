@@ -1,27 +1,34 @@
-import { frontPageContract, frontPageId } from "../src/lib/front-page/contract";
-import { aboutContract, aboutId } from "../src/lib/about/contract";
-import { originalAbout } from "../src/content/about-import";
-import { originalFrontPage } from "../src/content/front-page-import";
+import {
+  frontPageContract,
+  frontPageId,
+} from "../src/features/front-page/contract";
+import { aboutContract, aboutId } from "../src/features/about/contract";
+import { originalAbout } from "../src/features/about/seed";
+import { originalFrontPage } from "../src/features/front-page/seed";
 import { importHeroImage } from "./import-hero-image";
-import { faqsContract, faqsId } from "../src/lib/faqs/contract";
-import { originalFaqs } from "../src/content/faqs-import";
-import { choirContract } from "../src/lib/choirs/contract";
-import { originalChoirs } from "../src/content/choir-import";
+import { faqsContract, faqsId } from "../src/features/faqs/contract";
+import { originalFaqs } from "../src/features/faqs/seed";
+import { choirContract } from "../src/features/choirs/contract";
+import { originalChoirs } from "../src/features/choirs/seed";
 import { importChoirImages } from "./import-choir-images";
-import { contactsPageContract, contactsId } from "../src/lib/contacts/contract";
-import { originalContactsPage } from "../src/content/contacts-import";
+import {
+  contactsPageContract,
+  contactsId,
+} from "../src/features/contacts/contract";
+import { originalContactsPage } from "../src/features/contacts/seed";
 import {
   recruitmentContract,
   recruitmentId,
-} from "../src/lib/recruitment/contract";
-import { originalRecruitment } from "../src/content/recruitment-import";
+} from "../src/features/recruitment/contract";
+import { originalRecruitment } from "../src/features/recruitment/seed";
 import { eq } from "drizzle-orm";
 import { concerts, performances, publicationUnits } from "../src/db/schema";
 import { createDatabase } from "../src/db/client";
 import { publicationStore } from "../src/lib/publication/store";
-import { concertContract, concertId } from "../src/lib/concerts/contract";
-import { originalConcert } from "../src/content/concert-import";
+import { concertContract, concertId } from "../src/features/concerts/contract";
+import { originalConcert } from "../src/features/concerts/seed";
 import { importConcertImage } from "./import-concert-image";
+
 const { db, close } = createDatabase(process.env.DATABASE_URL!);
 try {
   const existing = await db.select().from(publicationUnits);

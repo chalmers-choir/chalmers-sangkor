@@ -5,23 +5,30 @@ import { get, put } from "@vercel/blob";
 import { eq } from "drizzle-orm";
 import { createDatabase } from "../../src/db/client";
 import { mediaVersions } from "../../src/db/schema";
-import type { ChoirContent } from "../../src/lib/choirs/contract";
-import type { ConcertContent } from "../../src/lib/concerts/contract";
-import type { ContactsPageContent } from "../../src/lib/contacts/contract";
-import type { FrontPageContent } from "../../src/lib/front-page/contract";
-import { imageAddress, type LibraryImage } from "../../src/lib/media/contract";
-import { privateStorage } from "../../src/lib/media/storage";
-import { mediaStore } from "../../src/lib/media/store";
+import type { ChoirContent } from "../../src/features/choirs/contract";
+import type { ConcertContent } from "../../src/features/concerts/contract";
+import type { ContactsPageContent } from "../../src/features/contacts/contract";
+import type { FrontPageContent } from "../../src/features/front-page/contract";
+import {
+  imageAddress,
+  type LibraryImage,
+} from "../../src/features/media/contract";
+import { privateStorage } from "../../src/features/media/storage";
+import { mediaStore } from "../../src/features/media/store";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 import { signInOwner } from "./owner-session";
+
 const base = process.env.SITE_URL!;
+
 let ownerCookie: string | undefined;
+
 async function login() {
   if (ownerCookie) return ownerCookie;
   ownerCookie = await signInOwner();
   return ownerCookie;
 }
+
 async function post(
   path: string,
   body: unknown,
@@ -180,8 +187,9 @@ test("owner direct uploads bind immutable keys and real SDK signatures before co
   // seam, then exercise the actual owner visibility HTTP boundary and delivery.
   const { createDatabase } = await import("../../src/db/client");
   const { publicationStore } = await import("../../src/lib/publication/store");
-  const { concertContract } = await import("../../src/lib/concerts/contract");
-  const { originalConcert } = await import("../../src/content/concert-import");
+  const { concertContract } =
+    await import("../../src/features/concerts/contract");
+  const { originalConcert } = await import("../../src/features/concerts/seed");
   const database = createDatabase(process.env.DATABASE_URL!);
   const fixture = `concert:media-${prepared.id}`;
   try {
@@ -210,7 +218,7 @@ test("owner direct uploads bind immutable keys and real SDK signatures before co
       "public, max-age=120, s-maxage=60, must-revalidate",
     );
     const hidden = await post(
-      "/api/admin/concert/",
+      "/api/admin/concerts/",
       { operation: "hide", id: fixture, expected: state.version },
       cookie,
     );
@@ -222,7 +230,7 @@ test("owner direct uploads bind immutable keys and real SDK signatures before co
     expect(withdrawn.status).toBe(404);
     expect(withdrawn.headers.get("cache-control")).toContain("no-store");
     const shown = await post(
-      "/api/admin/concert/",
+      "/api/admin/concerts/",
       { operation: "show", id: fixture, expected: state.version },
       cookie,
     );
@@ -232,14 +240,14 @@ test("owner direct uploads bind immutable keys and real SDK signatures before co
     expect(
       (
         await post(
-          "/api/admin/concert/",
+          "/api/admin/concerts/",
           { operation: "restore", id: fixture, expected: state.version },
           cookie,
         )
       ).status,
     ).toBe(422);
     await post(
-      "/api/admin/concert/",
+      "/api/admin/concerts/",
       { operation: "hide", id: fixture, expected: state.version },
       cookie,
     );
@@ -494,7 +502,7 @@ test("all four image save paths capture library attribution and keep it on uncha
       [label.alt, label.credit],
     );
     const checkConcert = await select<ConcertContent>(
-      "/api/admin/concert/",
+      "/api/admin/concerts/",
       (draft) => ({
         ...draft,
         image: address,

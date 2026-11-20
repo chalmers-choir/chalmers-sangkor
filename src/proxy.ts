@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
+
 // Privacy headers are independent of authorization, which stays beside each operation.
 export async function proxy(request: NextRequest) {
   if (
@@ -23,6 +24,7 @@ export async function proxy(request: NextRequest) {
   response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
   return response;
 }
+
 export const config = {
   matcher: ["/admin/:path*", "/api/admin/:path*"],
 };

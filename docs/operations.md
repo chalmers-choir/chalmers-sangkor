@@ -61,7 +61,7 @@ not assume a provider retention or point-in-time capability without confirming
 it for the chosen account. Loss of matching bytes cannot be repaired by a DB dump.
 
 The following local drill uses two **new** disposable databases. It never targets
-an existing Compose volume. The dump and fixture contain test data only. Run
+an existing database. The dump and fixture contain test data only. Run
 from the repository with Docker running; retain the source's fixture token until
 cleanup. The target must be empty: never restore over an existing database.
 

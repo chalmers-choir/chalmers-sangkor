@@ -1,1 +1,1 @@
-export { default } from "@/app/admin/AdminLoading";
+export { default } from "@/components/admin/AdminLoading";

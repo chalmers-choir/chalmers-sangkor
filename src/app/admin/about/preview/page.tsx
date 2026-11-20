@@ -1,9 +1,9 @@
-import Link from "@/app/admin/AdminLink";
+import { PreviewNotice } from "@/components/admin/PreviewNotice";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { CskAbout } from "@/components/CskAbout";
+import { CskAbout } from "@/features/about/CskAbout";
 import { AdminAccessError } from "@/lib/auth/server";
-import { ownerAbout } from "@/lib/about/server";
+import { ownerAbout } from "@/features/about/server";
 
 export const metadata = {
   title: "Förhandsvisning av Chalmers Sångkör",
@@ -17,11 +17,9 @@ export default async function AboutPreview() {
   });
   return (
     <>
-      <aside className="preview-notice">
-        <strong>Förhandsvisning · Om Chalmers Sångkör</strong>
-        <p>Sparat utkast, version {state.version}.</p>
-        <Link href="/admin/about/">Tillbaka till redigeringen</Link>
-      </aside>
+      <PreviewNotice title="Om Chalmers Sångkör" backHref="/admin/about/">
+        Sparat utkast, version {state.version}.
+      </PreviewNotice>
       <CskAbout content={state.working} />
     </>
   );

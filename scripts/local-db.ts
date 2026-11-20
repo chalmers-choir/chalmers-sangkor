@@ -7,12 +7,14 @@ const [action, directory = ".local"] = process.argv.slice(2);
 const root = resolve(directory);
 const stateFile = join(root, "state.json");
 const label = "se.chalmers.sangkor.disposable";
+
 type State = {
   container: string;
   token: string;
   databasePort: number;
   appPort: number;
 };
+
 async function docker(...args: string[]) {
   const child = Bun.spawn(["docker", ...args], {
     stdout: "pipe",
@@ -26,6 +28,7 @@ async function docker(...args: string[]) {
     );
   return output.trim();
 }
+
 async function readState(): Promise<State | null> {
   try {
     return JSON.parse(await readFile(stateFile, "utf8"));
@@ -34,6 +37,7 @@ async function readState(): Promise<State | null> {
     throw error;
   }
 }
+
 async function freePort() {
   const server = createServer();
   await new Promise<void>((done, reject) => {
@@ -46,6 +50,7 @@ async function freePort() {
   );
   return port;
 }
+
 async function verify(state: State) {
   if (!/^choir-disposable-[a-f0-9-]+$/.test(state.container))
     throw new Error("Refusing unrecognized container.");
@@ -58,6 +63,7 @@ async function verify(state: State) {
   if (token !== state.token)
     throw new Error("Refusing cleanup: resource ownership does not match.");
 }
+
 let operationLock: Awaited<ReturnType<typeof open>> | undefined;
 try {
   await mkdir(root, { recursive: true, mode: 0o700 });

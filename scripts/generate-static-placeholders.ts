@@ -12,6 +12,6 @@ for (const name of (await readdir("public/images")).sort()) {
     `data:image/webp;base64,${image.toString("base64")}`;
 }
 await writeFile(
-  "src/lib/media/static-placeholders.json",
+  "src/features/media/static-placeholders.json",
   JSON.stringify(placeholders, null, 2) + "\n",
 );

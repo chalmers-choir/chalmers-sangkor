@@ -4,14 +4,17 @@ import { publicationStore } from "../../src/lib/publication/store";
 import {
   frontPageContract,
   frontPageId,
-} from "../../src/lib/front-page/contract";
-import { choirContract } from "../../src/lib/choirs/contract";
-import { originalHeroImage } from "../../src/content/front-page-import";
-import { originalChoirImages } from "../../src/content/choir-import";
-import { mediaStore } from "../../src/lib/media/store";
-import { privateStorage } from "../../src/lib/media/storage";
+} from "../../src/features/front-page/contract";
+import { choirContract } from "../../src/features/choirs/contract";
+import { originalHeroImage } from "../../src/features/front-page/seed";
+import { originalChoirImages } from "../../src/features/choirs/seed";
+import { mediaStore } from "../../src/features/media/store";
+import { privateStorage } from "../../src/features/media/storage";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
+
+// Retires the seeded images and edits shared units, so it needs a database of
+// its own. test:server does not run it.
 
 test("repeated seed preserves edited units after their original images are retired", async () => {
   const connection = createDatabase(process.env.DATABASE_URL!);
@@ -45,7 +48,12 @@ test("repeated seed preserves edited units after their original images are retir
       expect((await library.remove(id)).removed).toBe(true);
     setSystemTime();
     const seed = Bun.spawn(
-      ["bun", "--preload", "./tests/media/blob-preload.cjs", "scripts/seed.ts"],
+      [
+        "bun",
+        "--preload",
+        "./tests/support/blob-preload.cjs",
+        "scripts/seed.ts",
+      ],
       { env: process.env, stdout: "ignore", stderr: "inherit" },
     );
     expect(await seed.exited).toBe(0);

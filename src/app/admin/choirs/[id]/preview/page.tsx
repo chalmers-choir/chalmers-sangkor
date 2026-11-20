@@ -1,14 +1,16 @@
-import Link from "@/app/admin/AdminLink";
+import { PreviewNotice } from "@/components/admin/PreviewNotice";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminAccessError } from "@/lib/auth/server";
-import { ownerChoir } from "@/lib/choirs/server";
+import { ownerChoir } from "@/features/choirs/server";
 import { choirs } from "@/content/site";
-import { ChoirAbout } from "@/components/ChoirAbout";
+import { ChoirAbout } from "@/features/choirs/ChoirAbout";
+
 export const metadata = {
   title: "Förhandsvisning av kör",
   robots: { index: false, follow: false },
 };
+
 export default async function ChoirPreview({
   params,
 }: {
@@ -22,11 +24,9 @@ export default async function ChoirPreview({
   const choir = choirs.find((c) => c.id === id)!;
   return (
     <>
-      <aside className="preview-notice">
-        <strong>Förhandsvisning · {choir.name}</strong>
-        <p>Sparat utkast, version {state.version}.</p>
-        <Link href={`/admin/choirs/${id}/`}>Tillbaka till redigeringen</Link>
-      </aside>
+      <PreviewNotice title={choir.name} backHref={`/admin/choirs/${id}/`}>
+        Sparat utkast, version {state.version}.
+      </PreviewNotice>
       <ChoirAbout choir={{ ...choir, ...state.working }} preview />
     </>
   );
