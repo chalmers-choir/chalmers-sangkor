@@ -14,23 +14,12 @@ import { privateStorage } from "../../src/lib/media/storage";
 import { mediaStore } from "../../src/lib/media/store";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
-const base = process.env.BETTER_AUTH_URL!;
+import { signInOwner } from "./owner-session";
+const base = process.env.SITE_URL!;
 let ownerCookie: string | undefined;
 async function login() {
   if (ownerCookie) return ownerCookie;
-  const response = await fetch(`${base}/api/auth/sign-in/email/`, {
-    method: "POST",
-    headers: { Origin: base, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      email: "owner@example.test",
-      password: "Disposable owner password 42!",
-    }),
-  });
-  expect(response.status).toBe(200);
-  ownerCookie = response.headers
-    .getSetCookie()
-    .map((cookie) => cookie.split(";")[0])
-    .join("; ");
+  ownerCookie = await signInOwner();
   return ownerCookie;
 }
 async function post(

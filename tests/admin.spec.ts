@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { ownerSignInCode, signIn } from "./sign-in";
 
 test("owner signs in, opens private administration and signs out", async ({
   page,
@@ -9,11 +10,10 @@ test("owner signs in, opens private administration and signs out", async ({
     path: `.local/screenshots/${testInfo.project.name}-login.png`,
     fullPage: true,
   });
-  await page.getByLabel("E-postadress").fill("owner@example.test");
-  await page
-    .getByLabel("Lösenord", { exact: true })
-    .fill("Disposable owner password 42!");
-  await page.getByRole("button", { name: "Logga in", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Logga in som ägare" }),
+  ).toHaveCount(0);
+  await signIn(page);
   await expect(
     page.getByRole("heading", { name: "Administrera webbplatsen" }),
   ).toBeVisible();
@@ -41,26 +41,27 @@ test("owner signs in, opens private administration and signs out", async ({
   expect((await page.request.get("/api/admin/session/")).status()).toBe(401);
 });
 
-test("login never puts credentials in the URL when JavaScript is unavailable", async ({
+test("login works without JavaScript and never puts the code in the URL", async ({
   browser,
 }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto(process.env.BETTER_AUTH_URL + "/admin/login/");
+  await page.goto(process.env.SITE_URL + "/admin/login/");
   const submits: { url: string; method: string }[] = [];
   page.on("request", (request) => {
     if (request.isNavigationRequest())
       submits.push({ url: request.url(), method: request.method() });
   });
-  await page.getByLabel("E-postadress").fill("owner@example.test");
-  await page
-    .getByLabel("Lösenord", { exact: true })
-    .fill("Disposable owner password 42!");
+  await page.getByLabel("Inloggningskod").fill(ownerSignInCode());
   await page.getByRole("button", { name: "Logga in", exact: true }).click();
-  await page.waitForLoadState();
+  // Streamed admin content needs JavaScript to show, so check the session itself.
+  await expect(page).toHaveURL(/\/admin\/$/);
+  expect(
+    (
+      await context.request.get(process.env.SITE_URL + "/api/admin/session/")
+    ).status(),
+  ).toBe(200);
   expect(submits[0].method).toBe("POST");
-  expect(submits.every((request) => !request.url.includes("password="))).toBe(
-    true,
-  );
+  expect(submits.every((request) => !request.url.includes("code="))).toBe(true);
   await context.close();
 });

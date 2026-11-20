@@ -1,15 +1,12 @@
 import "server-only";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
-import {
-  authServices,
-  requireWebsiteOwner,
-  AdminAccessError,
-} from "@/lib/auth/server";
+import { serverDatabase } from "@/db/server";
+import { requireWebsiteOwner, AdminAccessError } from "@/lib/auth/server";
 import { PublicationError } from "@/lib/publication/store";
 import { mediaStore } from "./store";
 import { privateStorage } from "./storage";
 export function library() {
-  return mediaStore(authServices().db, privateStorage);
+  return mediaStore(serverDatabase(), privateStorage);
 }
 export async function ownerImages(headers: Headers) {
   await requireWebsiteOwner(headers);
@@ -17,10 +14,7 @@ export async function ownerImages(headers: Headers) {
 }
 export async function ownerMediaWrite(request: Request) {
   await requireWebsiteOwner(request.headers);
-  if (
-    request.headers.get("origin") !==
-    new URL(process.env.BETTER_AUTH_URL!).origin
-  )
+  if (request.headers.get("origin") !== new URL(process.env.SITE_URL!).origin)
     throw new AdminAccessError(403);
 }
 export function mediaFailure(error: unknown) {

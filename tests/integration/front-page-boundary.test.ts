@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
-const base = process.env.BETTER_AUTH_URL!;
+import { signInOwner } from "./owner-session";
+const base = process.env.SITE_URL!;
 test("front page composes, previews privately, publishes as one unit without leaking shared drafts", async () => {
   expect((await fetch(base + "/api/admin/front-page/")).status).toBe(401);
   for (const operation of ["save", "publish", "restore", "refresh"]) {
@@ -19,21 +20,11 @@ test("front page composes, previews privately, publishes as one unit without lea
     redirect: "manual",
   });
   expect(denied.status).toBe(307);
-  const login = await fetch(base + "/api/auth/sign-in/email/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Origin: base },
-    body: JSON.stringify({
-      email: "owner@example.test",
-      password: "Disposable owner password 42!",
-    }),
-  });
+  const cookie = await signInOwner();
   const headers = {
     "Content-Type": "application/json",
     Origin: base,
-    Cookie: login.headers
-      .getSetCookie()
-      .map((v) => v.split(";")[0])
-      .join("; "),
+    Cookie: cookie,
   };
   const read = async () =>
     (await fetch(base + "/api/admin/front-page/", { headers })).json();
@@ -133,21 +124,11 @@ test("front page composes, previews privately, publishes as one unit without lea
 });
 
 test("hero image selection snapshots library attribution and protects retained versions", async () => {
-  const login = await fetch(base + "/api/auth/sign-in/email/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Origin: base },
-    body: JSON.stringify({
-      email: "owner@example.test",
-      password: "Disposable owner password 42!",
-    }),
-  });
+  const cookie = await signInOwner();
   const headers = {
     "Content-Type": "application/json",
     Origin: base,
-    Cookie: login.headers
-      .getSetCookie()
-      .map((v) => v.split(";")[0])
-      .join("; "),
+    Cookie: cookie,
   };
   const read = async () =>
     (await fetch(base + "/api/admin/front-page/", { headers })).json();

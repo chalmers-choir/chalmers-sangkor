@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { instant } from "@next/playwright";
+import { signIn } from "./sign-in";
 
 test.skip(
   process.env.EXPOSE_TESTING_API !== "1",
@@ -40,11 +41,7 @@ test("admin navigation shows a loading state while the editor loads", async ({
   page,
 }) => {
   await page.goto("/admin/login/");
-  await page.getByLabel("E-postadress").fill("owner@example.test");
-  await page
-    .getByLabel("Lösenord", { exact: true })
-    .fill("Disposable owner password 42!");
-  await page.getByRole("button", { name: "Logga in", exact: true }).click();
+  await signIn(page);
   const link = page.getByRole("link", { name: "Startsida", exact: true });
   await expect(link).toBeVisible();
   await instant(page, async () => {

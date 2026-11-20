@@ -1,12 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signIn as completeLogin } from "./sign-in";
 
 async function signIn(page: Page) {
   await page.goto("/admin/login/");
-  await page.getByLabel("E-postadress").fill("owner@example.test");
-  await page
-    .getByLabel("Lösenord", { exact: true })
-    .fill("Disposable owner password 42!");
-  await page.getByRole("button", { name: "Logga in", exact: true }).click();
+  await completeLogin(page);
   await expect(page).toHaveURL(/\/admin\/$/);
 }
 

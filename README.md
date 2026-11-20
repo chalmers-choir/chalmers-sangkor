@@ -18,14 +18,16 @@ bun install --frozen-lockfile
 bun run local:up
 bun --env-file=.local/runtime.env run db:migrate
 bun run local:media seed
-bun --env-file=.local/runtime.env run owner create you@example.com
 bun run local:media dev
 ```
 
 `local:up` prints the application port and writes a permission-restricted,
-ignored `.local/runtime.env`. Open its `BETTER_AUTH_URL` and add `/admin/` for
-login. The owner command prompts twice for a hidden password (12–128 characters).
-No real owner is created by install, build, start, migration or seed.
+ignored `.local/runtime.env`. Open its `SITE_URL` and add `/admin/` for
+login, then choose **Logga in som ägare** under Utvecklingsinloggning. The
+buttons appear only under `next dev` with `CHOIR_DEV_SIGN_IN=true` (written by
+`local:up`) and a local `DATABASE_URL`; the first click seeds a local owner, and
+**Logga in utan behörighet** exercises the 403 path. No real owner is created by
+install, build, start, migration or seed.
 
 ```sh
 bun run local:status
@@ -98,31 +100,31 @@ bun --env-file=.local/runtime.env run start
 bun --env-file=.local/runtime.env run check:server
 ```
 
-Deploy the server build to Vercel only after the checks in [operations](docs/operations.md), using a separate Neon database and explicit `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` and `DATABASE_URL`. This is not a static
+Deploy the server build to Vercel only after the checks in [operations](docs/operations.md), using a separate Neon database and explicit `SITE_URL` and `DATABASE_URL`. This is not a static
 export; `out/` is no longer produced. Normal builds neither seed nor connect to
 the database and use local fonts/photos. No production deployment or domain
 switch has occurred. Hosted login/media/publication proof remains a later gate.
 
-## Owner setup and recovery
+## Owner sign-in
 
-Public registration is disabled. Identity records and the single website-owner
-permission are separate; signing in alone never grants website administration.
-Implicit account linking is disabled. OIDC is future work.
+There are no passwords and no public registration. An operator creates the
+single owner once, then issues a single-use sign-in code whenever the owner
+needs to log in:
 
 ```sh
-bun --env-file=.local/runtime.env run owner reset-password you@example.com
+bun --env-file=.local/runtime.env run owner create you@example.com
+bun --env-file=.local/runtime.env run owner sign-in-code you@example.com
+bun --env-file=.local/runtime.env run owner revoke-sessions you@example.com
 ```
 
-Recovery requires the exact existing owner's email, prompts for a hidden new
-password, uses Better Auth's password hashing, updates transactionally and
-revokes all existing sessions. A second owner creation is refused. Unknown
-emails do not acquire permission or change credentials. Store deployment secrets
-outside Git. Use a fresh random `BETTER_AUTH_SECRET` of at least 32 characters
-and an HTTPS `BETTER_AUTH_URL` in hosted environments. Never pass a password as
-an argument or environment variable. For controlled automation only,
-`--password-stdin` accepts one password line from a protected pipe; passwords
-are never printed by the command. Email recovery is deferred until mail delivery
-is configured.
+A code is 12 characters (60 bits), valid for 15 minutes, used once, and
+replaced by the next code issued; only its SHA-256 is stored. Sessions last 8
+hours in an HttpOnly cookie, and only the token's SHA-256 is stored.
+`revoke-sessions` ends every session and outstanding code. Signing in alone never
+grants administration: permission is a separate single-owner row. Identities are
+keyed by issuer and subject, so CSK Hub OIDC can be added as another issuer later.
+Use an HTTPS `SITE_URL` in hosted environments; the cookie is then `__Host-`
+prefixed and `Secure`.
 
 Every admin endpoint must call `requireWebsiteOwner` beside the protected
 operation. Layout redirects and privacy headers do not authorize data access.

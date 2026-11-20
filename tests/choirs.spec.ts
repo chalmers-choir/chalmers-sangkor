@@ -1,11 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { signIn } from "./sign-in";
 test("owner edits, previews, publishes one choir", async ({ page }, info) => {
   await page.goto("/admin/login/");
-  await page.getByLabel("E-postadress").fill("owner@example.test");
-  await page
-    .getByLabel("Lösenord", { exact: true })
-    .fill("Disposable owner password 42!");
-  await page.getByRole("button", { name: "Logga in", exact: true }).click();
+  await signIn(page);
   await page.getByRole("link", { name: "Körer", exact: true }).click();
   await page
     .getByRole("listitem")

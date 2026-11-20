@@ -125,7 +125,6 @@ For a manual local editor, first create a disposable database and migrate it:
 bun run local:up
 bun --env-file=.local/runtime.env run db:migrate
 bun run local:media seed
-# Create a disposable owner using the documented owner command.
 bun run local:media dev
 ```
 
@@ -158,8 +157,7 @@ store to verify:
 
 No production deployment, store provisioning or domain switch was performed.
 
-Before the same preview is considered ready, configure its own HTTPS auth URL and
-secret, isolated database and private store, and reachable callback; verify owner
+Before the same preview is considered ready, configure its own HTTPS `SITE_URL`, isolated database and private store, and reachable callback; verify owner
 login, non-owner denial, editing and publication across each editor, public URLs
 and metadata at desktop/mobile widths. Record the deployment revision, test date,
 results and named resources without credentials. Remove only those named preview

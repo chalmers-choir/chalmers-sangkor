@@ -6,11 +6,10 @@ been performed.
 
 ## Environments and deployment
 
-Keep local, preview and production in separate databases, private Blob stores,
-auth secrets and auth base URLs. Preview must use isolated test content and an
-HTTPS `BETTER_AUTH_URL` matching its deployment. Store credentials in the host's
-secret manager, never in Git, logs or browser variables. Use unique random
-`BETTER_AUTH_SECRET` values of at least 32 characters. Restrict access to each
+Keep local, preview and production in separate databases, private Blob stores
+and site URLs. Preview must use isolated test content and an
+HTTPS `SITE_URL` matching its deployment. Store credentials in the host's
+secret manager, never in Git, logs or browser variables. Restrict access to each
 store, database and deployment environment. Confirm the runtime role has the
 read/write permissions required by the application and the migration role can
 apply the reviewed DDL; validate grants in the target environment.
@@ -38,18 +37,18 @@ uses the same variable with its own local connection.
    public pages and publications. Complete the deferred real preview checklist
    in [private-media.md](private-media.md) before launch.
 
-Owner creation and password recovery must be performed by an authorized operator
-in a protected environment connected to the intended database. `owner create`
-refuses a second owner; `owner reset-password` needs the exact existing email,
-revokes sessions and does not grant an unknown user permission. Passwords are
-prompted without echo; do not put passwords in arguments or environment variables.
-The optional `--password-stdin` is for a protected pipe. There is no email-based
-recovery yet; protect access to the administrative connection and backup.
+Owner creation and sign-in codes must be issued by an authorized operator in a
+protected environment connected to the intended database. `owner create`
+refuses a second owner; `owner sign-in-code` and `owner revoke-sessions` need the
+exact existing owner email and never grant an unknown identity permission. Pass
+a code to the owner over a channel you trust; it expires after 15 minutes. Every
+owner login therefore needs an operator until CSK Hub sign-in exists; protect
+access to the administrative connection and backup.
 
 ## Backup and isolated restore drill
 
 A PostgreSQL custom-format `pg_dump` is a consistent database snapshot. It
-contains sensitive content, password hashes and sessions: encrypt it, restrict
+contains sensitive content and session digests: encrypt it, restrict
 access, set retention, and test recovery. It does **not** contain Blob bytes.
 Keep a separately protected backup of every required original using its immutable
 object key, including versions referenced by drafts, visible or hidden current
@@ -84,7 +83,7 @@ bun --env-file="$dst/runtime.env" run db:check
 docker exec "$source_container" pg_dump -U choir -d choir --no-owner --no-privileges | sed '/^\\restrict /d; /^\\unrestrict /d' > "$src/compare.sql"
 docker exec "$target_container" pg_dump -U choir -d choir --no-owner --no-privileges | sed '/^\\restrict /d; /^\\unrestrict /d' > "$dst/compare.sql"
 cmp "$src/compare.sql" "$dst/compare.sql"
-bun --env-file="$dst/runtime.env" run owner reset-password owner@example.test
+bun --env-file="$dst/runtime.env" run owner sign-in-code owner@example.test
 ```
 
 The comparison removes only PostgreSQL's random `\restrict` and `\unrestrict`
@@ -92,7 +91,7 @@ lines. It covers schema, publications, owner permission and
 media-reference rows; it does not verify object bytes or browser delivery. Check
 those separately with the matching private originals, login and public/owner media
 requests in an isolated environment. The local drill has been exercised with
-PostgreSQL 18, including identical normalized dumps and owner password recovery;
+PostgreSQL 18, including identical normalized dumps and owner sign-in code issuance;
 this is not a hosted restore test.
 
 After stopping any drill server, remove only its owned resources and sensitive

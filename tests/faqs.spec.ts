@@ -1,13 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { signIn } from "./sign-in";
 test("owner edits, orders, previews, publishes FAQs", async ({
   page,
 }, info) => {
   await page.goto("/admin/login/");
-  await page.getByLabel("E-postadress").fill("owner@example.test");
-  await page
-    .getByLabel("Lösenord", { exact: true })
-    .fill("Disposable owner password 42!");
-  await page.getByRole("button", { name: "Logga in", exact: true }).click();
+  await signIn(page);
   await page.getByRole("link", { name: "Vanliga frågor" }).click();
   const baseline = await (await page.request.get("/api/admin/faqs/")).json();
   const question = `Fråga ${info.project.name} ${Date.now()}?`;

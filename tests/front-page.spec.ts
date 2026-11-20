@@ -1,13 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { signIn } from "./sign-in";
 test("owner composes the fixed-hero homepage, previews, publishes", async ({
   page,
 }, info) => {
   await page.goto("/admin/login/");
-  await page.getByLabel("E-postadress").fill("owner@example.test");
-  await page
-    .getByLabel("Lösenord", { exact: true })
-    .fill("Disposable owner password 42!");
-  await page.getByRole("button", { name: "Logga in", exact: true }).click();
+  await signIn(page);
   await page.getByRole("link", { name: "Startsida", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/front-page\/$/);
   const before = await (
