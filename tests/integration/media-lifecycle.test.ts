@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { eq, inArray } from "drizzle-orm";
 import { mediaVersions, publicationUnits } from "../../src/db/schema";
 import { createDatabase } from "../../src/db/client";
-import { mediaStore } from "../../src/lib/media/store";
+import { mediaStore } from "../../src/features/media/store";
 import {
   publicationStore,
   type PublicationContract,
@@ -11,7 +11,7 @@ import {
 import {
   imageAttribution,
   validateImageReference,
-} from "../../src/lib/media/reference";
+} from "../../src/features/media/reference";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 // Typed restorable shared-unit fixture: no concert restore or editor controls.

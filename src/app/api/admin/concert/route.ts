@@ -3,7 +3,7 @@ import {
   ownerConcert,
   ownerConcerts,
   mutateConcert,
-} from "@/lib/concerts/server";
+} from "@/features/concerts/server";
 import { PublicationError } from "@/lib/publication/store";
 import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
 function failure(error: unknown) {

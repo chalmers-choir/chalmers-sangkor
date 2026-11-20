@@ -1,4 +1,4 @@
-import Link from "@/app/admin/AdminLink";
+import Link from "@/components/admin/AdminLink";
 import { Pencil } from "lucide-react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";

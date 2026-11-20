@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { readPublishedRecruitment } from "@/lib/recruitment/server";
-import { RecruitmentPage } from "@/components/RecruitmentPage";
+import { readPublishedRecruitment } from "@/features/recruitment/server";
+import { RecruitmentPage } from "@/features/recruitment/RecruitmentPage";
 export const metadata: Metadata = {
   title: "Sök till kören",
   description:

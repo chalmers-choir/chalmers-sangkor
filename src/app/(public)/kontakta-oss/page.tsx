@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { readPublishedContacts } from "@/lib/contacts/server";
-import { originalContacts } from "@/content/contacts-import";
-import { ContactsPage } from "@/components/ContactsPage";
+import { readPublishedContacts } from "@/features/contacts/server";
+import { originalContacts } from "@/features/contacts/seed";
+import { ContactsPage } from "@/features/contacts/ContactsPage";
 export const metadata: Metadata = {
   title: "Boka & kontakta oss",
   description:

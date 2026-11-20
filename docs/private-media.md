@@ -95,7 +95,7 @@ the optimizer caches them using the source lifetime with a 60-second minimum.
 The first request for a size can therefore incur a conversion. A tiny cached
 blur placeholder is generated from each published media version and embedded in
 the rendered page; a replacement version generates a new placeholder. Static
-photo placeholders are recorded in `src/lib/media/static-placeholders.json`;
+photo placeholders are recorded in `src/features/media/static-placeholders.json`;
 run `bun run media:placeholders` after changing files in `public/images`.
 Authenticated previews bypass the optimizer and never expose a draft via its
 shared cache.

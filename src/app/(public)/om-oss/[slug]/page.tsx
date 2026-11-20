@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { choirs } from "@/content/site";
-import { readPublishedChoirs } from "@/lib/choirs/server";
-import { historyPageForSlug, historyRoutes } from "@/content/history";
-import { HistoryPage } from "@/components/HistoryPage";
-import { ChoirAbout } from "@/components/ChoirAbout";
+import { readPublishedChoirs } from "@/features/choirs/server";
+import { historyPageForSlug, historyRoutes } from "@/features/history/pages";
+import { HistoryPage } from "@/features/history/HistoryPage";
+import { ChoirAbout } from "@/features/choirs/ChoirAbout";
 export function generateStaticParams() {
   return [
     ...historyRoutes.map((page) => ({ slug: page.slug })),

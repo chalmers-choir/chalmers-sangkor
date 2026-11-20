@@ -1,5 +1,5 @@
 import { invalidatePublication } from "@/lib/publication/invalidate";
-import { ownerChoir, mutateChoir } from "@/lib/choirs/server";
+import { ownerChoir, mutateChoir } from "@/features/choirs/server";
 import { PublicationError } from "@/lib/publication/store";
 import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
 function failure(error: unknown) {

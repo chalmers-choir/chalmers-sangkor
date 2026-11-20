@@ -1,5 +1,5 @@
 import { invalidatePublication } from "@/lib/publication/invalidate";
-import { ownerFaqs, mutateFaqs } from "@/lib/faqs/server";
+import { ownerFaqs, mutateFaqs } from "@/features/faqs/server";
 import { PublicationError } from "@/lib/publication/store";
 import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
 function failure(error: unknown) {

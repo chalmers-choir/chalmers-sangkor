@@ -151,8 +151,8 @@ test("a second concert draft remains private when the existing concert is publis
   const { createDatabase } = await import("../../src/db/client");
   const { publicationStore } = await import("../../src/lib/publication/store");
   const { concertContract, concertId } =
-    await import("../../src/lib/concerts/contract");
-  const { originalConcert } = await import("../../src/content/concert-import");
+    await import("../../src/features/concerts/contract");
+  const { originalConcert } = await import("../../src/features/concerts/seed");
   const connection = createDatabase(process.env.DATABASE_URL!);
   try {
     const store = publicationStore(connection.db, "concert", concertContract);

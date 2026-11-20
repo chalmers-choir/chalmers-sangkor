@@ -4,8 +4,8 @@ import {
   bannerContract,
   bannerTextColor,
   defaultBanner,
-} from "../src/lib/banner/contract";
-import { TemporaryBanner } from "../src/components/TemporaryBanner";
+} from "../src/features/banner/contract";
+import { TemporaryBanner } from "../src/features/banner/TemporaryBanner";
 
 describe("temporary banner", () => {
   test("validates enabled content and safe destinations", () => {

@@ -1,11 +1,11 @@
 import { readFile } from "node:fs/promises";
 import type { PublicationDatabase } from "../src/lib/publication/store";
-import { mediaStore } from "../src/lib/media/store";
-import { privateStorage } from "../src/lib/media/storage";
+import { mediaStore } from "../src/features/media/store";
+import { privateStorage } from "../src/features/media/storage";
 import {
   originalFrontPage,
   originalHeroImage,
-} from "../src/content/front-page-import";
+} from "../src/features/front-page/seed";
 export async function importHeroImage(db: PublicationDatabase) {
   if (!process.env.BLOB_READ_WRITE_TOKEN)
     throw new Error(

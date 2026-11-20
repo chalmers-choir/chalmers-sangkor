@@ -1,10 +1,10 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminAccessError } from "@/lib/auth/server";
-import { ownerChoir } from "@/lib/choirs/server";
-import { ownerImages } from "@/lib/media/server";
+import { ownerChoir } from "@/features/choirs/server";
+import { ownerImages } from "@/features/media/server";
 import { choirs } from "@/content/site";
-import { ChoirEditor } from "./ChoirEditor";
+import { ChoirEditor } from "@/features/choirs/ChoirEditor";
 export default async function ChoirEditorPage({
   params,
 }: {

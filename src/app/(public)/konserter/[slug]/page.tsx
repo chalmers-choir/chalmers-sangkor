@@ -1,13 +1,13 @@
 import { site } from "@/content/site";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { ConcertDetail } from "@/components/ConcertDetail";
+import { ConcertDetail } from "@/features/concerts/ConcertDetail";
 import {
   readPublishedConcert,
   readPublishedConcerts,
   readConcertCollections,
-} from "@/lib/concerts/server";
-import { warmPublicImages } from "@/lib/media/warm-public";
+} from "@/features/concerts/server";
+import { warmPublicImages } from "@/features/media/warm-public";
 export async function generateStaticParams() {
   await warmPublicImages();
   return (await readPublishedConcerts()).map(({ slug }) => ({ slug }));

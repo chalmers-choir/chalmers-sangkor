@@ -1,5 +1,5 @@
-import { readPublishedBanner } from "@/lib/banner/server";
-import { TemporaryBanner } from "@/components/TemporaryBanner";
+import { readPublishedBanner } from "@/features/banner/server";
+import { TemporaryBanner } from "@/features/banner/TemporaryBanner";
 import { NavigationPrefetch } from "@/components/NavigationPrefetch";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";

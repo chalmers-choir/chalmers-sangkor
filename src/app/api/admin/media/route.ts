@@ -3,7 +3,7 @@ import {
   ownerMediaWrite,
   library,
   mediaFailure,
-} from "@/lib/media/server";
+} from "@/features/media/server";
 export async function GET(request: Request) {
   try {
     return Response.json(await ownerImages(request.headers));

@@ -4,12 +4,12 @@ import { publicationStore } from "../../src/lib/publication/store";
 import {
   frontPageContract,
   frontPageId,
-} from "../../src/lib/front-page/contract";
-import { choirContract } from "../../src/lib/choirs/contract";
-import { originalHeroImage } from "../../src/content/front-page-import";
-import { originalChoirImages } from "../../src/content/choir-import";
-import { mediaStore } from "../../src/lib/media/store";
-import { privateStorage } from "../../src/lib/media/storage";
+} from "../../src/features/front-page/contract";
+import { choirContract } from "../../src/features/choirs/contract";
+import { originalHeroImage } from "../../src/features/front-page/seed";
+import { originalChoirImages } from "../../src/features/choirs/seed";
+import { mediaStore } from "../../src/features/media/store";
+import { privateStorage } from "../../src/features/media/storage";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 

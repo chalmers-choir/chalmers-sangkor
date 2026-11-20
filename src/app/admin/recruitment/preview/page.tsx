@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "@/app/admin/AdminLink";
+import Link from "@/components/admin/AdminLink";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { ownerRecruitment } from "@/lib/recruitment/server";
+import { ownerRecruitment } from "@/features/recruitment/server";
 import { AdminAccessError } from "@/lib/auth/server";
-import { RecruitmentPage } from "@/components/RecruitmentPage";
-import { JoinBanner } from "@/components/JoinBanner";
+import { RecruitmentPage } from "@/features/recruitment/RecruitmentPage";
+import { JoinBanner } from "@/features/recruitment/JoinBanner";
 export const metadata: Metadata = {
   title: "Förhandsvisning av rekrytering",
   robots: { index: false, follow: false },

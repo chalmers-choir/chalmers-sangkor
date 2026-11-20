@@ -1,8 +1,8 @@
-import { readConcertCollections } from "@/lib/concerts/server";
+import { readConcertCollections } from "@/features/concerts/server";
 import { PageTransition } from "@/components/PageTransition";
 import type { Metadata } from "next";
 import { PageIntro } from "@/components/PageIntro";
-import { ConcertFeature } from "@/components/ConcertFeature";
+import { ConcertFeature } from "@/features/concerts/ConcertFeature";
 import { ActionLink } from "@/components/ActionLink";
 import { site } from "@/content/site";
 

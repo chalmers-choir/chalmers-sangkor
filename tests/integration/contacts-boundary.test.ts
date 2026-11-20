@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { ContactsPageContent } from "../../src/lib/contacts/contract";
+import type { ContactsPageContent } from "../../src/features/contacts/contract";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 import { signInOwner } from "./owner-session";

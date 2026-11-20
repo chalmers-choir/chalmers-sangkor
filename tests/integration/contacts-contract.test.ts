@@ -2,8 +2,8 @@ import { expect, test } from "bun:test";
 import {
   contactsContract,
   bookingContact,
-} from "../../src/lib/contacts/contract";
-import { originalContacts } from "../../src/content/contacts-import";
+} from "../../src/features/contacts/contract";
+import { originalContacts } from "../../src/features/contacts/seed";
 
 test("booking follows purpose after reordering and rejects ambiguous or unsafe contacts", () => {
   const reordered = contactsContract.parse([...originalContacts].reverse());

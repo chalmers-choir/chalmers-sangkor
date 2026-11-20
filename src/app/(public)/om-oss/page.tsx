@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { CskAbout } from "@/components/CskAbout";
-import { readPublishedAbout } from "@/lib/about/server";
-import { readPublishedRecruitment } from "@/lib/recruitment/server";
+import { CskAbout } from "@/features/about/CskAbout";
+import { readPublishedAbout } from "@/features/about/server";
+import { readPublishedRecruitment } from "@/features/recruitment/server";
 
 export const metadata: Metadata = {
   title: "Om kören",

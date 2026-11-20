@@ -3,7 +3,7 @@ import { mediaVersions } from "../../src/db/schema";
 import { expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { createDatabase } from "../../src/db/client";
-import { mediaStore } from "../../src/lib/media/store";
+import { mediaStore } from "../../src/features/media/store";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 test("only completed, decoded images enter the reusable library; completion retries preserve identity", async () => {
@@ -125,8 +125,9 @@ test("malformed bytes, claimed types and oversize images never become selectable
 });
 
 test("draft bytes are owner-only; concert hide revokes current delivery without discarding its working image", async () => {
-  const { concertContract } = await import("../../src/lib/concerts/contract");
-  const { originalConcert } = await import("../../src/content/concert-import");
+  const { concertContract } =
+    await import("../../src/features/concerts/contract");
+  const { originalConcert } = await import("../../src/features/concerts/seed");
   const { publicationStore } = await import("../../src/lib/publication/store");
   const connection = createDatabase(process.env.DATABASE_URL!);
   const createdIds: string[] = [];

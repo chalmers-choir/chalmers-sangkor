@@ -2,9 +2,9 @@ import { readFile } from "node:fs/promises";
 import { eq, sql } from "drizzle-orm";
 import { publicationUnits } from "../src/db/schema";
 import type { PublicationDatabase } from "../src/lib/publication/store";
-import { mediaStore } from "../src/lib/media/store";
-import { privateStorage } from "../src/lib/media/storage";
-import { originalConcert } from "../src/content/concert-import";
+import { mediaStore } from "../src/features/media/store";
+import { privateStorage } from "../src/features/media/storage";
+import { originalConcert } from "../src/features/concerts/seed";
 export async function importConcertImage(db: PublicationDatabase) {
   if (!process.env.BLOB_READ_WRITE_TOKEN)
     throw new Error(

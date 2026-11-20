@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { frontPageContract } from "../../src/lib/front-page/contract";
-import { originalFrontPage } from "../../src/content/front-page-import";
+import { frontPageContract } from "../../src/features/front-page/contract";
+import { originalFrontPage } from "../../src/features/front-page/seed";
 
 test("composition keeps precisely the four existing sections and a safe fixed hero", () => {
   expect(frontPageContract.parse(originalFrontPage)).toEqual(originalFrontPage);

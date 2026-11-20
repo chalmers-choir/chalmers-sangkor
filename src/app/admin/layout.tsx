@@ -1,6 +1,6 @@
-import Link from "@/app/admin/AdminLink";
+import Link from "@/components/admin/AdminLink";
 import type { Metadata } from "next";
-import { LogoutButton } from "./LogoutButton";
+import { LogoutButton } from "@/components/admin/LogoutButton";
 import "./admin.css";
 export const instant = false;
 export const metadata: Metadata = {

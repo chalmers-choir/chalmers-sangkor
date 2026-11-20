@@ -2,8 +2,8 @@ import { expect, test } from "bun:test";
 import {
   recruitmentContract,
   validateRecruitmentPublication,
-} from "../../src/lib/recruitment/contract";
-import { originalRecruitment } from "../../src/content/recruitment-import";
+} from "../../src/features/recruitment/contract";
+import { originalRecruitment } from "../../src/features/recruitment/seed";
 
 test("joint recruitment accepts curated content and rejects unsafe application destinations", () => {
   expect(

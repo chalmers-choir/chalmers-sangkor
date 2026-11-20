@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import Link from "@/app/admin/AdminLink";
+import Link from "@/components/admin/AdminLink";
 import { ArrowLeft } from "lucide-react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { ownerFaqs } from "@/lib/faqs/server";
+import { ownerFaqs } from "@/features/faqs/server";
 import { AdminAccessError } from "@/lib/auth/server";
-import { RecruitmentPage } from "@/components/RecruitmentPage";
-import { readPublishedRecruitment } from "@/lib/recruitment/server";
+import { RecruitmentPage } from "@/features/recruitment/RecruitmentPage";
+import { readPublishedRecruitment } from "@/features/recruitment/server";
 export const metadata: Metadata = {
   title: "Förhandsvisning av vanliga frågor",
   robots: { index: false, follow: false },

@@ -1,11 +1,11 @@
-import { concertCollections } from "@/lib/concerts/contract";
+import { concertCollections } from "@/features/concerts/contract";
 import type { Metadata } from "next";
-import Link from "@/app/admin/AdminLink";
+import Link from "@/components/admin/AdminLink";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { ownerConcert } from "@/lib/concerts/server";
+import { ownerConcert } from "@/features/concerts/server";
 import { AdminAccessError } from "@/lib/auth/server";
-import { ConcertDetail } from "@/components/ConcertDetail";
+import { ConcertDetail } from "@/features/concerts/ConcertDetail";
 export const metadata: Metadata = {
   title: "Förhandsvisning av konsert",
   robots: { index: false, follow: false },

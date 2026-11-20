@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "@/app/admin/AdminLink";
+import Link from "@/components/admin/AdminLink";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { ownerContacts } from "@/lib/contacts/server";
+import { ownerContacts } from "@/features/contacts/server";
 import { AdminAccessError } from "@/lib/auth/server";
-import { ContactsPage } from "@/components/ContactsPage";
+import { ContactsPage } from "@/features/contacts/ContactsPage";
 export const metadata: Metadata = {
   title: "Förhandsvisning av kontakter",
   robots: { index: false, follow: false },

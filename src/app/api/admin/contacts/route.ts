@@ -1,5 +1,5 @@
 import { invalidatePublication } from "@/lib/publication/invalidate";
-import { ownerContacts, mutateContacts } from "@/lib/contacts/server";
+import { ownerContacts, mutateContacts } from "@/features/contacts/server";
 import { PublicationError } from "@/lib/publication/store";
 import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
 function failure(error: unknown) {

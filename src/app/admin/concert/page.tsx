@@ -1,10 +1,10 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { ownerConcert, ownerConcerts } from "@/lib/concerts/server";
-import { ownerImages } from "@/lib/media/server";
+import { ownerConcert, ownerConcerts } from "@/features/concerts/server";
+import { ownerImages } from "@/features/media/server";
 import { AdminAccessError } from "@/lib/auth/server";
-import { ConcertEditor } from "./ConcertEditor";
-import { ConcertCollection } from "./ConcertCollection";
+import { ConcertEditor } from "@/features/concerts/ConcertEditor";
+import { ConcertCollection } from "@/features/concerts/ConcertCollection";
 export default async function ConcertEditorPage({
   searchParams,
 }: {

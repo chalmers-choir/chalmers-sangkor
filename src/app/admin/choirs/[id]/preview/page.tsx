@@ -1,10 +1,10 @@
-import Link from "@/app/admin/AdminLink";
+import Link from "@/components/admin/AdminLink";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminAccessError } from "@/lib/auth/server";
-import { ownerChoir } from "@/lib/choirs/server";
+import { ownerChoir } from "@/features/choirs/server";
 import { choirs } from "@/content/site";
-import { ChoirAbout } from "@/components/ChoirAbout";
+import { ChoirAbout } from "@/features/choirs/ChoirAbout";
 export const metadata = {
   title: "Förhandsvisning av kör",
   robots: { index: false, follow: false },
