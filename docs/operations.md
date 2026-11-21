@@ -37,13 +37,27 @@ uses the same variable with its own local connection.
    public pages and publications. Complete the deferred real preview checklist
    in [private-media.md](private-media.md) before launch.
 
+### CSK Hub sign-in
+
+Create a client under **OIDC clients** in CSK Hub Admin. Register the exact
+`SITE_URL` origin followed by `/api/admin/oidc/callback/`, including the final
+slash. For `SITE_URL=https://chalmerssangkor.se`, register
+`https://chalmerssangkor.se/api/admin/oidc/callback/`. Use separate clients for
+production and preview, each with its own callback.
+
+Set `OIDC_ISSUER` to the exact HTTPS `issuer` from the discovery metadata shown
+in Hub, typically the Hub origin followed by `/api/auth`. Set `OIDC_CLIENT_ID`
+and `OIDC_CLIENT_SECRET` from the client registration. Any member who signs in
+through the configured Hub has full Admin access for the website session, which
+lasts up to eight hours. Access is based on Hub sign-in at session creation.
+
+### CLI sign-in fallback
+
 Owner creation and sign-in codes must be issued by an authorized operator in a
 protected environment connected to the intended database. `owner create`
 refuses a second owner; `owner sign-in-code` and `owner revoke-sessions` need the
 exact existing owner email and never grant an unknown identity permission. Pass
-a code to the owner over a channel you trust; it expires after 15 minutes. Every
-owner login therefore needs an operator until CSK Hub sign-in exists; protect
-access to the administrative connection and backup.
+a code to the owner over a channel you trust. It expires after 15 minutes.
 
 ## Backup and isolated restore drill
 

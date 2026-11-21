@@ -43,9 +43,11 @@ bun run test:server
 
 `test:server` builds into `.next-build`, so a running dev server keeps working. Failed browser runs leave traces in `test-results/`. Install a browser once with `bunx playwright install chromium`.
 
-## Owner sign-in
+## Admin sign-in
 
-There are no passwords. An operator creates the single owner once, then issues a single-use code whenever the owner needs to sign in:
+When CSK Hub sign-in is configured, any Hub member can sign in to Admin. See the [OIDC registration instructions](docs/operations.md#csk-hub-sign-in).
+
+For CLI fallback, an operator creates the local owner once and issues single-use codes as needed.
 
 ```sh
 bun --env-file=.local/runtime.env run owner create you@example.com

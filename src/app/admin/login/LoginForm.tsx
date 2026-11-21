@@ -78,7 +78,8 @@ export function LoginForm({ devSignIn }: { devSignIn: boolean }) {
             required
           />
           <FieldDescription>
-            Be den som ansvarar för webbplatsens drift om en ny kod.
+            Be den som ansvarar för webbplatsens drift om en engångskod. Den
+            gäller i 15 minuter.
           </FieldDescription>
         </Field>
         {error && (

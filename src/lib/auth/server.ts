@@ -13,6 +13,7 @@ import {
   normalizeSignInCode,
   startSession,
 } from "./credentials";
+import { hubOidcSettings } from "./hub-oidc-settings";
 
 export class AdminAccessError extends Error {
   constructor(public status: 401 | 403) {
@@ -24,7 +25,7 @@ export class AdminAccessError extends Error {
   }
 }
 
-function siteUrl() {
+export function siteUrl() {
   const url = process.env.SITE_URL;
   if (!url) throw new Error("Configure SITE_URL.");
   return new URL(url);
@@ -71,6 +72,7 @@ export async function requireWebsiteOwner(headers: Headers) {
     .select({
       actorId: adminActor.id,
       displayName: adminActor.displayName,
+      issuer: adminActor.providerIssuer,
       permission: websiteAdministrator.permission,
     })
     .from(adminSession)
@@ -86,7 +88,13 @@ export async function requireWebsiteOwner(headers: Headers) {
       ),
     );
   if (!session) throw new AdminAccessError(401);
-  if (session.permission !== "owner") throw new AdminAccessError(403);
+  // The configured Hub can grant the same access as the CLI owner for now.
+  if (
+    session.permission !== "owner" &&
+    session.issuer !== hubOidcSettings()?.issuer
+  ) {
+    throw new AdminAccessError(403);
+  }
   return { actorId: session.actorId, displayName: session.displayName };
 }
 

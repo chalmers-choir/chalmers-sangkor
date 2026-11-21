@@ -54,8 +54,7 @@ export const performances = pgTable(
   (table) => [index("performances_concert_id_idx").on(table.concertId)],
 );
 
-// Administrators are identified by (issuer, subject), so a CSK Hub OIDC identity
-// can later sit beside CLI-created and local development identities.
+// CSK Hub, CLI and local development identities are keyed by (issuer, subject).
 export const adminActor = pgTable(
   "admin_actor",
   {

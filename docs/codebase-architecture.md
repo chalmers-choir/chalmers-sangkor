@@ -22,7 +22,7 @@ flowchart LR
 | `src/app/`              | Routes only: pages, layouts, loading states and route handlers. They call into features. |
 | `src/features/<name>/`  | Everything for one kind of content (see below)                                           |
 | `src/lib/publication/`  | Draft and publish storage shared by all features, plus Zod helpers for contracts         |
-| `src/lib/auth/`         | Sign-in codes, sessions and the owner check                                              |
+| `src/lib/auth/`         | CSK Hub sign-in, CLI sign-in codes, sessions and the Admin access check                  |
 | `src/lib/admin-http.ts` | Wrappers that turn owner-facing errors into JSON responses or `{ error }` action results |
 | `src/components/`       | Site chrome shared by public pages (header, footer, transitions)                         |
 | `src/components/admin/` | Admin building blocks: `PublicationForm`, `EditDialogCard`, `AdminPanel` and friends     |
@@ -62,6 +62,10 @@ Public reads use `"use cache"` with the `publications` tag. Publishing invalidat
 ## Authorization
 
 `requireWebsiteOwner(headers)` must run beside every protected read and write. The shared editor and the admin route wrappers already call it. Layout redirects and `proxy.ts` add privacy headers, but they do not authorize data access. Writes over HTTP also check the request origin.
+
+A verified sign-in from the configured CSK Hub grants owner-level access for
+the website session. Hub identities are keyed by issuer and subject. The local
+owner grant supports the CLI sign-in code fallback.
 
 ## Trace: publishing an FAQ
 
