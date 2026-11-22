@@ -47,9 +47,14 @@ production and preview, each with its own callback.
 
 Set `OIDC_ISSUER` to the exact HTTPS `issuer` from the discovery metadata shown
 in Hub, typically the Hub origin followed by `/api/auth`. Set `OIDC_CLIENT_ID`
-and `OIDC_CLIENT_SECRET` from the client registration. Any member who signs in
-through the configured Hub has full Admin access for the website session, which
-lasts up to eight hours. Access is based on Hub sign-in at session creation.
+and `OIDC_CLIENT_SECRET` from the client registration. Before deploying the
+website authorization change, deploy Hub support for `csk:website` and enable
+website Admin authorization on the existing OIDC client. Apply the website
+database migration before deploying the website code.
+
+Hub grants website Admin access to active Hub Admins and current Webmästeriet
+members. Access is checked at sign-in and lasts for the website session, up to
+eight hours. Hub sessions created before this change require a fresh sign-in.
 
 ### CLI sign-in fallback
 

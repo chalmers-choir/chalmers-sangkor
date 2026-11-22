@@ -71,6 +71,9 @@ try {
     TEST_BLOB_DIRECTORY: join(directory, "blobs"),
     BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_disposable_000000000000000000000000",
     VERCEL_BLOB_CALLBACK_URL: local.SITE_URL,
+    OIDC_ISSUER: "https://hub.example.test/api/auth",
+    OIDC_CLIENT_ID: "disposable-test-client",
+    OIDC_CLIENT_SECRET: "disposable-test-secret",
   };
   await run(["bun", "run", "db:migrate"], env);
   await run(["bun", "run", "db:migrate"], env);

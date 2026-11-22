@@ -1,0 +1,1 @@
+ALTER TABLE "admin_session" ADD COLUMN "hub_authorized" boolean DEFAULT false NOT NULL;

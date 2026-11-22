@@ -30,7 +30,7 @@ async function HubSignIn({
 }: Pick<PageProps<"/admin/login">, "searchParams">) {
   const { hub } = await searchParams;
   const enabled = Boolean(hubOidcSettings());
-  if (!enabled && hub !== "failed") return null;
+  if (!enabled && hub !== "failed" && hub !== "denied") return null;
 
   return (
     <div className="space-y-4">
@@ -39,6 +39,13 @@ async function HubSignIn({
           <AlertDescription>
             Det gick inte att logga in med CSK Hub. Försök igen eller använd en
             engångskod.
+          </AlertDescription>
+        </Alert>
+      )}
+      {hub === "denied" && (
+        <Alert variant="destructive">
+          <AlertDescription>
+            Ditt CSK Hub-konto saknar behörighet att administrera webbplatsen.
           </AlertDescription>
         </Alert>
       )}
