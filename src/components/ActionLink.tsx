@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import posthog from "posthog-js";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -10,6 +13,7 @@ type Props = {
   className?: string;
   external?: boolean;
   direction?: "forward" | "back";
+  analyticsEvent?: "recruitment_application_started";
 };
 
 export function ActionLink({
@@ -19,6 +23,7 @@ export function ActionLink({
   className,
   external,
   direction,
+  analyticsEvent,
 }: Props) {
   const classes = cn(
     buttonVariants({ variant: secondary ? "outline" : "default", size: "lg" }),
@@ -31,8 +36,12 @@ export function ActionLink({
       <ArrowUpRight size={18} aria-hidden="true" />
     </>
   );
+  const capture = () => {
+    if (analyticsEvent) posthog.capture(analyticsEvent);
+  };
+
   return external || href.startsWith("mailto:") ? (
-    <a href={href} className={classes}>
+    <a href={href} className={classes} onClick={capture}>
       {content}
     </a>
   ) : (
@@ -40,6 +49,7 @@ export function ActionLink({
       href={href}
       prefetch={true}
       className={classes}
+      onClick={capture}
       transitionTypes={direction ? [`nav-${direction}`] : undefined}
     >
       {content}

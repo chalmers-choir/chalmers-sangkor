@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import posthog from "posthog-js";
 
 import { Button } from "@/components/ui/button";
 
@@ -10,6 +11,24 @@ export function LogoutButton() {
   const pathname = usePathname();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void fetch("/api/admin/session/", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok || cancelled) return;
+        const { actor } = (await response.json()) as {
+          actor: { id: string; name: string };
+        };
+        posthog.identify(actor.id, { name: actor.name });
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   if (pathname.replace(/\/$/, "") === "/admin/login") return null;
 
@@ -20,6 +39,8 @@ export function LogoutButton() {
       const response = await fetch("/api/admin/sign-out/", { method: "POST" });
       if (!response.ok) throw new Error("Logout failed");
 
+      posthog.capture("admin_signed_out");
+      posthog.reset();
       router.replace("/admin/login/");
       router.refresh();
     } catch {

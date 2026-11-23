@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import type { ReactNode } from "react";
 
 import { AdminLink } from "@/components/admin/AdminLink";
@@ -155,6 +156,7 @@ export function usePublicationEditor<
           return;
         }
         publication.acceptState(result.state, saving);
+        posthog.capture("admin_publication_action_completed", { operation });
         setMessage(result.message);
         router.refresh();
       } catch {

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { Pencil, Plus } from "lucide-react";
+import posthog from "posthog-js";
 
 import { AdminPanel } from "@/components/admin/PublicationEditor";
 import { Button } from "@/components/ui/button";
@@ -58,6 +59,9 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
     return next;
   }
   function finishUpload() {
+    posthog.capture("media_upload_completed", {
+      is_replacement: Boolean(replaces),
+    });
     setUploadId(null);
     setLibraryMessage("Bilden är kontrollerad och sparad i biblioteket.");
     setUploadOpen(false);
@@ -246,15 +250,15 @@ function ImageMetadata({
     setPending(true);
     setMessage("");
     try {
-      onSaved(
-        await changeImage({
-          operation: "metadata",
-          id: image.id,
-          expected: image.revision,
-          alt,
-          credit,
-        }),
-      );
+      const next = await changeImage({
+        operation: "metadata",
+        id: image.id,
+        expected: image.revision,
+        alt,
+        credit,
+      });
+      onSaved(next);
+      posthog.capture("media_metadata_updated");
       setMessage(
         "Bilduppgifterna är sparade. Befintliga placeringar behåller sin text.",
       );
@@ -283,6 +287,9 @@ function ImageMetadata({
             ? "Versionen är spärrad. Lagringstjänsten kunde inte ta bort originalet. Försök slutföra borttagningen igen."
             : "Bildversionen och dess lagrade original är borttagna.",
       );
+      if (!result.retryAt && !result.cleanupPending) {
+        posthog.capture("media_removed");
+      }
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "Kunde inte ta bort bilden.",

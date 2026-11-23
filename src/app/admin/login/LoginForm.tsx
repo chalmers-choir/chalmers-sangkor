@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,11 @@ export function LoginForm({ devSignIn }: { devSignIn: boolean }) {
         setError("Inloggningen kunde inte bekräftas. Försök igen.");
         return;
       }
+      const { actor } = (await permission.json()) as {
+        actor: { id: string; name: string };
+      };
+      posthog.identify(actor.id, { name: actor.name });
+      posthog.capture("admin_signed_in");
       router.replace("/admin/");
       router.refresh();
     } catch {

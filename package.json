@@ -40,6 +40,7 @@
     "motion": "^14.9.0",
     "next": "16.4.5",
     "openid-client": "^6.8.9",
+    "posthog-js": "1",
     "postgres": "^4.0.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",

@@ -1,4 +1,5 @@
 import { isSameOrigin, sessionCookie, signInWithCode } from "@/lib/auth/server";
+import { logAdminSessionEvent } from "@/lib/posthog-logs";
 
 // Accepts JSON from the login form, and a plain form post when JavaScript is off.
 export async function POST(request: Request) {
@@ -23,5 +24,6 @@ export async function POST(request: Request) {
     : (await request.formData().catch(() => null))?.get("code");
   const session = typeof code === "string" ? await signInWithCode(code) : null;
   if (!session) return reply(401, "/admin/login/");
+  logAdminSessionEvent("signed_in");
   return reply(200, "/admin/", sessionCookie(session.token, session.expiresAt));
 }

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
+import posthog from "posthog-js";
 
 import { AdminLink } from "@/components/admin/AdminLink";
 import { AdminPanel } from "@/components/admin/PublicationEditor";
@@ -134,6 +135,7 @@ function CreateConcert() {
         if ("error" in result) return setError(result.error);
         if (result.refreshStatus === "unknown") return setError(result.message);
 
+        posthog.capture("concert_created");
         router.push(
           `/admin/concerts/?id=${encodeURIComponent(result.state.id)}`,
         );

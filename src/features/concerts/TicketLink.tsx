@@ -1,4 +1,8 @@
+"use client";
+
 import { ArrowUpRight } from "lucide-react";
+import posthog from "posthog-js";
+
 import StarBorder from "@/components/react-bits/StarBorder/StarBorder";
 
 export function TicketLink({
@@ -12,6 +16,7 @@ export function TicketLink({
     <StarBorder
       as="a"
       href={href}
+      onClick={() => posthog.capture("ticket_purchase_started")}
       className="ticket-link action-link"
       theme={light ? "light" : "dark"}
       backgroundColor={light ? "#fff" : "#000"}
