@@ -207,6 +207,41 @@ test("authenticated identities without website permission are denied", async () 
   expect(page.headers.get("location")).toContain("/admin/login/");
 });
 
+test("Hub sessions require a website grant from the configured issuer", async () => {
+  const { adminActor } = await import("../../src/db/schema");
+  const { startSession } = await import("../../src/lib/auth/credentials");
+  const { randomUUID } = await import("node:crypto");
+  const [legacy, granted, wrongIssuer] = await withDatabase(async (db) => {
+    const [hubActor, otherActor] = await db
+      .insert(adminActor)
+      .values([
+        {
+          providerIssuer: process.env.OIDC_ISSUER!,
+          providerSubject: randomUUID(),
+          displayName: "Hub member",
+        },
+        {
+          providerIssuer: "https://another-hub.example.test/api/auth",
+          providerSubject: randomUUID(),
+          displayName: "Other Hub member",
+        },
+      ])
+      .returning({ id: adminActor.id });
+
+    return Promise.all([
+      startSession(db, hubActor.id),
+      startSession(db, hubActor.id, { hubAuthorized: true }),
+      startSession(db, otherActor.id, { hubAuthorized: true }),
+    ]);
+  });
+
+  expect((await boundary(`sangkor_admin=${legacy.token}`)).status).toBe(403);
+  expect((await boundary(`sangkor_admin=${granted.token}`)).status).toBe(200);
+  expect((await boundary(`sangkor_admin=${wrongIssuer.token}`)).status).toBe(
+    403,
+  );
+});
+
 test("expired sessions are denied even when the browser retains the cookie", async () => {
   const cookie = await signInOwner();
   const { adminSession } = await import("../../src/db/schema");

@@ -24,12 +24,16 @@ export function isSessionToken(value: string) {
 export async function startSession(
   db: Pick<PublicationDatabase, "insert">,
   actorId: string,
+  { hubAuthorized = false } = {},
 ) {
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + sessionLifetimeMs);
-  await db
-    .insert(adminSession)
-    .values({ tokenDigest: credentialDigest(token), actorId, expiresAt });
+  await db.insert(adminSession).values({
+    tokenDigest: credentialDigest(token),
+    actorId,
+    expiresAt,
+    hubAuthorized,
+  });
   return { token, expiresAt };
 }
 

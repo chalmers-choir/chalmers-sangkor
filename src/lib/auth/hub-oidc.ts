@@ -6,11 +6,13 @@ import { adminActor } from "@/db/schema";
 import { serverDatabase } from "@/db/server";
 
 import { isSessionToken, startSession } from "./credentials";
+import { hubGrantsWebsiteAdmin } from "./hub-website-access";
 import { hubOidcSettings } from "./hub-oidc-settings";
 import { sessionCookie, siteUrl } from "./server";
 
 const callbackPath = "/api/admin/oidc/callback/";
 const failurePath = "/admin/login/?hub=failed";
+const deniedPath = "/admin/login/?hub=denied";
 
 function transactionCookieName() {
   return siteUrl().protocol === "https:"
@@ -113,6 +115,8 @@ export async function finishHubSignIn(request: NextRequest) {
       tokens.access_token,
       claims.sub,
     );
+    if (!hubGrantsWebsiteAdmin(profile)) return redirect(deniedPath, "");
+
     const displayName =
       typeof profile.name === "string" && profile.name.trim()
         ? profile.name.trim()
@@ -130,7 +134,7 @@ export async function finishHubSignIn(request: NextRequest) {
           set: { displayName },
         })
         .returning({ id: adminActor.id });
-      return startSession(tx, actor.id);
+      return startSession(tx, actor.id, { hubAuthorized: true });
     });
 
     const response = redirect("/admin/", "");

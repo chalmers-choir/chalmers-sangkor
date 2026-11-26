@@ -45,7 +45,7 @@ bun run test:server
 
 ## Admin sign-in
 
-When CSK Hub sign-in is configured, any Hub member can sign in to Admin. See the [OIDC registration instructions](docs/operations.md#csk-hub-sign-in).
+When CSK Hub sign-in is configured, active Hub Admins and current Webmästeriet members can sign in to Admin. See the [OIDC registration instructions](docs/operations.md#csk-hub-sign-in).
 
 For CLI fallback, an operator creates the local owner once and issues single-use codes as needed.
 

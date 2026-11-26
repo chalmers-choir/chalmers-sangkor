@@ -82,6 +82,7 @@ export const adminSession = pgTable(
     actorId: uuid("actor_id")
       .notNull()
       .references(() => adminActor.id, { onDelete: "cascade" }),
+    hubAuthorized: boolean("hub_authorized").notNull().default(false),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()

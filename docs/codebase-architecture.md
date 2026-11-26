@@ -63,9 +63,9 @@ Public reads use `"use cache"` with the `publications` tag. Publishing invalidat
 
 `requireWebsiteOwner(headers)` must run beside every protected read and write. The shared editor and the admin route wrappers already call it. Layout redirects and `proxy.ts` add privacy headers, but they do not authorize data access. Writes over HTTP also check the request origin.
 
-A verified sign-in from the configured CSK Hub grants owner-level access for
-the website session. Hub identities are keyed by issuer and subject. The local
-owner grant supports the CLI sign-in code fallback.
+The OIDC callback requires the configured Hub to grant website Admin access and
+records that grant on the website session. Hub identities are keyed by issuer
+and subject. The local owner grant supports the CLI sign-in code fallback.
 
 ## Trace: publishing an FAQ
 

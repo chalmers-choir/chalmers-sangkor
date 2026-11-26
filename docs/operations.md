@@ -47,9 +47,20 @@ production and preview, each with its own callback.
 
 Set `OIDC_ISSUER` to the exact HTTPS `issuer` from the discovery metadata shown
 in Hub, typically the Hub origin followed by `/api/auth`. Set `OIDC_CLIENT_ID`
-and `OIDC_CLIENT_SECRET` from the client registration. Any member who signs in
-through the configured Hub has full Admin access for the website session, which
-lasts up to eight hours. Access is based on Hub sign-in at session creation.
+and `OIDC_CLIENT_SECRET` from the client registration.
+
+On the website client in Hub Admin → OIDC clients, turn on sign-in, Basic
+profile and Website access control. The website requests only `openid profile`.
+Hub then includes `https://chalmerssangkor.se/claims/website-roles` in UserInfo,
+a list of role strings. Website Admin access requires `"admin"` in that list,
+which Hub grants to active Hub Admins and current Webmästeriet members. Users
+with no website role get no claim and are denied. Other role strings are
+ignored.
+
+Deploy the reworked Hub first and enable Website access control on the client.
+Apply the website database migration before deploying the website code. Access
+is checked at sign-in and lasts for the website session, up to eight hours. Hub
+sessions created before this change require a fresh sign-in.
 
 ### CLI sign-in fallback
 

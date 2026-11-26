@@ -73,6 +73,7 @@ export async function requireWebsiteOwner(headers: Headers) {
       actorId: adminActor.id,
       displayName: adminActor.displayName,
       issuer: adminActor.providerIssuer,
+      hubAuthorized: adminSession.hubAuthorized,
       permission: websiteAdministrator.permission,
     })
     .from(adminSession)
@@ -88,11 +89,9 @@ export async function requireWebsiteOwner(headers: Headers) {
       ),
     );
   if (!session) throw new AdminAccessError(401);
-  // The configured Hub can grant the same access as the CLI owner for now.
-  if (
-    session.permission !== "owner" &&
-    session.issuer !== hubOidcSettings()?.issuer
-  ) {
+  const authorizedByHub =
+    session.hubAuthorized && session.issuer === hubOidcSettings()?.issuer;
+  if (session.permission !== "owner" && !authorizedByHub) {
     throw new AdminAccessError(403);
   }
   return { actorId: session.actorId, displayName: session.displayName };

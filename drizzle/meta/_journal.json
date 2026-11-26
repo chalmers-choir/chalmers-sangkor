@@ -57,6 +57,13 @@
       "when": 1795159149981,
       "tag": "0007_replace-better-auth",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795306155301,
+      "tag": "0008_require-hub-website-access",
+      "breakpoints": true
     }
   ]
 }
