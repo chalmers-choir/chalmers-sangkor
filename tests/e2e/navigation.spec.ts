@@ -38,6 +38,7 @@ const destinations = [
   {
     path: "/konserter/julkonsert-2026/",
     heading: "Julkonsert med Chalmers Sångkör",
+    source: "/konserter/",
   },
   { path: "/om-oss/kammarkoren/", heading: "Kammarkören" },
   { path: "/om-oss/manskoren/", heading: "Manskören" },
@@ -115,7 +116,7 @@ for (const destination of destinations) {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await observeTransitions(page);
-    await prepareDestinations(page);
+    await prepareDestinations(page, destination.source);
     // Request-time content routes must be allowed to read the current publication.
     const blocked = requestTimePaths.has(destination.path)
       ? []
