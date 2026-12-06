@@ -78,13 +78,12 @@ test("authorized concert writes reject stale versions, invalid URLs and timezone
     "Mathias Harms",
     "Maria Karlsson",
     "Lara Willewaldt",
-    "Swish eller kontanter",
-    "135 kr",
-    "Gratis",
     "2026-11-27T20:00:00+01:00",
     "CFFC, Hannah Oliv",
   ])
     expect(publicHtml).toContain(copy);
+  expect(publicHtml).toContain("event-layout-past");
+  expect(publicHtml).not.toContain("Swish eller kontanter");
   const images = await (
     await fetch(base + "/api/admin/media/", { headers })
   ).json();
