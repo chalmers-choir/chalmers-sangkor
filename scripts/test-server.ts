@@ -132,8 +132,10 @@ try {
     ],
     env,
   );
-  // Restart the same application/database before browser workflows, checking
-  // persistence across processes.
+  // Render the restored public pages while Next.js still has the in-memory
+  // invalidations from fixture cleanup. The generated HTML survives a restart.
+  await run(["bun", "run", "check:server"], env);
+  // Restart the same application/database and verify the public pages again.
   server!.kill("SIGTERM");
   await server!.exited;
   await startServer(env);
