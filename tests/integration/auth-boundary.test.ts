@@ -207,6 +207,32 @@ test("authenticated identities without website permission are denied", async () 
   expect(page.headers.get("location")).toContain("/admin/login/");
 });
 
+test("admin sign-in keeps the requested page on a failed Hub attempt", async () => {
+  const destination = "/admin/concerts/?view=upcoming";
+  const response = await fetch(base + destination, { redirect: "manual" });
+  const login = new URL(response.headers.get("location") ?? "", base);
+  expect(response.status).toBe(307);
+  expect(login.pathname).toBe("/admin/login/");
+  expect(login.searchParams.get("returnTo")).toBe(destination);
+
+  const state = "s".repeat(43);
+  const encoded = Buffer.from(destination).toString("base64url");
+  const transaction = ["v".repeat(43), state, "n".repeat(43), encoded].join(
+    ".",
+  );
+  const callback = await fetch(
+    base +
+      "/api/admin/oidc/callback/?" +
+      new URLSearchParams({ state, error: "access_denied" }),
+    { headers: { Cookie: `sangkor_oidc=${transaction}` }, redirect: "manual" },
+  );
+  const retry = new URL(callback.headers.get("location") ?? "", base);
+  expect(callback.status).toBe(303);
+  expect(retry.pathname).toBe("/admin/login/");
+  expect(retry.searchParams.get("hub")).toBe("failed");
+  expect(retry.searchParams.get("returnTo")).toBe(destination);
+});
+
 test("Hub sessions require a website grant from the configured issuer", async () => {
   const { adminActor } = await import("../../src/db/schema");
   const { startSession } = await import("../../src/lib/auth/credentials");

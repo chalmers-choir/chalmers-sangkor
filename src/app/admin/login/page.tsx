@@ -2,10 +2,11 @@ import { Suspense } from "react";
 
 import { AdminPanel } from "@/components/admin/PublicationEditor";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { adminReturnPath } from "@/lib/auth/admin-return-path";
 import { devSignInEnabled } from "@/lib/auth/dev";
 import { hubOidcSettings } from "@/lib/auth/hub-oidc-settings";
 
+import { HubSignInForm } from "./HubSignInForm";
 import { LoginForm } from "./LoginForm";
 
 export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
@@ -17,7 +18,7 @@ export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
     >
       <div className="space-y-6">
         <Suspense fallback={null}>
-          <HubSignIn searchParams={searchParams} />
+          <SignInOptions searchParams={searchParams} />
         </Suspense>
         <LoginForm devSignIn={devSignInEnabled()} />
       </div>
@@ -25,15 +26,21 @@ export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
   );
 }
 
-async function HubSignIn({
+async function SignInOptions({
   searchParams,
 }: Pick<PageProps<"/admin/login">, "searchParams">) {
-  const { hub } = await searchParams;
-  const enabled = Boolean(hubOidcSettings());
-  if (!enabled && hub !== "failed" && hub !== "denied") return null;
+  const { hub, returnTo } = await searchParams;
+  const hubEnabled = Boolean(hubOidcSettings());
+  const destination = adminReturnPath(returnTo);
+  const automatic =
+    hubEnabled && !devSignInEnabled() && typeof returnTo === "string" && !hub;
+
+  if (automatic) {
+    return <HubSignInForm returnTo={destination} automatic />;
+  }
 
   return (
-    <div className="space-y-4">
+    <>
       {hub === "failed" && (
         <Alert variant="destructive">
           <AlertDescription>
@@ -49,11 +56,7 @@ async function HubSignIn({
           </AlertDescription>
         </Alert>
       )}
-      {enabled && (
-        <form method="post" action="/api/admin/oidc/sign-in/">
-          <Button type="submit">Logga in med CSK Hub</Button>
-        </form>
-      )}
-    </div>
+      {hubEnabled && <HubSignInForm returnTo={destination} automatic={false} />}
+    </>
   );
 }
