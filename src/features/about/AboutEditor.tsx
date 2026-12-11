@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminSection } from "@/components/admin/AdminSection";
 import {
   PublicationForm,
   usePublicationEditor,
@@ -23,17 +24,21 @@ export function AboutEditor({ initial }: { initial: State }) {
       editor={editor}
       previewHref="/admin/about/preview/"
     >
-      <Field>
-        <FieldLabel htmlFor="about-body">Om kören</FieldLabel>
-        <Textarea
-          id="about-body"
-          required
-          maxLength={20000}
-          rows={14}
-          value={draft.body}
-          onChange={(event) => setDraft({ ...draft, body: event.target.value })}
-        />
-      </Field>
+      <AdminSection title="Presentation">
+        <Field>
+          <FieldLabel htmlFor="about-body">Om kören</FieldLabel>
+          <Textarea
+            id="about-body"
+            required
+            maxLength={20000}
+            rows={14}
+            value={draft.body}
+            onChange={(event) =>
+              setDraft({ ...draft, body: event.target.value })
+            }
+          />
+        </Field>
+      </AdminSection>
     </PublicationForm>
   );
 }

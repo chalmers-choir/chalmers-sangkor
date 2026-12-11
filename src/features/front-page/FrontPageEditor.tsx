@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { ArrowDown, ArrowUp, Eye, EyeOff } from "lucide-react";
 
-import { EditDialogCard } from "@/components/admin/EditDialogCard";
+import { AdminSection } from "@/components/admin/AdminSection";
 import {
   PublicationForm,
   usePublicationEditor,
@@ -23,7 +23,6 @@ import {
   sectionLabels,
   type FrontPageContent,
 } from "@/features/front-page/contract";
-import { HomeHero } from "@/features/front-page/HomeHero";
 import type { ownerFrontPage } from "@/features/front-page/server";
 import { imageAddress, type LibraryImage } from "@/features/media/contract";
 import { ImageSelect } from "@/features/media/ImageSelect";
@@ -48,7 +47,7 @@ export function FrontPageEditor({
     "/api/admin/front-page/",
     frontPageAction,
   );
-  const { draft, setDraft, pending } = editor;
+  const { draft, setDraft } = editor;
 
   function move(index: number, offset: number) {
     const sections = [...draft.sections];
@@ -72,40 +71,26 @@ export function FrontPageEditor({
       editor={editor}
       previewHref="/admin/front-page/preview/"
     >
-      <EditDialogCard
-        title="inledning"
-        value={draft}
-        onChange={setDraft}
-        disabled={pending}
-        summary={<p className="whitespace-pre-line">{draft.title}</p>}
-      >
-        {(editing, setEditing) => (
-          <HeroFields
-            editing={editing}
-            setEditing={setEditing}
-            images={images}
+      <div className="grid items-start gap-4 lg:grid-cols-[1fr_320px]">
+        <AdminSection title="Inledning">
+          <HeroFields editing={draft} setEditing={setDraft} images={images} />
+        </AdminSection>
+        <AdminSection title="Huvudbild">
+          <Image
+            unoptimized
+            src={previewAddress(draft.image)}
+            alt={draft.alt}
+            width={640}
+            height={420}
+            className="aspect-[4/3] w-full rounded-lg object-cover"
+            style={{ objectPosition: `${draft.focal.x}% ${draft.focal.y}%` }}
           />
-        )}
-      </EditDialogCard>
-
-      <div
-        className="front-page-hero-preview overflow-hidden rounded-xl"
-        aria-label="Förhandsvisning av inledningen"
-        onClickCapture={(event) => event.preventDefault()}
-      >
-        <HomeHero
-          content={draft}
-          image={
-            <Image
-              unoptimized
-              src={previewAddress(draft.image)}
-              alt={draft.alt}
-              fill
-              sizes="(max-width: 800px) 100vw, 55vw"
-              style={{ objectPosition: `${draft.focal.x}% ${draft.focal.y}%` }}
-            />
-          }
-        />
+          {draft.credit && (
+            <p className="text-xs text-muted-foreground">
+              Foto: {draft.credit}
+            </p>
+          )}
+        </AdminSection>
       </div>
 
       <FieldSet>

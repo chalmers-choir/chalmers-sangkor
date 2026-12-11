@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { EditDialogCard } from "@/components/admin/EditDialogCard";
+import { AdminSection } from "@/components/admin/AdminSection";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -28,23 +28,15 @@ export function ConcertSections({
 }: SectionProps & { images: LibraryImage[] }) {
   return (
     <>
-      <ConcertSection title="Konsert" {...section} summary={detailsSummary}>
+      <ConcertSection title="Konsert" {...section}>
         {(editing, edit) => (
           <DetailsFields editing={editing} edit={edit} images={images} />
         )}
       </ConcertSection>
-      <ConcertSection
-        title="Föreställningar"
-        {...section}
-        summary={performancesSummary}
-      >
+      <ConcertSection title="Föreställningar" {...section}>
         {(editing, edit) => <PerformanceFields editing={editing} edit={edit} />}
       </ConcertSection>
-      <ConcertSection
-        title="Biljetter och priser"
-        {...section}
-        summary={ticketsSummary}
-      >
+      <ConcertSection title="Biljetter och priser" {...section}>
         {(editing, edit) => <TicketFields editing={editing} edit={edit} />}
       </ConcertSection>
     </>
@@ -56,34 +48,17 @@ function ConcertSection({
   draft,
   setDraft,
   disabled,
-  summary,
   children,
 }: SectionProps & {
   title: string;
-  summary: (draft: ConcertContent) => [string, string][];
   children: (editing: ConcertContent, edit: Edit) => ReactNode;
 }) {
   return (
-    <EditDialogCard
-      title={title}
-      value={draft}
-      onChange={setDraft}
-      disabled={disabled}
-      summary={
-        <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[10rem_1fr]">
-          {summary(draft).map(([label, value]) => (
-            <div key={label} className="contents">
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd className="line-clamp-2">{value || "Inte angivet"}</dd>
-            </div>
-          ))}
-        </dl>
-      }
-    >
-      {(editing, setEditing) =>
-        children(editing, (change) => setEditing({ ...editing, ...change }))
-      }
-    </EditDialogCard>
+    <AdminSection title={title}>
+      <fieldset disabled={disabled} className="space-y-4">
+        {children(draft, (change) => setDraft({ ...draft, ...change }))}
+      </fieldset>
+    </AdminSection>
   );
 }
 
@@ -92,20 +67,6 @@ const choirs = [
   ["dk", "Damkören (DK)"],
   ["kk", "Kammarkören (KK)"],
 ] as const;
-
-function detailsSummary(draft: ConcertContent): [string, string][] {
-  return [
-    ["Konsertens namn", draft.title],
-    ["Kort beskrivning", draft.description],
-    ["Lång beskrivning", draft.longDescription],
-    ["Bild", draft.image ? "Bild vald" : "Ingen bild vald"],
-    [
-      "Medverkande körer",
-      draft.performingChoirs.map((id) => id.toUpperCase()).join(", ") ||
-        "Inga valda",
-    ],
-  ];
-}
 
 function TextField({
   id,
@@ -248,30 +209,6 @@ function DetailsFields({
   );
 }
 
-function formatPerformance(date: string) {
-  if (!Number.isFinite(Date.parse(date))) return date || "Datum saknas";
-
-  return new Intl.DateTimeFormat("sv-SE", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Europe/Stockholm",
-  }).format(new Date(date));
-}
-
-function performancesSummary(draft: ConcertContent): [string, string][] {
-  return [
-    ["Lokal", draft.venue],
-    ["Adress", draft.address],
-    [
-      "Datum och tid",
-      draft.performances
-        .map((show) => formatPerformance(show.date))
-        .join(" · ") || "Inga föreställningar",
-    ],
-  ];
-}
-
-/** The datetime-local value for a stored instant, in Swedish time. */
 function localInput(date: string) {
   const hasOffset = /(?:Z|[+-]\d{2}:\d{2})$/.test(date);
   return Number.isFinite(Date.parse(date)) && hasOffset
@@ -348,20 +285,6 @@ function PerformanceFields({
       </Button>
     </>
   );
-}
-
-function ticketsSummary(draft: ConcertContent): [string, string][] {
-  return [
-    ["Biljettlänk", draft.ticketUrl],
-    ["Betalningsinformation", draft.paymentNote],
-    ["Fri entré", draft.isFree ? "Ja" : "Nej"],
-    [
-      "Priser",
-      draft.prices
-        .map((price) => `${price.label || "Pris"}: ${price.price || "–"}`)
-        .join(" · ") || "Inga priser",
-    ],
-  ];
 }
 
 function TicketFields({

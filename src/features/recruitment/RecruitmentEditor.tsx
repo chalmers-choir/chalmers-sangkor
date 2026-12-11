@@ -1,6 +1,6 @@
 "use client";
 
-import { EditDialogCard } from "@/components/admin/EditDialogCard";
+import { AdminSection } from "@/components/admin/AdminSection";
 import {
   PublicationForm,
   usePublicationEditor,
@@ -9,10 +9,7 @@ import { SwitchField } from "@/components/admin/SwitchField";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  selectedRecruitment,
-  type RecruitmentContent,
-} from "@/features/recruitment/contract";
+import { type RecruitmentContent } from "@/features/recruitment/contract";
 import type { ownerRecruitment } from "@/features/recruitment/server";
 
 import { recruitmentAction } from "./actions";
@@ -45,7 +42,6 @@ export function RecruitmentEditor({ initial }: { initial: State }) {
   );
   const { draft, setDraft, pending } = editor;
   const fields = statusFields[draft.status];
-  const selected = selectedRecruitment(draft);
 
   return (
     <PublicationForm
@@ -53,63 +49,35 @@ export function RecruitmentEditor({ initial }: { initial: State }) {
       editor={editor}
       previewHref="/admin/recruitment/preview/"
     >
-      <SwitchField
-        checked={draft.status === "open"}
-        disabled={pending}
-        onCheckedChange={(open) =>
-          setDraft({ ...draft, status: open ? "open" : "closed" })
-        }
-      >
-        Ansökan är {fields.name}
-      </SwitchField>
-
-      <EditDialogCard
-        title="period eller termin"
-        value={draft}
-        onChange={setDraft}
-        disabled={pending}
-        summary={<p>{draft.semester}</p>}
-      >
-        {(editing, setEditing) => (
-          <Field>
-            <FieldLabel htmlFor="semester">Period eller termin</FieldLabel>
-            <Input
-              id="semester"
-              required
-              value={editing.semester}
-              onChange={(event) =>
-                setEditing({ ...editing, semester: event.target.value })
-              }
-            />
-          </Field>
-        )}
-      </EditDialogCard>
-
-      <EditDialogCard
-        key={draft.status}
-        title={`${fields.name} ansökan`}
-        value={draft}
-        onChange={setDraft}
-        disabled={pending}
-        summary={
-          <div className="space-y-2">
-            <p>{selected.text || "Ingen text angiven."}</p>
-            <p className="text-muted-foreground">
-              {selected.url
-                ? `${fields.button}: ${selected.url}`
-                : "Ingen länk angiven."}
-            </p>
-          </div>
-        }
-      >
-        {(editing, setEditing) => (
-          <ApplicationFields
-            status={draft.status}
-            editing={editing}
-            setEditing={setEditing}
+      <AdminSection title="Ansökningsperiod">
+        <SwitchField
+          checked={draft.status === "open"}
+          disabled={pending}
+          onCheckedChange={(open) =>
+            setDraft({ ...draft, status: open ? "open" : "closed" })
+          }
+        >
+          Ansökan är {fields.name}
+        </SwitchField>
+        <Field>
+          <FieldLabel htmlFor="semester">Period eller termin</FieldLabel>
+          <Input
+            id="semester"
+            required
+            value={draft.semester}
+            onChange={(event) =>
+              setDraft({ ...draft, semester: event.target.value })
+            }
           />
-        )}
-      </EditDialogCard>
+        </Field>
+      </AdminSection>
+      <AdminSection title={`Information vid ${fields.name} ansökan`}>
+        <ApplicationFields
+          status={draft.status}
+          editing={draft}
+          setEditing={setDraft}
+        />
+      </AdminSection>
     </PublicationForm>
   );
 }

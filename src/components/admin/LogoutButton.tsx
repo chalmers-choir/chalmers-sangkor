@@ -38,7 +38,7 @@ export function LogoutButton() {
       <Button
         variant="outline"
         size="sm"
-        className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"
+        className="border-[#d8dbd1] bg-white text-[#293e31] hover:bg-[#e9e8de]"
         disabled={pending}
         onClick={logOut}
       >
