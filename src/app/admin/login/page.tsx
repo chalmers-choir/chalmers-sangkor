@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 
+import { AdminLoadingStatus } from "@/components/admin/AdminLoadingStatus";
 import { AdminPanel } from "@/components/admin/PublicationEditor";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { adminReturnPath } from "@/lib/auth/admin-return-path";
@@ -17,10 +18,11 @@ export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
       back={{ href: "/", label: "Chalmers Sångkör" }}
     >
       <div className="space-y-6">
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={<AdminLoadingStatus message="Laddar inloggning…" />}
+        >
           <SignInOptions searchParams={searchParams} />
         </Suspense>
-        <LoginForm devSignIn={devSignInEnabled()} />
       </div>
     </AdminPanel>
   );
@@ -40,7 +42,7 @@ async function SignInOptions({
   }
 
   return (
-    <>
+    <div className="space-y-6">
       {hub === "failed" && (
         <Alert variant="destructive">
           <AlertDescription>
@@ -57,6 +59,7 @@ async function SignInOptions({
         </Alert>
       )}
       {hubEnabled && <HubSignInForm returnTo={destination} automatic={false} />}
-    </>
+      <LoginForm devSignIn={devSignInEnabled()} />
+    </div>
   );
 }
