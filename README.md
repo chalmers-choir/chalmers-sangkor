@@ -83,3 +83,14 @@ The site has not been deployed yet. See [issue #12](https://github.com/liamcco/c
 ## Credits
 
 Photos and choir marks belong to their original owners. Event imagery is credited to CFFC / Hannah Oliv and the Valborg photo to Eric Ljungberg / CFFC. Fonts are self-hosted from Fontsource. React Bits source is adapted under the license in `docs/licenses/react-bits.md`.
+
+## Public site analytics
+
+PostHog is optional. Set `NEXT_PUBLIC_POSTHOG_KEY` to the project token and
+`NEXT_PUBLIC_POSTHOG_HOST` to the ingestion host for the project region when
+building the site. In PostHog, enable **Settings → Project → Web analytics →
+Enable cookieless tracking**. Public pageviews are collected without browser
+storage; admin pages, automatic interaction capture and session replay are
+excluded. Query strings are excluded from pageview URLs. Do Not Track is respected.
+These public environment variables are embedded at build time; rebuild after
+changing them. Configure them separately for each deployment environment.
