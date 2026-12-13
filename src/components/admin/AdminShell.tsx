@@ -75,9 +75,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </span>
           <span>
             <strong className="block text-sm">Chalmers Sångkör</strong>
-            <span className="text-xs text-[#70786f]">
-              Webbplatsens arbetsyta
-            </span>
           </span>
         </AdminLink>
         <p className="mb-3 px-3 text-xs font-medium text-[#70786f]">Innehåll</p>
@@ -105,9 +102,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <LogoutButton />
         </div>
       </aside>
-      <div className="min-w-0 flex-1">
-        <header className="hidden h-20 items-center justify-between border-b border-[#dedfd6] px-10 md:flex">
-          <span className="text-sm text-[#70786f]">Webbplatsens arbetsyta</span>
+      <div className="min-w-0 flex-1 bg-white">
+        <header className="hidden h-20 items-center justify-end border-b border-[#dedfd6] px-10 md:flex">
           <AdminLink
             href="/"
             className="rounded-full border border-[#d8dbd1] bg-white px-5 py-2 text-sm font-medium hover:bg-[#f3f5ef]"

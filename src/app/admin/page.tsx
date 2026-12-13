@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { ArrowUpRight, BarChart3, Link2 } from "lucide-react";
 
 import { AdminLink } from "@/components/admin/AdminLink";
+import { LuciaSwitch } from "@/features/contacts/LuciaSwitch";
+import { ownerContacts } from "@/features/contacts/server";
 import { hubOidcSettings } from "@/lib/auth/hub-oidc-settings";
 import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
 
@@ -12,6 +14,7 @@ export default async function AdminPage() {
     throw error;
   });
   const hubConfigured = Boolean(hubOidcSettings());
+  const contacts = await ownerContacts(await headers());
 
   return (
     <section className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
@@ -22,6 +25,7 @@ export default async function AdminPage() {
         Här får du en överblick över webbplatsen och dess kopplingar.
       </p>
       <div className="mt-8 grid gap-5 lg:grid-cols-2">
+        <LuciaSwitch initial={contacts} />
         <section className="rounded-3xl border border-[#e0e3d9] bg-white p-6 sm:p-8">
           <div className="flex items-center gap-3">
             <span className="grid size-11 place-items-center rounded-xl bg-[#edf2e8] text-[#526e55]">

@@ -7,8 +7,7 @@ import {
   PublicationForm,
   usePublicationEditor,
 } from "@/components/admin/PublicationEditor";
-import { SwitchField } from "@/components/admin/SwitchField";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { Contact } from "@/features/contacts/contract";
 import type { ownerContacts } from "@/features/contacts/server";
@@ -110,7 +109,6 @@ export function ContactsEditor({
     contactsAction,
   );
   const { draft, setDraft, pending, recovery } = editor;
-  const lucia = draft.variant === "lucia";
 
   return (
     <PublicationForm
@@ -119,23 +117,6 @@ export function ContactsEditor({
       editor={editor}
       previewHref="/admin/contacts/preview/"
     >
-      <Field>
-        <SwitchField
-          checked={lucia}
-          disabled={pending}
-          onCheckedChange={(checked) =>
-            setDraft({ ...draft, variant: checked ? "lucia" : "normal" })
-          }
-        >
-          Visa Lucia-varianten
-        </SwitchField>
-        <FieldDescription>
-          {lucia
-            ? "Lucia- och julmusiksidan visas för besökare."
-            : "Den vanliga boknings- och kontaktsidan visas för besökare."}
-        </FieldDescription>
-      </Field>
-
       <div className="grid gap-4 sm:grid-cols-2">
         {draft.contacts.map((contact, index) => (
           <ContactCard

@@ -1,6 +1,5 @@
 "use client";
 
-import { AdminSection } from "@/components/admin/AdminSection";
 import {
   PublicationForm,
   usePublicationEditor,
@@ -24,7 +23,8 @@ export function AboutEditor({ initial }: { initial: State }) {
       editor={editor}
       previewHref="/admin/about/preview/"
     >
-      <AdminSection title="Presentation">
+      <section className="space-y-4">
+        <h2 className="text-sm font-semibold">Presentation</h2>
         <Field>
           <FieldLabel htmlFor="about-body">Om kören</FieldLabel>
           <Textarea
@@ -38,7 +38,7 @@ export function AboutEditor({ initial }: { initial: State }) {
             }
           />
         </Field>
-      </AdminSection>
+      </section>
     </PublicationForm>
   );
 }

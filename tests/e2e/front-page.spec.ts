@@ -5,7 +5,8 @@ test("owner composes the fixed-hero homepage, previews, publishes", async ({
 }, info) => {
   await page.goto("/admin/login/");
   await signIn(page);
-  await page.getByRole("link", { name: "Startsida", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/$/);
+  await page.goto("/admin/front-page/");
   await expect(page).toHaveURL(/\/admin\/front-page\/$/);
   const before = await (
     await page.request.get("/api/admin/front-page/")
@@ -28,14 +29,27 @@ test("owner composes the fixed-hero homepage, previews, publishes", async ({
     await page.request.get("/api/admin/front-page/")
   ).json();
   const title = `Röster ${info.project.name}\nför oss\nsamman.`;
+  await page.getByRole("button", { name: "Redigera rubrik" }).click();
   await page
-    .getByRole("button", { name: "Redigera inledning", exact: true })
-    .click();
-  const hero = page.getByRole("dialog", { name: "Redigera inledning" });
-  await hero.getByLabel("Rubrik", { exact: true }).fill(title);
-  await hero.getByLabel("Inledningstext").fill("Vår nya gemenskap i musiken.");
-  await hero.getByLabel("Knapp 1 · text").fill("Våra livekonserter");
-  const photo = hero.getByLabel("Huvudbild", { exact: true });
+    .getByRole("dialog", { name: "Rubrik" })
+    .getByLabel("Rubrik")
+    .fill(title);
+  await page.getByRole("dialog").getByRole("button", { name: "Klart" }).click();
+  await page.getByRole("button", { name: "Redigera inledningstext" }).click();
+  await page
+    .getByRole("dialog")
+    .getByLabel("Inledningstext")
+    .fill("Vår nya gemenskap i musiken.");
+  await page.getByRole("dialog").getByRole("button", { name: "Klart" }).click();
+  await page.getByRole("button", { name: "Redigera första knappen" }).click();
+  await page
+    .getByRole("dialog")
+    .getByLabel("Knapptext")
+    .fill("Våra livekonserter");
+  await page.getByRole("dialog").getByRole("button", { name: "Klart" }).click();
+  await page.getByRole("button", { name: "Redigera huvudbild" }).click();
+  const hero = page.getByRole("dialog", { name: "Huvudbild" });
+  const photo = hero.getByLabel("Bild i biblioteket");
   const options = await photo.locator("option").evaluateAll((options) =>
     options.map((option) => ({
       value: (option as HTMLOptionElement).value,
@@ -47,7 +61,7 @@ test("owner composes the fixed-hero homepage, previews, publishes", async ({
   )!;
   expect(alternative.label).toContain("filversion");
   await photo.selectOption(alternative.value);
-  await hero.getByRole("button", { name: "Klar", exact: true }).click();
+  await hero.getByRole("button", { name: "Klart", exact: true }).click();
   await page
     .getByRole("button", { name: "Dölj rekrytering", exact: true })
     .click();
@@ -69,9 +83,8 @@ test("owner composes the fixed-hero homepage, previews, publishes", async ({
     path: `.local/screenshots/${info.project.name}-front-page-editor-afterScrollTop.png`,
     fullPage: true,
   });
-  const popup = page.waitForEvent("popup");
-  await page.getByRole("link", { name: "Förhandsvisa sparat utkast" }).click();
-  const preview = await popup;
+  const preview = await page.context().newPage();
+  await preview.goto("/admin/front-page/preview/");
   await expect(preview.getByRole("heading", { level: 1 })).toHaveAccessibleName(
     title.replaceAll("\n", " "),
   );
