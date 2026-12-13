@@ -49,7 +49,12 @@ export async function RecruitmentPage({
           </p>
           <p>{selectedRecruitment(recruitment).text}</p>
           {selectedRecruitment(recruitment).url && (
-            <ActionLink href={selectedRecruitment(recruitment).url} external>
+            <ActionLink
+              href={selectedRecruitment(recruitment).url}
+              external
+              analyticsEvent="recruitment_link_clicked"
+              analyticsKind={recruitment.status}
+            >
               {recruitment.status === "open"
                 ? "Ansök till kören"
                 : "Anmäl intresse"}

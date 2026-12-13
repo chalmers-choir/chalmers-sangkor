@@ -73,6 +73,8 @@ export function ContactsPage({
           <ActionLink
             href={`mailto:${encodeURIComponent(bookingContact(contacts).email)}?subject=${encodeURIComponent(lucia ? "Bokningsförfrågan Lucia och julmusik" : "Bokningsförfrågan")}`}
             external
+            analyticsEvent="booking_email_clicked"
+            analyticsKind={lucia ? "lucia" : "general"}
           >
             {lucia
               ? "Fråga om Lucia och julmusik"

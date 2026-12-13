@@ -91,6 +91,8 @@ PostHog is optional. Set `NEXT_PUBLIC_POSTHOG_KEY` to the project token and
 building the site. In PostHog, enable **Settings → Project → Web analytics →
 Enable cookieless tracking**. Public pageviews are collected without browser
 storage; admin pages, automatic interaction capture and session replay are
-excluded. Query strings are excluded from pageview URLs. Do Not Track is respected.
+excluded. Ticket, recruitment and booking email link clicks are recorded as
+intent events; they do not confirm a purchase, application or sent email. Query
+strings are excluded from pageview URLs. Do Not Track is respected.
 These public environment variables are embedded at build time; rebuild after
 changing them. Configure them separately for each deployment environment.
