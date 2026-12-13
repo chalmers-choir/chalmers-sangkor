@@ -1,6 +1,5 @@
 "use client";
 
-import { EditDialogCard } from "@/components/admin/EditDialogCard";
 import {
   PublicationForm,
   usePublicationEditor,
@@ -9,10 +8,7 @@ import { SwitchField } from "@/components/admin/SwitchField";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  selectedRecruitment,
-  type RecruitmentContent,
-} from "@/features/recruitment/contract";
+import { type RecruitmentContent } from "@/features/recruitment/contract";
 import type { ownerRecruitment } from "@/features/recruitment/server";
 
 import { recruitmentAction } from "./actions";
@@ -22,14 +18,14 @@ type State = Awaited<ReturnType<typeof ownerRecruitment>>;
 /** The text and link fields that belong to each application status. */
 const statusFields = {
   open: {
-    name: "öppen",
+    name: "Ansökan är öppen",
     text: "applicationText",
     url: "applicationUrl",
     urlLabel: "Ansökningslänk (https)",
     button: "Ansök till kören",
   },
   closed: {
-    name: "stängd",
+    name: "Ansökan är stängd",
     text: "interestText",
     url: "interestUrl",
     urlLabel: "Länk till intresseformulär (https)",
@@ -44,8 +40,6 @@ export function RecruitmentEditor({ initial }: { initial: State }) {
     recruitmentAction,
   );
   const { draft, setDraft, pending } = editor;
-  const fields = statusFields[draft.status];
-  const selected = selectedRecruitment(draft);
 
   return (
     <PublicationForm
@@ -53,63 +47,53 @@ export function RecruitmentEditor({ initial }: { initial: State }) {
       editor={editor}
       previewHref="/admin/recruitment/preview/"
     >
-      <SwitchField
-        checked={draft.status === "open"}
-        disabled={pending}
-        onCheckedChange={(open) =>
-          setDraft({ ...draft, status: open ? "open" : "closed" })
-        }
-      >
-        Ansökan är {fields.name}
-      </SwitchField>
-
-      <EditDialogCard
-        title="period eller termin"
-        value={draft}
-        onChange={setDraft}
-        disabled={pending}
-        summary={<p>{draft.semester}</p>}
-      >
-        {(editing, setEditing) => (
-          <Field>
-            <FieldLabel htmlFor="semester">Period eller termin</FieldLabel>
-            <Input
-              id="semester"
-              required
-              value={editing.semester}
-              onChange={(event) =>
-                setEditing({ ...editing, semester: event.target.value })
-              }
-            />
-          </Field>
-        )}
-      </EditDialogCard>
-
-      <EditDialogCard
-        key={draft.status}
-        title={`${fields.name} ansökan`}
-        value={draft}
-        onChange={setDraft}
-        disabled={pending}
-        summary={
-          <div className="space-y-2">
-            <p>{selected.text || "Ingen text angiven."}</p>
-            <p className="text-muted-foreground">
-              {selected.url
-                ? `${fields.button}: ${selected.url}`
-                : "Ingen länk angiven."}
-            </p>
-          </div>
-        }
-      >
-        {(editing, setEditing) => (
-          <ApplicationFields
-            status={draft.status}
-            editing={editing}
-            setEditing={setEditing}
+      <section className="space-y-4">
+        <h2 className="font-heading text-lg font-semibold">Ansökningsperiod</h2>
+        <SwitchField
+          checked={draft.status === "open"}
+          disabled={pending}
+          onCheckedChange={(open) =>
+            setDraft({ ...draft, status: open ? "open" : "closed" })
+          }
+        >
+          Ansökan är öppen
+        </SwitchField>
+        <p className="text-sm text-muted-foreground">
+          {draft.status === "open"
+            ? "Utkastet visar information för öppen ansökan."
+            : "Utkastet visar information för stängd ansökan."}
+        </p>
+        <Field>
+          <FieldLabel htmlFor="semester">Period eller termin</FieldLabel>
+          <Input
+            id="semester"
+            required
+            value={draft.semester}
+            onChange={(event) =>
+              setDraft({ ...draft, semester: event.target.value })
+            }
           />
-        )}
-      </EditDialogCard>
+        </Field>
+      </section>
+      <section className="space-y-5 border-t pt-5">
+        <div>
+          <h2 className="font-heading text-lg font-semibold">
+            Information till sökande
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Förbered båda versionerna. Den valda statusen avgör vilken som visas
+            efter publicering.
+          </p>
+        </div>
+        {(["open", "closed"] as const).map((status) => (
+          <ApplicationFields
+            key={status}
+            status={status}
+            editing={draft}
+            setEditing={setDraft}
+          />
+        ))}
+      </section>
     </PublicationForm>
   );
 }
@@ -126,12 +110,23 @@ function ApplicationFields({
   const fields = statusFields[status];
 
   return (
-    <>
+    <fieldset className="space-y-3 border-t pt-4">
+      <legend className="sr-only">{fields.name}</legend>
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-sm font-semibold">{fields.name}</h3>
+        {editing.status === status && (
+          <span className="rounded-full bg-[#edf2e8] px-2 py-0.5 text-xs text-[#344b39]">
+            Vald i utkastet
+          </span>
+        )}
+      </div>
       <Field>
-        <FieldLabel htmlFor="recruitment-text">Information</FieldLabel>
+        <FieldLabel htmlFor={`recruitment-text-${status}`}>
+          Information när ansökan är {status === "open" ? "öppen" : "stängd"}
+        </FieldLabel>
         <Textarea
-          id="recruitment-text"
-          rows={5}
+          id={`recruitment-text-${status}`}
+          rows={3}
           value={editing[fields.text]}
           onChange={(event) =>
             setEditing({ ...editing, [fields.text]: event.target.value })
@@ -139,9 +134,11 @@ function ApplicationFields({
         />
       </Field>
       <Field>
-        <FieldLabel htmlFor="recruitment-url">{fields.urlLabel}</FieldLabel>
+        <FieldLabel htmlFor={`recruitment-url-${status}`}>
+          {fields.urlLabel}
+        </FieldLabel>
         <Input
-          id="recruitment-url"
+          id={`recruitment-url-${status}`}
           type="url"
           value={editing[fields.url]}
           onChange={(event) =>
@@ -149,9 +146,10 @@ function ApplicationFields({
           }
         />
         <FieldDescription>
-          Text och länk för vald status krävs vid publicering.
+          Visas som knappen ”{fields.button}”. Text och länk krävs för den valda
+          statusen vid publicering.
         </FieldDescription>
       </Field>
-    </>
+    </fieldset>
   );
 }

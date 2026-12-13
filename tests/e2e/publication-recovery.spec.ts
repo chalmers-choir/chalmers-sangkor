@@ -218,8 +218,14 @@ test("the remaining editors report publication and reload with local edits intac
     },
     {
       path: "contacts",
-      edit: () =>
-        page.getByRole("switch", { name: "Visa Lucia-varianten" }).click(),
+      async edit(text: string) {
+        await page.getByRole("button", { name: "Redigera Bokning" }).click();
+        await page.getByRole("dialog").getByLabel("Namn").fill(text);
+        await page
+          .getByRole("dialog")
+          .getByRole("button", { name: "Klar" })
+          .click();
+      },
     },
     {
       path: "front-page",
@@ -228,15 +234,8 @@ test("the remaining editors report publication and reload with local edits intac
     },
     {
       path: "recruitment",
-      async edit(text: string) {
-        await page
-          .getByRole("button", { name: "Redigera period eller termin" })
-          .click();
-        await page
-          .getByLabel("Period eller termin", { exact: true })
-          .fill(text);
-        await page.getByRole("button", { name: "Klar", exact: true }).click();
-      },
+      edit: (text: string) =>
+        page.getByLabel("Period eller termin", { exact: true }).fill(text),
     },
   ];
 

@@ -1,40 +1,47 @@
 "use client";
 
-import Image from "next/image";
+import { useId, useState } from "react";
 import { ArrowDown, ArrowUp, Eye, EyeOff } from "lucide-react";
 
-import { EditDialogCard } from "@/components/admin/EditDialogCard";
 import {
   PublicationForm,
   usePublicationEditor,
 } from "@/components/admin/PublicationEditor";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "@/components/ui/field";
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  sectionLabels,
-  type FrontPageContent,
-} from "@/features/front-page/contract";
-import { HomeHero } from "@/features/front-page/HomeHero";
-import type { ownerFrontPage } from "@/features/front-page/server";
 import { imageAddress, type LibraryImage } from "@/features/media/contract";
 import { ImageSelect } from "@/features/media/ImageSelect";
 
 import { frontPageAction } from "./actions";
+import { sectionLabels, type FrontPageContent } from "./contract";
+import type { ownerFrontPage } from "./server";
+import {
+  groups,
+  FrontPageHeroImage,
+  FrontPageEditorPreview,
+  type PageSelection,
+} from "./FrontPageEditorPreview";
 
+type Fields = {
+  draft: FrontPageContent;
+  images: LibraryImage[];
+  onChange: (draft: FrontPageContent) => void;
+};
+type PreviewSettings = {
+  mobile: boolean;
+  onMobileChange: (mobile: boolean) => void;
+};
 type State = Awaited<ReturnType<typeof ownerFrontPage>>;
-
-function previewAddress(address: string) {
-  return address.replace("/media/", "/api/admin/media/");
-}
 
 export function FrontPageEditor({
   initial,
@@ -48,17 +55,233 @@ export function FrontPageEditor({
     "/api/admin/front-page/",
     frontPageAction,
   );
-  const { draft, setDraft, pending } = editor;
+  const [mobile, setMobile] = useState(false);
+  return (
+    <PublicationForm title="Redigera startsidan" editor={editor}>
+      <PageEditor
+        draft={editor.draft}
+        onChange={editor.setDraft}
+        images={images}
+        mobile={mobile}
+        onMobileChange={setMobile}
+      />
+    </PublicationForm>
+  );
+}
 
+function PageEditor({
+  mobile,
+  onMobileChange,
+  ...fields
+}: Fields & PreviewSettings) {
+  const [group, setGroup] = useState<PageSelection | null>(null);
+
+  return (
+    <div className="min-w-0">
+      <FrontPageEditorPreview
+        draft={fields.draft}
+        mobile={mobile}
+        onMobileChange={onMobileChange}
+        active={group ?? undefined}
+        onSelect={setGroup}
+        sectionEditor={
+          <div className="p-4 sm:p-5">
+            <SectionFields draft={fields.draft} onChange={fields.onChange} />
+          </div>
+        }
+      />
+      <Dialog
+        open={group !== null}
+        onOpenChange={(open) => {
+          if (!open) setGroup(null);
+        }}
+      >
+        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader className="pr-8">
+            <DialogTitle>
+              {group === "title"
+                ? "Rubrik"
+                : group === "description"
+                  ? "Inledningstext"
+                  : group === "primary"
+                    ? "Första knappen"
+                    : group === "secondary"
+                      ? "Andra knappen"
+                      : group && groups[group]}
+            </DialogTitle>
+            <DialogDescription>
+              Ändringarna visas direkt på sidan.
+            </DialogDescription>
+          </DialogHeader>
+          {group &&
+            (group === "title" || group === "description" ? (
+              <TextField {...fields} field={group} />
+            ) : group === "primary" || group === "secondary" ? (
+              <LinkFields {...fields} link={group} />
+            ) : (
+              <ImageFields {...fields} showImage />
+            ))}
+          <DialogClose
+            render={<Button type="button" className="justify-self-end" />}
+          >
+            Klart
+          </DialogClose>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function TextField({
+  draft,
+  onChange,
+  field,
+}: Fields & { field: "title" | "description" }) {
+  const id = useId();
+  const title = field === "title";
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>
+        {title ? "Rubrik" : "Inledningstext"}
+      </FieldLabel>
+      <Textarea
+        id={id}
+        rows={title ? 3 : 4}
+        maxLength={title ? 250 : 2000}
+        value={draft[field]}
+        onChange={(event) =>
+          onChange({ ...draft, [field]: event.target.value })
+        }
+      />
+    </Field>
+  );
+}
+
+function LinkFields({
+  draft,
+  onChange,
+  link,
+}: Fields & { link: "primary" | "secondary" }) {
+  const id = useId();
+
+  return (
+    <div className="space-y-3">
+      <Field>
+        <FieldLabel htmlFor={`${id}-label`}>Knapptext</FieldLabel>
+        <Input
+          id={`${id}-label`}
+          value={draft[link].label}
+          maxLength={100}
+          onChange={(event) =>
+            onChange({
+              ...draft,
+              [link]: { ...draft[link], label: event.target.value },
+            })
+          }
+        />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor={`${id}-href`}>Länkadress</FieldLabel>
+        <Input
+          id={`${id}-href`}
+          value={draft[link].href}
+          maxLength={2000}
+          onChange={(event) =>
+            onChange({
+              ...draft,
+              [link]: { ...draft[link], href: event.target.value },
+            })
+          }
+        />
+      </Field>
+    </div>
+  );
+}
+
+function ImageFields({
+  draft,
+  images,
+  onChange,
+  showImage,
+}: Fields & { showImage?: boolean }) {
+  const id = useId();
+
+  function chooseImage(address: string) {
+    const image = images.find((image) => imageAddress(image.id) === address);
+    if (!image) return;
+
+    onChange({
+      ...draft,
+      image: address,
+      alt: image.alt,
+      credit: image.credit,
+    });
+  }
+
+  return (
+    <div className="space-y-3">
+      <ImageSelect
+        id={`${id}-image`}
+        label="Bild i biblioteket"
+        value={draft.image}
+        onChange={chooseImage}
+        images={images}
+      />
+      {showImage && (
+        <FrontPageHeroImage
+          draft={draft}
+          className="aspect-[4/3] max-w-52 rounded-lg"
+        />
+      )}
+      {(
+        [
+          ["x", "Fokus i sidled"],
+          ["y", "Fokus i höjdled"],
+        ] as const
+      ).map(([axis, label]) => (
+        <Field key={axis} className="gap-1">
+          <div className="flex items-center justify-between gap-2">
+            <FieldLabel htmlFor={`${id}-${axis}`}>{label}</FieldLabel>
+            <output
+              htmlFor={`${id}-${axis}`}
+              className="text-xs tabular-nums text-muted-foreground"
+            >
+              {draft.focal[axis]} %
+            </output>
+          </div>
+          <input
+            className="w-full accent-[#293e31]"
+            id={`${id}-${axis}`}
+            type="range"
+            min="0"
+            max="100"
+            value={draft.focal[axis]}
+            onChange={(event) =>
+              onChange({
+                ...draft,
+                focal: { ...draft.focal, [axis]: Number(event.target.value) },
+              })
+            }
+          />
+        </Field>
+      ))}
+    </div>
+  );
+}
+
+function SectionFields({
+  draft,
+  onChange,
+}: Pick<Fields, "draft" | "onChange">) {
   function move(index: number, offset: number) {
     const sections = [...draft.sections];
     const other = index + offset;
     [sections[index], sections[other]] = [sections[other], sections[index]];
-    setDraft({ ...draft, sections });
+    onChange({ ...draft, sections });
   }
 
   function toggle(id: string) {
-    setDraft({
+    onChange({
       ...draft,
       sections: draft.sections.map((section) =>
         section.id === id ? { ...section, visible: !section.visible } : section,
@@ -67,261 +290,63 @@ export function FrontPageEditor({
   }
 
   return (
-    <PublicationForm
-      title="Redigera startsidan"
-      editor={editor}
-      previewHref="/admin/front-page/preview/"
-    >
-      <EditDialogCard
-        title="inledning"
-        value={draft}
-        onChange={setDraft}
-        disabled={pending}
-        summary={<p className="whitespace-pre-line">{draft.title}</p>}
-      >
-        {(editing, setEditing) => (
-          <HeroFields
-            editing={editing}
-            setEditing={setEditing}
-            images={images}
-          />
-        )}
-      </EditDialogCard>
-
-      <div
-        className="front-page-hero-preview overflow-hidden rounded-xl"
-        aria-label="Förhandsvisning av inledningen"
-        onClickCapture={(event) => event.preventDefault()}
-      >
-        <HomeHero
-          content={draft}
-          image={
-            <Image
-              unoptimized
-              src={previewAddress(draft.image)}
-              alt={draft.alt}
-              fill
-              sizes="(max-width: 800px) 100vw, 55vw"
-              style={{ objectPosition: `${draft.focal.x}% ${draft.focal.y}%` }}
-            />
-          }
-        />
-      </div>
-
-      <FieldSet>
-        <FieldLegend>Avsnitt under inledningen</FieldLegend>
-        <FieldDescription>
-          Konserter visar automatiskt alla kommande publicerade konserter, med
-          nästa konsert först. Rekrytering visar även information när ansökan är
-          stängd.
-        </FieldDescription>
-        <div className="space-y-2">
-          {draft.sections.map((section, index) => {
-            const label = sectionLabels[section.id];
-            const name = label.toLocaleLowerCase("sv-SE");
-
-            return (
-              <Card
-                key={section.id}
-                size="sm"
-                className="flex-row items-center justify-between px-4"
-              >
-                <h2
-                  className={
-                    section.visible
-                      ? "text-base"
-                      : "text-base text-muted-foreground line-through"
-                  }
-                >
-                  {label}
-                </h2>
-                <div className="flex gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    type="button"
-                    aria-label={`${section.visible ? "Dölj" : "Visa"} ${name}`}
-                    aria-pressed={section.visible}
-                    onClick={() => toggle(section.id)}
-                  >
-                    {section.visible ? (
-                      <Eye aria-hidden="true" />
-                    ) : (
-                      <EyeOff aria-hidden="true" />
-                    )}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    type="button"
-                    disabled={index === 0}
-                    onClick={() => move(index, -1)}
-                    aria-label={`Flytta ${name} uppåt`}
-                  >
-                    <ArrowUp aria-hidden="true" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    type="button"
-                    disabled={index === draft.sections.length - 1}
-                    onClick={() => move(index, 1)}
-                    aria-label={`Flytta ${name} nedåt`}
-                  >
-                    <ArrowDown aria-hidden="true" />
-                  </Button>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      </FieldSet>
-    </PublicationForm>
-  );
-}
-
-function HeroFields({
-  editing,
-  setEditing,
-  images,
-}: {
-  editing: FrontPageContent;
-  setEditing: (value: FrontPageContent) => void;
-  images: LibraryImage[];
-}) {
-  function chooseImage(address: string) {
-    const image = images.find((image) => imageAddress(image.id) === address);
-    if (!image) return;
-
-    // Alt text and credit come from the library; the server re-checks them.
-    setEditing({
-      ...editing,
-      image: address,
-      alt: image.alt,
-      credit: image.credit,
-    });
-  }
-
-  function setFocal(axis: "x" | "y", value: number) {
-    setEditing({ ...editing, focal: { ...editing.focal, [axis]: value } });
-  }
-
-  return (
     <>
-      <Field>
-        <FieldLabel htmlFor="hero-title">Rubrik</FieldLabel>
-        <Textarea
-          id="hero-title"
-          required
-          maxLength={250}
-          rows={3}
-          value={editing.title}
-          onChange={(e) => setEditing({ ...editing, title: e.target.value })}
-        />
-        <FieldDescription>
-          En radbrytning i texten ger en ny rad i rubriken.
-        </FieldDescription>
-      </Field>
+      <ol className="divide-y rounded-lg border">
+        {draft.sections.map(({ id, visible }, index) => {
+          const label = sectionLabels[id];
+          const name = label.toLocaleLowerCase("sv-SE");
 
-      <Field>
-        <FieldLabel htmlFor="hero-description">Inledningstext</FieldLabel>
-        <Textarea
-          id="hero-description"
-          required
-          maxLength={2000}
-          value={editing.description}
-          onChange={(e) =>
-            setEditing({ ...editing, description: e.target.value })
-          }
-        />
-      </Field>
-
-      <ImageSelect
-        id="hero-image"
-        label="Huvudbild"
-        value={editing.image}
-        onChange={chooseImage}
-        images={images}
-      />
-      <Image
-        unoptimized
-        className="aspect-3/2 w-full rounded-lg object-cover"
-        src={previewAddress(editing.image)}
-        alt={editing.alt}
-        width={900}
-        height={600}
-        style={{ objectPosition: `${editing.focal.x}% ${editing.focal.y}%` }}
-      />
-      {editing.credit && (
-        <p className="text-sm text-muted-foreground">Foto: {editing.credit}</p>
-      )}
-
-      <details className="space-y-3 text-sm">
-        <summary className="cursor-pointer font-medium">
-          Justera bildutsnitt (valfritt)
-        </summary>
-        {(
-          [
-            ["x", "Bildens fokus i sidled"],
-            ["y", "Bildens fokus i höjdled"],
-          ] as const
-        ).map(([axis, label]) => (
-          <Field key={axis}>
-            <FieldLabel htmlFor={`hero-focal-${axis}`}>{label}</FieldLabel>
-            <input
-              id={`hero-focal-${axis}`}
-              type="range"
-              min="0"
-              max="100"
-              className="w-full accent-primary"
-              value={editing.focal[axis]}
-              onChange={(e) => setFocal(axis, Number(e.target.value))}
-            />
-          </Field>
-        ))}
-      </details>
-
-      {(["primary", "secondary"] as const).map((key, index) => (
-        <div key={key} className="grid gap-4 sm:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor={`hero-${key}-label`}>
-              Knapp {index + 1} · text
-            </FieldLabel>
-            <Input
-              id={`hero-${key}-label`}
-              required
-              maxLength={100}
-              value={editing[key].label}
-              onChange={(e) =>
-                setEditing({
-                  ...editing,
-                  [key]: { ...editing[key], label: e.target.value },
-                })
-              }
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor={`hero-${key}-href`}>
-              Knapp {index + 1} · länk
-            </FieldLabel>
-            <Input
-              id={`hero-${key}-href`}
-              required
-              maxLength={2000}
-              value={editing[key].href}
-              onChange={(e) =>
-                setEditing({
-                  ...editing,
-                  [key]: { ...editing[key], href: e.target.value },
-                })
-              }
-            />
-          </Field>
-        </div>
-      ))}
-      <FieldDescription>
-        Länka till en sida på webbplatsen med / eller till en HTTPS-adress.
-      </FieldDescription>
+          return (
+            <li
+              key={id}
+              className="flex items-center justify-between gap-1 px-2 py-1.5"
+            >
+              <span className="min-w-0 pl-1.5">
+                <span className="block text-sm font-medium">{label}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {visible ? "Synligt" : "Dolt"}
+                </span>
+              </span>
+              <div className="flex gap-0.5">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  type="button"
+                  aria-label={`${visible ? "Dölj" : "Visa"} ${name}`}
+                  aria-pressed={visible}
+                  onClick={() => toggle(id)}
+                >
+                  {visible ? (
+                    <Eye aria-hidden="true" />
+                  ) : (
+                    <EyeOff aria-hidden="true" />
+                  )}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  type="button"
+                  aria-label={`Flytta ${name} uppåt`}
+                  disabled={index === 0}
+                  onClick={() => move(index, -1)}
+                >
+                  <ArrowUp aria-hidden="true" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  type="button"
+                  aria-label={`Flytta ${name} nedåt`}
+                  disabled={index === draft.sections.length - 1}
+                  onClick={() => move(index, 1)}
+                >
+                  <ArrowDown aria-hidden="true" />
+                </Button>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
     </>
   );
 }

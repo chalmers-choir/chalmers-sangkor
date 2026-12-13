@@ -2,11 +2,10 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, Search } from "lucide-react";
 
 import { AdminPanel } from "@/components/admin/PublicationEditor";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -39,6 +38,12 @@ async function changeImage(input: unknown) {
 
 export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
   const [images, setImages] = useState(initial);
+  const [search, setSearch] = useState("");
+  const filtered = images.filter((image) =>
+    `${image.alt} ${image.credit}`
+      .toLocaleLowerCase("sv-SE")
+      .includes(search.toLocaleLowerCase("sv-SE")),
+  );
   const [uploadOpen, setUploadOpen] = useState(false);
   const [libraryMessage, setLibraryMessage] = useState("");
   const [replaces, setReplaces] = useState("");
@@ -168,47 +173,47 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
         </p>
       )}
 
-      <Card className="py-0">
-        <table className="w-full text-sm">
-          <thead className="border-b text-left text-muted-foreground">
-            <tr>
-              <th className="p-3 font-medium">Bild</th>
-              <th className="p-3 font-medium">Beskrivning</th>
-              <th className="p-3">
-                <span className="sr-only">Åtgärd</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {images.map((image) => (
-              <ImageMetadata
-                key={image.id}
-                image={image}
-                onRemoved={async (message) => {
-                  await refreshLibrary();
-                  setLibraryMessage(message);
-                }}
-                onReplace={() => {
-                  setReplaces(image.id);
-                  setAlt(image.alt);
-                  setCredit(image.credit);
-                  setError("");
-                  setMessage("");
-                  setFile(null);
-                  setUploadOpen(true);
-                }}
-                onSaved={(next) =>
-                  setImages(
-                    images.map((entry) =>
-                      entry.id === next.id ? next : entry,
-                    ),
-                  )
-                }
-              />
-            ))}
-          </tbody>
-        </table>
-      </Card>
+      <div className="flex items-center gap-2 rounded-lg border border-[#d9dfd5] bg-white px-3">
+        <Search aria-hidden="true" className="size-4 text-muted-foreground" />
+        <Input
+          aria-label="Sök bilder"
+          placeholder="Sök bilder"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          className="border-0 shadow-none focus-visible:ring-0"
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {filtered.map((image) => (
+          <ImageMetadata
+            key={image.id}
+            image={image}
+            onRemoved={async (message) => {
+              await refreshLibrary();
+              setLibraryMessage(message);
+            }}
+            onReplace={() => {
+              setReplaces(image.id);
+              setAlt(image.alt);
+              setCredit(image.credit);
+              setError("");
+              setMessage("");
+              setFile(null);
+              setUploadOpen(true);
+            }}
+            onSaved={(next) =>
+              setImages(
+                images.map((entry) => (entry.id === next.id ? next : entry)),
+              )
+            }
+          />
+        ))}
+      </div>
+      {images.length > 0 && filtered.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          Inga bilder matchar sökningen.
+        </p>
+      )}
       {!images.length && (
         <p className="text-muted-foreground">
           Inga färdigkontrollerade bilder ännu.
@@ -294,11 +299,14 @@ function ImageMetadata({
   }
 
   return (
-    <tr data-image-id={image.id}>
-      <td className="p-3">
+    <div
+      data-image-id={image.id}
+      className="overflow-hidden rounded-xl border border-[#e0e5dc] bg-white"
+    >
+      <div>
         {!image.deletionPending && (
           <Image
-            className="h-16 w-24 rounded-md object-cover"
+            className="aspect-[4/3] w-full object-cover"
             src={imageAddress(image.id, true)}
             alt=""
             width={96}
@@ -306,175 +314,177 @@ function ImageMetadata({
             unoptimized
           />
         )}
-      </td>
-      <td className="p-3">
-        {image.alt}
-        {image.deletionPending && (
-          <p className="text-muted-foreground">Borttagning väntar</p>
-        )}
-      </td>
-      <td className="p-3 text-right">
-        <Dialog
-          open={open}
-          onOpenChange={(next) => {
-            if (pending) return;
-            if (next) {
-              setAlt(image.alt);
-              setCredit(image.credit);
-              setMessage("");
-              setConfirmRemoval(false);
-            }
-            setOpen(next);
-          }}
-        >
-          <DialogTrigger
-            render={<Button variant="ghost" size="icon" />}
-            aria-label={`Redigera ${image.alt}`}
+      </div>
+      <div className="flex items-center gap-2 p-3">
+        <div className="min-w-0 flex-1 text-sm">
+          {image.alt}
+          {image.deletionPending && (
+            <p className="text-muted-foreground">Borttagning väntar</p>
+          )}
+        </div>
+        <div>
+          <Dialog
+            open={open}
+            onOpenChange={(next) => {
+              if (pending) return;
+              if (next) {
+                setAlt(image.alt);
+                setCredit(image.credit);
+                setMessage("");
+                setConfirmRemoval(false);
+              }
+              setOpen(next);
+            }}
           >
-            <Pencil aria-hidden="true" />
-          </DialogTrigger>
-          <DialogContent
-            showCloseButton={!pending}
-            className="max-h-[90dvh] overflow-y-auto text-left sm:max-w-xl"
-          >
-            <DialogHeader>
-              <DialogTitle>Redigera bild</DialogTitle>
-            </DialogHeader>
-            <form
-              className="space-y-5"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void save();
-              }}
+            <DialogTrigger
+              render={<Button variant="ghost" size="icon" />}
+              aria-label={`Redigera ${image.alt}`}
             >
-              {!image.deletionPending && (
-                <Image
-                  className="w-full rounded-lg"
-                  src={imageAddress(image.id, true)}
-                  alt={image.alt}
-                  width={360}
-                  height={240}
-                  unoptimized
-                />
-              )}
-              <div className="space-y-1 text-sm">
-                <p className="font-medium">
-                  {image.deletionPending
-                    ? "Borttagning väntar på lagringstjänsten"
-                    : `Bildversion ${image.fileVersion ?? 1}`}
-                </p>
-                <p className="text-muted-foreground">
-                  {image.width} × {image.height} px · {image.contentType} ·
-                  Originalet behålls
-                </p>
-              </div>
-
-              {inUse ? (
-                <div className="text-sm">
-                  <p>Kan inte tas bort. Används i:</p>
-                  <ul className="list-disc pl-5">
-                    {image.usage!.map((use) => (
-                      <li key={`${use.unitId}-${use.snapshot}`}>
-                        {use.label} · {snapshotLabels[use.snapshot]}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  Oanvänd version. Inget sparat utkast eller någon bevarad
-                  publicering använder den.
-                </p>
-              )}
-
-              <fieldset
-                disabled={pending || image.deletionPending}
-                className="space-y-4"
+              <Pencil aria-hidden="true" />
+            </DialogTrigger>
+            <DialogContent
+              showCloseButton={!pending}
+              className="max-h-[90dvh] overflow-y-auto text-left sm:max-w-xl"
+            >
+              <DialogHeader>
+                <DialogTitle>Redigera bild</DialogTitle>
+              </DialogHeader>
+              <form
+                className="space-y-5"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void save();
+                }}
               >
-                <legend className="sr-only">Bilduppgifter</legend>
-                <Field>
-                  <FieldLabel htmlFor={`alt-${image.id}`}>
-                    Bildbeskrivning
-                  </FieldLabel>
-                  <Textarea
-                    id={`alt-${image.id}`}
-                    value={alt}
-                    onChange={(event) => setAlt(event.target.value)}
-                    required
-                    maxLength={1000}
+                {!image.deletionPending && (
+                  <Image
+                    className="w-full rounded-lg"
+                    src={imageAddress(image.id, true)}
+                    alt={image.alt}
+                    width={360}
+                    height={240}
+                    unoptimized
                   />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor={`credit-${image.id}`}>
-                    Fotograf / bildkälla (om känt)
-                  </FieldLabel>
-                  <Input
-                    id={`credit-${image.id}`}
-                    value={credit}
-                    onChange={(event) => setCredit(event.target.value)}
-                    maxLength={1000}
-                  />
-                </Field>
-                <div className="flex flex-wrap gap-2">
-                  <Button type="submit" disabled={pending}>
-                    Spara bilduppgifter
-                  </Button>
-                  <Button
-                    variant="outline"
-                    type="button"
-                    onClick={() => {
-                      setOpen(false);
-                      onReplace();
-                    }}
-                  >
-                    Ladda upp ny version
-                  </Button>
+                )}
+                <div className="space-y-1 text-sm">
+                  <p className="font-medium">
+                    {image.deletionPending
+                      ? "Borttagning väntar på lagringstjänsten"
+                      : `Bildversion ${image.fileVersion ?? 1}`}
+                  </p>
+                  <p className="text-muted-foreground">
+                    {image.width} × {image.height} px · {image.contentType} ·
+                    Originalet behålls
+                  </p>
                 </div>
-              </fieldset>
 
-              {!inUse && (
-                <div className="space-y-2 border-t pt-4">
-                  {confirmRemoval && (
-                    <p className="text-sm">
-                      Ta bort just denna version och dess original permanent?
-                      Åtgärden kan inte ångras.
-                    </p>
-                  )}
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      variant="destructive"
-                      type="button"
-                      disabled={pending}
-                      onClick={remove}
-                    >
-                      {image.deletionPending
-                        ? "Försök slutföra borttagningen"
-                        : confirmRemoval
-                          ? "Ja, ta bort versionen permanent"
-                          : "Ta bort oanvänd version"}
-                    </Button>
-                    {confirmRemoval && (
-                      <Button
-                        variant="outline"
-                        type="button"
-                        onClick={() => setConfirmRemoval(false)}
-                      >
-                        Avbryt borttagning
-                      </Button>
-                    )}
+                {inUse ? (
+                  <div className="text-sm">
+                    <p>Kan inte tas bort. Används i:</p>
+                    <ul className="list-disc pl-5">
+                      {image.usage!.map((use) => (
+                        <li key={`${use.unitId}-${use.snapshot}`}>
+                          {use.label} · {snapshotLabels[use.snapshot]}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                </div>
-              )}
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Oanvänd version. Inget sparat utkast eller någon bevarad
+                    publicering använder den.
+                  </p>
+                )}
 
-              {message && (
-                <p role="status" className="text-sm">
-                  {message}
-                </p>
-              )}
-            </form>
-          </DialogContent>
-        </Dialog>
-      </td>
-    </tr>
+                <fieldset
+                  disabled={pending || image.deletionPending}
+                  className="space-y-4"
+                >
+                  <legend className="sr-only">Bilduppgifter</legend>
+                  <Field>
+                    <FieldLabel htmlFor={`alt-${image.id}`}>
+                      Bildbeskrivning
+                    </FieldLabel>
+                    <Textarea
+                      id={`alt-${image.id}`}
+                      value={alt}
+                      onChange={(event) => setAlt(event.target.value)}
+                      required
+                      maxLength={1000}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor={`credit-${image.id}`}>
+                      Fotograf / bildkälla (om känt)
+                    </FieldLabel>
+                    <Input
+                      id={`credit-${image.id}`}
+                      value={credit}
+                      onChange={(event) => setCredit(event.target.value)}
+                      maxLength={1000}
+                    />
+                  </Field>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="submit" disabled={pending}>
+                      Spara bilduppgifter
+                    </Button>
+                    <Button
+                      variant="outline"
+                      type="button"
+                      onClick={() => {
+                        setOpen(false);
+                        onReplace();
+                      }}
+                    >
+                      Ladda upp ny version
+                    </Button>
+                  </div>
+                </fieldset>
+
+                {!inUse && (
+                  <div className="space-y-2 border-t pt-4">
+                    {confirmRemoval && (
+                      <p className="text-sm">
+                        Ta bort just denna version och dess original permanent?
+                        Åtgärden kan inte ångras.
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="destructive"
+                        type="button"
+                        disabled={pending}
+                        onClick={remove}
+                      >
+                        {image.deletionPending
+                          ? "Försök slutföra borttagningen"
+                          : confirmRemoval
+                            ? "Ja, ta bort versionen permanent"
+                            : "Ta bort oanvänd version"}
+                      </Button>
+                      {confirmRemoval && (
+                        <Button
+                          variant="outline"
+                          type="button"
+                          onClick={() => setConfirmRemoval(false)}
+                        >
+                          Avbryt borttagning
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {message && (
+                  <p role="status" className="text-sm">
+                    {message}
+                  </p>
+                )}
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
+    </div>
   );
 }

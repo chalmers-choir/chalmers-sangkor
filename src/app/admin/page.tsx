@@ -1,56 +1,93 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { ChevronRight } from "lucide-react";
+import { ArrowUpRight, BarChart3, Link2 } from "lucide-react";
 
 import { AdminLink } from "@/components/admin/AdminLink";
-import { AdminPanel } from "@/components/admin/PublicationEditor";
-import { Card } from "@/components/ui/card";
+import { LuciaSwitch } from "@/features/contacts/LuciaSwitch";
+import { ownerContacts } from "@/features/contacts/server";
+import { hubOidcSettings } from "@/lib/auth/hub-oidc-settings";
 import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
-
-const sections = [
-  ["Tillfällig banner", "/admin/banner/"],
-  ["Startsida", "/admin/front-page/"],
-  ["Om Chalmers Sångkör", "/admin/about/"],
-  ["Konserter", "/admin/concerts/"],
-  ["Rekrytering", "/admin/recruitment/"],
-  ["Körer", "/admin/choirs/"],
-  ["Kontakter", "/admin/contacts/"],
-  ["Vanliga frågor", "/admin/faqs/"],
-  ["Bilder", "/admin/images/"],
-] as const;
 
 export default async function AdminPage() {
   await requireWebsiteOwner(await headers()).catch((error) => {
     if (error instanceof AdminAccessError) redirect("/admin/login/");
     throw error;
   });
+  const hubConfigured = Boolean(hubOidcSettings());
+  const contacts = await ownerContacts(await headers());
 
   return (
-    <AdminPanel
-      title="Administrera webbplatsen"
-      back={{ href: "/", label: "Visa den publika webbplatsen" }}
-    >
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {sections.map(([name, href]) => (
-          <li key={name}>
-            <Card
-              size="sm"
-              className="transition-colors has-[a:hover]:bg-muted"
-            >
-              <AdminLink
-                href={href}
-                className="flex items-center gap-2 px-4 font-medium"
-              >
-                {name}
-                <ChevronRight
-                  aria-hidden="true"
-                  className="ml-auto size-4 text-muted-foreground"
-                />
-              </AdminLink>
-            </Card>
-          </li>
+    <section className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
+      <h1 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
+        Översikt
+      </h1>
+      <p className="mt-2 text-[#697469]">
+        Här får du en överblick över webbplatsen och dess kopplingar.
+      </p>
+      <div className="mt-8 grid gap-5 lg:grid-cols-2">
+        <LuciaSwitch initial={contacts} />
+        <section className="rounded-3xl border border-[#e0e3d9] bg-white p-6 sm:p-8">
+          <div className="flex items-center gap-3">
+            <span className="grid size-11 place-items-center rounded-xl bg-[#edf2e8] text-[#526e55]">
+              <BarChart3 size={21} />
+            </span>
+            <h2 className="font-heading text-xl font-semibold">
+              Webbplatsstatistik
+            </h2>
+          </div>
+          <p className="mt-5 text-sm leading-6 text-[#697469]">
+            Besöksstatistik är inte ansluten ännu. Här kan vi visa besök och
+            populära sidor när en statistikkälla finns.
+          </p>
+        </section>
+        <section className="rounded-3xl border border-[#e0e3d9] bg-white p-6 sm:p-8">
+          <div className="flex items-center gap-3">
+            <span className="grid size-11 place-items-center rounded-xl bg-[#edf2e8] text-[#526e55]">
+              <Link2 size={21} />
+            </span>
+            <h2 className="font-heading text-xl font-semibold">CSK Hub</h2>
+          </div>
+          <p className="mt-5 text-sm font-medium">
+            {hubConfigured
+              ? "Inloggning är konfigurerad"
+              : "Inloggning är inte konfigurerad"}
+          </p>
+          <p className="mt-2 text-sm leading-6 text-[#697469]">
+            Konfigurationen visar inte om Hub är tillgänglig just nu. Ingen
+            automatisk hälsokontroll är ansluten.
+          </p>
+        </section>
+      </div>
+      <h2 className="mt-10 font-heading text-2xl font-semibold">Gå vidare</h2>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {[
+          [
+            "Startsida",
+            "/admin/front-page/",
+            "Redigera webbplatsens första sida",
+          ],
+          [
+            "Konserter",
+            "/admin/concerts/",
+            "Hantera konserter och föreställningar",
+          ],
+          ["Bilder", "/admin/images/", "Öppna bildbiblioteket"],
+        ].map(([name, href, description]) => (
+          <AdminLink
+            key={href}
+            href={href}
+            className="flex items-center justify-between gap-3 rounded-2xl border border-[#e0e3d9] bg-white p-5 hover:border-[#aabbaa]"
+          >
+            <span>
+              <strong className="block text-sm">{name}</strong>
+              <span className="mt-1 block text-xs text-[#697469]">
+                {description}
+              </span>
+            </span>
+            <ArrowUpRight size={18} aria-hidden="true" />
+          </AdminLink>
         ))}
-      </ul>
-    </AdminPanel>
+      </div>
+    </section>
   );
 }

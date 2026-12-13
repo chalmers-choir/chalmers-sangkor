@@ -280,7 +280,7 @@ export function AdminPanel({
   children: ReactNode;
 }) {
   return (
-    <section className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:px-6">
+    <section className="mx-auto w-full max-w-5xl space-y-6 px-5 py-8 sm:px-8 sm:py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <AdminLink
           href={back.href}
@@ -291,7 +291,9 @@ export function AdminPanel({
         {badges}
       </div>
       <header className="space-y-2">
-        <h1 className="text-3xl sm:text-4xl">{title}</h1>
+        <h1 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
+          {title}
+        </h1>
         {description && <p className="text-muted-foreground">{description}</p>}
       </header>
       {children}
@@ -395,7 +397,7 @@ export function PublicationForm({
           </p>
         )}
 
-        <div className="sticky bottom-0 -mx-4 flex flex-wrap gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+        <div className="sticky bottom-0 z-10 -mx-5 flex flex-wrap gap-2 border-t border-[#dedfd6] bg-white/95 px-5 py-4 backdrop-blur sm:-mx-8 sm:px-8">
           <Button type="submit" disabled={writesPaused || !dirty}>
             Spara utkast
           </Button>

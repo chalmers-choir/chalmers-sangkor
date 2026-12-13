@@ -23,17 +23,22 @@ export function AboutEditor({ initial }: { initial: State }) {
       editor={editor}
       previewHref="/admin/about/preview/"
     >
-      <Field>
-        <FieldLabel htmlFor="about-body">Om kören</FieldLabel>
-        <Textarea
-          id="about-body"
-          required
-          maxLength={20000}
-          rows={14}
-          value={draft.body}
-          onChange={(event) => setDraft({ ...draft, body: event.target.value })}
-        />
-      </Field>
+      <section className="space-y-4">
+        <h2 className="text-sm font-semibold">Presentation</h2>
+        <Field>
+          <FieldLabel htmlFor="about-body">Om kören</FieldLabel>
+          <Textarea
+            id="about-body"
+            required
+            maxLength={20000}
+            rows={14}
+            value={draft.body}
+            onChange={(event) =>
+              setDraft({ ...draft, body: event.target.value })
+            }
+          />
+        </Field>
+      </section>
     </PublicationForm>
   );
 }

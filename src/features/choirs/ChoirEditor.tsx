@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminSection } from "@/components/admin/AdminSection";
 import {
   PublicationForm,
   usePublicationEditor,
@@ -47,83 +48,88 @@ export function ChoirEditor({
       back={{ href: "/admin/choirs/", label: "Körer" }}
       previewHref={`/admin/choirs/${id}/preview/`}
     >
-      <Field>
-        <FieldLabel htmlFor="description">
-          Kort presentation · översiktskort
-        </FieldLabel>
-        <Textarea
-          id="description"
-          required
-          maxLength={1000}
-          rows={4}
-          value={draft.description}
-          onChange={(e) => update({ description: e.target.value })}
+      <AdminSection title="Presentation">
+        <Field>
+          <FieldLabel htmlFor="description">
+            Kort presentation · översiktskort
+          </FieldLabel>
+          <Textarea
+            id="description"
+            required
+            maxLength={1000}
+            rows={4}
+            value={draft.description}
+            onChange={(e) => update({ description: e.target.value })}
+          />
+        </Field>
+
+        <Field>
+          <FieldLabel htmlFor="longDescription">
+            Om kören · fördjupad presentation
+          </FieldLabel>
+          <Textarea
+            id="longDescription"
+            maxLength={10000}
+            rows={9}
+            value={draft.longDescription}
+            onChange={(e) => update({ longDescription: e.target.value })}
+            placeholder="Berätta mer om körens uttryck, verksamhet och gemenskap."
+          />
+        </Field>
+
+        <Field>
+          <FieldLabel htmlFor="day">
+            Repetition: dag och eventuell tid
+          </FieldLabel>
+          <Input
+            id="day"
+            required
+            value={draft.day}
+            onChange={(e) => update({ day: e.target.value })}
+          />
+        </Field>
+
+        <ImageSelect
+          id="image"
+          label="Bild"
+          value={draft.image}
+          onChange={(image) => update({ image })}
+          images={images}
         />
-      </Field>
+      </AdminSection>
+      <AdminSection title="Dirigent">
+        <Field>
+          <FieldLabel htmlFor="conductorName">Dirigentens namn</FieldLabel>
+          <Input
+            id="conductorName"
+            maxLength={200}
+            value={draft.conductorName}
+            onChange={(e) => update({ conductorName: e.target.value })}
+            placeholder="Namn på dirigenten"
+          />
+        </Field>
 
-      <Field>
-        <FieldLabel htmlFor="longDescription">
-          Om kören · fördjupad presentation
-        </FieldLabel>
-        <Textarea
-          id="longDescription"
-          maxLength={10000}
-          rows={9}
-          value={draft.longDescription}
-          onChange={(e) => update({ longDescription: e.target.value })}
-          placeholder="Berätta mer om körens uttryck, verksamhet och gemenskap."
+        <Field>
+          <FieldLabel htmlFor="conductorAbout">Om dirigenten</FieldLabel>
+          <Textarea
+            id="conductorAbout"
+            maxLength={10000}
+            rows={6}
+            value={draft.conductorAbout}
+            onChange={(e) => update({ conductorAbout: e.target.value })}
+            placeholder="Skriv en presentation av dirigenten."
+          />
+        </Field>
+
+        <ImageSelect
+          id="conductorImage"
+          label="Bild på dirigenten · valfritt"
+          value={draft.conductorImage}
+          onChange={(conductorImage) => update({ conductorImage })}
+          images={images}
+          noneLabel="Ingen bild"
         />
-      </Field>
-
-      <Field>
-        <FieldLabel htmlFor="day">Repetition: dag och eventuell tid</FieldLabel>
-        <Input
-          id="day"
-          required
-          value={draft.day}
-          onChange={(e) => update({ day: e.target.value })}
-        />
-      </Field>
-
-      <ImageSelect
-        id="image"
-        label="Bild"
-        value={draft.image}
-        onChange={(image) => update({ image })}
-        images={images}
-      />
-
-      <Field>
-        <FieldLabel htmlFor="conductorName">Dirigentens namn</FieldLabel>
-        <Input
-          id="conductorName"
-          maxLength={200}
-          value={draft.conductorName}
-          onChange={(e) => update({ conductorName: e.target.value })}
-          placeholder="Namn på dirigenten"
-        />
-      </Field>
-
-      <Field>
-        <FieldLabel htmlFor="conductorAbout">Om dirigenten</FieldLabel>
-        <Textarea
-          id="conductorAbout"
-          maxLength={10000}
-          rows={6}
-          value={draft.conductorAbout}
-          onChange={(e) => update({ conductorAbout: e.target.value })}
-          placeholder="Skriv en presentation av dirigenten."
-        />
-      </Field>
-
-      <ImageSelect
-        id="conductorImage"
-        label="Bild på dirigenten · valfritt"
-        value={draft.conductorImage}
-        onChange={(conductorImage) => update({ conductorImage })}
-        images={images}
-        noneLabel="Ingen bild"
-      />
+      </AdminSection>
     </PublicationForm>
   );
 }
