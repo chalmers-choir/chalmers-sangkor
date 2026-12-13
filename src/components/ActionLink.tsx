@@ -10,6 +10,8 @@ type Props = {
   className?: string;
   external?: boolean;
   direction?: "forward" | "back";
+  analyticsEvent?: "recruitment_link_clicked" | "booking_email_clicked";
+  analyticsKind?: string;
 };
 
 export function ActionLink({
@@ -19,6 +21,8 @@ export function ActionLink({
   className,
   external,
   direction,
+  analyticsEvent,
+  analyticsKind,
 }: Props) {
   const classes = cn(
     buttonVariants({ variant: secondary ? "outline" : "default", size: "lg" }),
@@ -32,7 +36,12 @@ export function ActionLink({
     </>
   );
   return external || href.startsWith("mailto:") ? (
-    <a href={href} className={classes}>
+    <a
+      href={href}
+      className={classes}
+      data-analytics-event={analyticsEvent}
+      data-analytics-kind={analyticsKind}
+    >
       {content}
     </a>
   ) : (

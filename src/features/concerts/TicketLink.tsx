@@ -4,14 +4,21 @@ import StarBorder from "@/components/react-bits/StarBorder/StarBorder";
 export function TicketLink({
   href,
   light = false,
+  slug,
+  placement,
 }: {
   href: string;
   light?: boolean;
+  slug: string;
+  placement: "list" | "detail";
 }) {
   return (
     <StarBorder
       as="a"
       href={href}
+      data-analytics-event="ticket_link_clicked"
+      data-analytics-slug={slug}
+      data-analytics-placement={placement}
       className="ticket-link action-link"
       theme={light ? "light" : "dark"}
       backgroundColor={light ? "#fff" : "#000"}

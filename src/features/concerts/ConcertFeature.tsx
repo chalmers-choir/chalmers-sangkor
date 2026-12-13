@@ -71,7 +71,13 @@ export function ConcertFeature({ content }: { content: ConcertContent }) {
           </span>
         </div>
         <div className="action-row">
-          {concert.ticketUrl && <TicketLink href={concert.ticketUrl} />}
+          {concert.ticketUrl && (
+            <TicketLink
+              href={concert.ticketUrl}
+              slug={concert.slug}
+              placement="list"
+            />
+          )}
           <ActionLink href={concert.href} secondary direction="forward">
             Om konserten
           </ActionLink>

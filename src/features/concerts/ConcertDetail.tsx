@@ -28,7 +28,12 @@ export function ConcertDetail({
         description={concert.description}
       >
         {!isPast && concert.ticketUrl && (
-          <TicketLink href={concert.ticketUrl} light />
+          <TicketLink
+            href={concert.ticketUrl}
+            slug={concert.slug}
+            placement="detail"
+            light
+          />
         )}
       </PageIntro>
       <section
@@ -122,7 +127,13 @@ export function ConcertDetail({
                 )}
               </div>
             )}
-            {concert.ticketUrl && <TicketLink href={concert.ticketUrl} />}
+            {concert.ticketUrl && (
+              <TicketLink
+                href={concert.ticketUrl}
+                slug={concert.slug}
+                placement="detail"
+              />
+            )}
           </aside>
         )}
       </section>
