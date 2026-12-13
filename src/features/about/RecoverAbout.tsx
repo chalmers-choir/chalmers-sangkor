@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { AdminLoadingStatus } from "@/components/admin/AdminLoadingStatus";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+
 import { recoverMissingAbout } from "./actions";
 
 export function RecoverAbout() {
@@ -25,11 +28,20 @@ export function RecoverAbout() {
     };
   }, [router]);
 
+  if (failed) {
+    return (
+      <div className="mx-auto max-w-2xl px-6 py-12">
+        <Alert variant="destructive" role="alert">
+          <AlertDescription>
+            Det gick inte att återskapa utkastet. Ladda om sidan och försök
+            igen.
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
+
   return (
-    <p role="status">
-      {failed
-        ? "Det gick inte att återskapa utkastet. Ladda om sidan och försök igen."
-        : "Ett saknat utkast återskapas. Vänta ett ögonblick."}
-    </p>
+    <AdminLoadingStatus message="Ett saknat utkast återskapas. Vänta ett ögonblick." />
   );
 }

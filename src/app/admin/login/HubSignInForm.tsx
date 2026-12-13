@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
+import { AdminLoadingStatus } from "@/components/admin/AdminLoadingStatus";
 import { Button } from "@/components/ui/button";
 
 export function HubSignInForm({
@@ -28,8 +29,16 @@ export function HubSignInForm({
   return (
     <form ref={form} method="post" action="/api/admin/oidc/sign-in/">
       <input type="hidden" name="returnTo" value={returnTo} />
-      {automatic && <p role="status">Ansluter till CSK Hub…</p>}
-      <Button type="submit">Logga in med CSK Hub</Button>
+      {automatic ? (
+        <>
+          <AdminLoadingStatus message="Ansluter till CSK Hub…" />
+          <noscript>
+            <Button type="submit">Logga in med CSK Hub</Button>
+          </noscript>
+        </>
+      ) : (
+        <Button type="submit">Logga in med CSK Hub</Button>
+      )}
     </form>
   );
 }
