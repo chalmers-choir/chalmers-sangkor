@@ -5,14 +5,19 @@ import * as oidc from "openid-client";
 import { adminActor } from "@/db/schema";
 import { serverDatabase } from "@/db/server";
 
+import { adminReturnPath } from "./admin-return-path";
 import { isSessionToken, startSession } from "./credentials";
 import { hubGrantsWebsiteAdmin } from "./hub-website-access";
 import { hubOidcSettings } from "./hub-oidc-settings";
 import { sessionCookie, siteUrl } from "./server";
 
 const callbackPath = "/api/admin/oidc/callback/";
-const failurePath = "/admin/login/?hub=failed";
-const deniedPath = "/admin/login/?hub=denied";
+
+function loginProblem(hub: "failed" | "denied", returnTo = "/admin/") {
+  const search = new URLSearchParams({ hub });
+  if (returnTo !== "/admin/") search.set("returnTo", returnTo);
+  return `/admin/login/?${search}`;
+}
 
 function transactionCookieName() {
   return siteUrl().protocol === "https:"
@@ -56,9 +61,10 @@ async function discoverHub(
   return config;
 }
 
-export async function beginHubSignIn() {
+export async function beginHubSignIn(destination: unknown) {
+  const returnTo = adminReturnPath(destination);
   const settings = hubOidcSettings();
-  if (!settings) return redirect(failurePath);
+  if (!settings) return redirect(loginProblem("failed", returnTo));
 
   try {
     const config = await discoverHub(settings);
@@ -74,30 +80,38 @@ export async function beginHubSignIn() {
       nonce,
     });
 
-    return redirect(authorization.href, [verifier, state, nonce].join("."));
+    const destination = Buffer.from(returnTo).toString("base64url");
+    return redirect(
+      authorization.href,
+      [verifier, state, nonce, destination].join("."),
+    );
   } catch {
     console.error("Could not start CSK Hub sign-in.");
-    return redirect(failurePath);
+    return redirect(loginProblem("failed", returnTo));
   }
 }
 
 export async function finishHubSignIn(request: NextRequest) {
   const settings = hubOidcSettings();
-  if (!settings) return redirect(failurePath);
+  if (!settings) return redirect(loginProblem("failed"));
 
   const transaction = request.cookies.get(transactionCookieName())?.value;
-  const [verifier, state, nonce, extra] = transaction?.split(".") ?? [];
+  const [verifier, state, nonce, destination, extra] =
+    transaction?.split(".") ?? [];
   if (extra !== undefined || ![verifier, state, nonce].every(isSessionToken)) {
-    return redirect(failurePath, "");
+    return redirect(loginProblem("failed"), "");
   }
 
+  const returnTo = adminReturnPath(
+    Buffer.from(destination ?? "", "base64url").toString(),
+  );
   const callback = new URL(callbackPath, siteUrl());
   callback.search = request.nextUrl.search;
   if (
     callback.searchParams.get("state") !== state ||
     callback.searchParams.has("error")
   ) {
-    return redirect(failurePath, "");
+    return redirect(loginProblem("failed", returnTo), "");
   }
 
   try {
@@ -108,14 +122,15 @@ export async function finishHubSignIn(request: NextRequest) {
       expectedNonce: nonce,
     });
     const claims = tokens.claims();
-    if (!claims?.sub) return redirect(failurePath, "");
+    if (!claims?.sub) return redirect(loginProblem("failed", returnTo), "");
 
     const profile = await oidc.fetchUserInfo(
       config,
       tokens.access_token,
       claims.sub,
     );
-    if (!hubGrantsWebsiteAdmin(profile)) return redirect(deniedPath, "");
+    if (!hubGrantsWebsiteAdmin(profile))
+      return redirect(loginProblem("denied", returnTo), "");
 
     const displayName =
       typeof profile.name === "string" && profile.name.trim()
@@ -137,7 +152,7 @@ export async function finishHubSignIn(request: NextRequest) {
       return startSession(tx, actor.id, { hubAuthorized: true });
     });
 
-    const response = redirect("/admin/", "");
+    const response = redirect(returnTo, "");
     response.headers.append(
       "Set-Cookie",
       sessionCookie(session.token, session.expiresAt),
@@ -145,6 +160,6 @@ export async function finishHubSignIn(request: NextRequest) {
     return response;
   } catch {
     console.error("Could not complete CSK Hub sign-in.");
-    return redirect(failurePath, "");
+    return redirect(loginProblem("failed", returnTo), "");
   }
 }

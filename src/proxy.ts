@@ -11,9 +11,12 @@ export async function proxy(request: NextRequest) {
       await requireWebsiteOwner(request.headers);
     } catch (error) {
       if (!(error instanceof AdminAccessError)) throw error;
-      const response = NextResponse.redirect(
-        new URL("/admin/login/", request.url),
+      const login = new URL("/admin/login/", request.url);
+      login.searchParams.set(
+        "returnTo",
+        request.nextUrl.pathname + request.nextUrl.search,
       );
+      const response = NextResponse.redirect(login);
       response.headers.set("Cache-Control", "private, no-store, max-age=0");
       response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
       return response;
