@@ -3,8 +3,10 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { publicationEditor } from "@/lib/publication/editor";
+import { requireWebsiteOwner } from "@/lib/auth/server";
 
 import { aboutContract, aboutId } from "./contract";
+import { originalAbout } from "./seed";
 
 const editor = publicationEditor({ kind: "about", contract: aboutContract });
 
@@ -17,6 +19,11 @@ export async function readPublishedAbout() {
 
 export function ownerAbout(headers: Headers) {
   return editor.readForOwner(headers, aboutId);
+}
+
+export async function recoverAbout(headers: Headers) {
+  await requireWebsiteOwner(headers);
+  await editor.store().import(aboutId, originalAbout, false, ["/om-oss/"]);
 }
 
 export function mutateAbout(headers: Headers, input: unknown) {
