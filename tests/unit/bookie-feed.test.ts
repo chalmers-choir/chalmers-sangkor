@@ -35,10 +35,9 @@ test("a Free-entry Event keeps a Location per Performance and no image", () => {
   expect(concert.freeEntry).toBe(true);
   expect(concert.bookingUrl).toBeNull();
   expect(concert.image).toBeNull();
-  expect(concert.performances.map((show) => show.location.venue)).toEqual([
-    "Vasaaulan",
-    "Göteborgs domkyrka",
-  ]);
+  expect(
+    concert.performances.map((performance) => performance.location.venue),
+  ).toEqual(["Vasaaulan", "Göteborgs domkyrka"]);
 });
 
 test("Performances are ordered by start time", () => {
@@ -61,4 +60,38 @@ test("an unexpected feed shape is rejected instead of rendered", () => {
     ]),
   ).toThrow();
   expect(parseBookieFeed(bookieFeed(bookie))).toHaveLength(3);
+});
+
+test("a currency or Location the page cannot show is rejected", () => {
+  const ticketed = ticketedConcert(bookie);
+  expect(() =>
+    parseBookieFeed([{ ...ticketed, currency: "kronor" }]),
+  ).toThrow();
+  expect(() =>
+    parseBookieFeed([
+      {
+        ...ticketed,
+        performances: [
+          {
+            ...ticketed.performances[0],
+            location: { venue: "", address: "Hörsalsvägen 1" },
+          },
+        ],
+      },
+    ]),
+  ).toThrow();
+});
+
+test("a Free-entry Concert never carries a booking link, currency or prices", () => {
+  const free = freeConcert();
+  const ticketed = ticketedConcert(bookie);
+
+  expect(() =>
+    parseBookieFeed([{ ...free, bookingUrl: ticketed.bookingUrl }]),
+  ).toThrow();
+  expect(() => parseBookieFeed([{ ...free, currency: "SEK" }])).toThrow();
+  expect(() =>
+    parseBookieFeed([{ ...free, prices: ticketed.prices }]),
+  ).toThrow();
+  expect(() => parseBookieFeed([{ ...ticketed, currency: null }])).toThrow();
 });

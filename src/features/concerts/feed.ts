@@ -8,7 +8,10 @@ export type Subchoir = (typeof subchoirs)[number];
 // Bookie runs over plain http only in local development.
 const webUrl = z.url({ protocol: /^https?$/ });
 
-const locationSchema = z.object({ venue: z.string(), address: z.string() });
+const locationSchema = z.object({
+  venue: z.string().min(1),
+  address: z.string().min(1),
+});
 
 const performanceSchema = z.object({
   startsAt: z.iso.datetime({ offset: true }),
@@ -42,11 +45,21 @@ const concertSchema = z
     image: imageSchema.nullable(),
     subchoirs: z.array(z.enum(subchoirs)),
     freeEntry: z.boolean(),
-    currency: z.string().nullable(),
+    currency: z
+      .string()
+      .regex(/^[A-Z]{3}$/)
+      .nullable(),
     prices: z.array(priceSchema),
     bookingUrl: webUrl.nullable(),
     performances: z.array(performanceSchema).min(1),
   })
+  .refine(
+    (concert) =>
+      concert.freeEntry
+        ? !concert.bookingUrl && !concert.currency && !concert.prices.length
+        : concert.currency !== null,
+    "A Free-entry Event has no booking link, currency or prices; a ticketed one has a currency.",
+  )
   .transform((concert) => ({
     ...concert,
     performances: concert.performances.toSorted(
