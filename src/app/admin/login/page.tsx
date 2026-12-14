@@ -19,7 +19,15 @@ export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
     >
       <div className="space-y-6">
         <Suspense
-          fallback={<AdminLoadingStatus message="Laddar inloggning…" />}
+          fallback={
+            <>
+              <AdminLoadingStatus message="Laddar inloggning…" />
+              {/* Without JavaScript the streamed options never replace this. */}
+              <noscript>
+                <LoginForm devSignIn={false} />
+              </noscript>
+            </>
+          }
         >
           <SignInOptions searchParams={searchParams} />
         </Suspense>
