@@ -1,21 +1,16 @@
 import { afterAll, expect, test } from "bun:test";
 
-import { bookieFeed } from "../support/bookie-fixtures";
 import {
-  bookie,
   hubToken,
   page,
+  restoreFeed,
   revalidate,
-  setFeed,
 } from "../support/bookie-site";
 
 // scripts/test-server.ts takes Bookie down and restarts the server before this
 // file runs: a cold instance that has never read the feed in this process.
 
-afterAll(async () => {
-  await setFeed(bookieFeed(bookie));
-  await revalidate(await hubToken());
-});
+afterAll(restoreFeed, 90_000);
 
 test("a cold instance keeps the last Concerts while Bookie is down, even after a revalidation call", async () => {
   expect(await revalidate(await hubToken())).toBe(204);

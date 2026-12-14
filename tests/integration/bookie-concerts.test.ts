@@ -6,14 +6,12 @@ import {
   hubToken,
   page,
   pageShowing,
+  restoreFeed,
   revalidate,
   setFeed,
 } from "../support/bookie-site";
 
-afterAll(async () => {
-  await setFeed(bookieFeed(bookie));
-  await revalidate(await hubToken());
-});
+afterAll(restoreFeed, 90_000);
 
 test("the front page, Concert list, Concert pages and sitemap render from Bookie's feed", async () => {
   const home = await page("/");

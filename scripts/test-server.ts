@@ -137,6 +137,9 @@ try {
     ],
     env,
   );
+  // Render the restored public pages while Next.js still has the in-memory
+  // invalidations from fixture cleanup. The generated HTML survives a restart.
+  await run(["bun", "run", "check:server"], env);
   // A cold instance while Bookie is down still shows the last Concerts.
   await fetch(`${bookie.origin}/__stub/feed`, {
     method: "PUT",
@@ -155,9 +158,6 @@ try {
     ],
     env,
   );
-  // Render the restored public pages while Next.js still has the in-memory
-  // invalidations from fixture cleanup. The generated HTML survives a restart.
-  await run(["bun", "run", "check:server"], env);
   // Restart the same application/database and verify the public pages again.
   server!.kill("SIGTERM");
   await server!.exited;

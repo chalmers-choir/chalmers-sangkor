@@ -1,5 +1,7 @@
 import { expect } from "bun:test";
 
+import { bookieFeed } from "./bookie-fixtures";
+
 // Requests against the production server and the stand-in Bookie and CSK Hub
 // that scripts/test-server.ts starts (tests/support/bookie-stub.ts).
 export const base = process.env.SITE_URL!;
@@ -46,4 +48,30 @@ export async function revalidate(token?: string) {
     headers: token ? { authorization: `Bearer ${token}` } : {},
   });
   return response.status;
+}
+
+/**
+ * Puts back the standard feed and waits until the pages that list Concerts
+ * link only to its Concerts, so later checks see the restored site. A render
+ * that failed while Bookie was down keeps the old page for up to 30 seconds
+ * before Next.js tries again, so this can take that long.
+ */
+export async function restoreFeed() {
+  const feed = bookieFeed(bookie);
+  const slugs = new Set(feed.map((concert) => concert.slug));
+  await setFeed(feed);
+  expect(await revalidate(await hubToken())).toBe(204);
+
+  const deadline = Date.now() + 60_000;
+  for (const path of ["/", "/konserter/", "/sitemap.xml"]) {
+    for (;;) {
+      const { html } = await page(path);
+      const linked = [...html.matchAll(/\/konserter\/([a-z0-9-]+)\//g)];
+      if (linked.every(([, slug]) => slugs.has(slug))) break;
+      if (Date.now() > deadline) {
+        throw new Error(`${path} still lists old Concerts.`);
+      }
+      await Bun.sleep(500);
+    }
+  }
 }
