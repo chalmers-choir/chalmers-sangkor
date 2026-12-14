@@ -6,7 +6,6 @@ import { eq } from "drizzle-orm";
 import { createDatabase } from "../../src/db/client";
 import { mediaVersions } from "../../src/db/schema";
 import type { ChoirContent } from "../../src/features/choirs/contract";
-import type { ConcertContent } from "../../src/features/concerts/contract";
 import type { ContactsPageContent } from "../../src/features/contacts/contract";
 import type { FrontPageContent } from "../../src/features/front-page/contract";
 import {
@@ -73,7 +72,7 @@ test("media reads, writes and token issuance reject anonymous/forged sessions be
     (await fetch(base + "/admin/images/", { redirect: "manual" })).status,
   ).toBe(307);
 });
-test("owner direct uploads bind immutable keys and real SDK signatures before completion; public delivery follows concert publication", async () => {
+test("owner direct uploads bind immutable keys and real SDK signatures before completion; public delivery follows publication", async () => {
   const cookie = await login();
   const bytes = await readFile("scripts/media-import/christmas-concert.webp");
   const preparedResponse = await post(
@@ -183,26 +182,27 @@ test("owner direct uploads bind immutable keys and real SDK signatures before co
       })
     ).status,
   ).toBe(401);
-  // Concert photo controls are deferred. Seed a ready snapshot through the service
-  // seam, then exercise the actual owner visibility HTTP boundary and delivery.
+  // Publish a snapshot that places the image, then withdraw it.
   const { createDatabase } = await import("../../src/db/client");
+  const { publicationUnits } = await import("../../src/db/schema");
   const { publicationStore } = await import("../../src/lib/publication/store");
-  const { concertContract } =
-    await import("../../src/features/concerts/contract");
-  const { originalConcert } = await import("../../src/features/concerts/seed");
+  const { frontPageContract } =
+    await import("../../src/features/front-page/contract");
+  const { originalFrontPage } =
+    await import("../../src/features/front-page/seed");
   const database = createDatabase(process.env.DATABASE_URL!);
-  const fixture = `concert:media-${prepared.id}`;
+  const fixture = `media-delivery:${prepared.id}`;
   try {
-    const store = publicationStore(database.db, "concert", concertContract);
+    const store = publicationStore(
+      database.db,
+      "front-page",
+      frontPageContract,
+    );
     await store.import(
       fixture,
-      {
-        ...originalConcert,
-        slug: `media-${prepared.id}`,
-        image: `/media/${prepared.id}/`,
-      },
+      { ...originalFrontPage, image: `/media/${prepared.id}/` },
       true,
-      ["/", "/konserter/"],
+      [],
     );
     let state = await store.read(fixture);
     const published = await fetch(base + `/media/${prepared.id}/`);
@@ -217,41 +217,18 @@ test("owner direct uploads bind immutable keys and real SDK signatures before co
     expect(cached.headers.get("cache-control")).toBe(
       "public, max-age=120, s-maxage=60, must-revalidate",
     );
-    const hidden = await post(
-      "/api/admin/concerts/",
-      { operation: "hide", id: fixture, expected: state.version },
-      cookie,
-    );
-    expect(hidden.status).toBe(200);
-    state = (await hidden.json()).state;
+    state = await store.visibility(fixture, state.version, true);
     const withdrawn = await fetch(base + `/media/${prepared.id}/`, {
       headers: { "If-None-Match": etag },
     });
     expect(withdrawn.status).toBe(404);
     expect(withdrawn.headers.get("cache-control")).toContain("no-store");
-    const shown = await post(
-      "/api/admin/concerts/",
-      { operation: "show", id: fixture, expected: state.version },
-      cookie,
-    );
-    expect(shown.status).toBe(200);
-    state = (await shown.json()).state;
+    await store.visibility(fixture, state.version, false);
     expect((await fetch(base + `/media/${prepared.id}/`)).status).toBe(200);
-    expect(
-      (
-        await post(
-          "/api/admin/concerts/",
-          { operation: "restore", id: fixture, expected: state.version },
-          cookie,
-        )
-      ).status,
-    ).toBe(422);
-    await post(
-      "/api/admin/concerts/",
-      { operation: "hide", id: fixture, expected: state.version },
-      cookie,
-    );
   } finally {
+    await database.db
+      .delete(publicationUnits)
+      .where(eq(publicationUnits.id, fixture));
     await database.close();
   }
 });
@@ -501,22 +478,6 @@ test("all four image save paths capture library attribution and keep it on uncha
       ({ alt, credit }) => [alt, credit],
       [label.alt, label.credit],
     );
-    const checkConcert = await select<ConcertContent>(
-      "/api/admin/concerts/",
-      (draft) => ({
-        ...draft,
-        image: address,
-        featureAlt: "Klienttext",
-        detailAlt: "Klienttext",
-        imageCredit: "Klientkredit",
-      }),
-      ({ featureAlt, detailAlt, imageCredit }) => [
-        featureAlt,
-        detailAlt,
-        imageCredit,
-      ],
-      [label.alt, label.alt, label.credit],
-    );
     const checkChoir = await select<ChoirContent>(
       "/api/admin/choirs/kk/",
       (draft) => ({
@@ -559,12 +520,7 @@ test("all four image save paths capture library attribution and keep it on uncha
       credit: "Senare fotograf",
     });
     expect(edited.alt).toBe("Senare text");
-    for (const check of [
-      checkFrontPage,
-      checkConcert,
-      checkChoir,
-      checkContacts,
-    ])
+    for (const check of [checkFrontPage, checkChoir, checkContacts])
       await check();
   } finally {
     await connection.close();

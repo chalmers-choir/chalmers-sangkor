@@ -54,6 +54,4 @@ Run `bun run test:server` for an isolated PostgreSQL-backed production build,
 HTTP boundaries, public-page audits and desktop/mobile browser checks. Static
 navigation tests block new document/route payloads after preparation; live
 concert routes retain real server navigation and native transition checks.
-History, reduced motion and the mobile canvas remain covered. The concert
-workflow also warms the detail route, saves and previews privately, publishes,
-checks all three public placements and verifies the published content.
+History, reduced motion and the mobile canvas remain covered.

@@ -25,7 +25,7 @@ test("repeated seed preserves edited units after their original images are retir
       frontPageContract,
     );
     const choir = publicationStore(connection.db, "choir", choirContract);
-    const replacement = "/media/796c8ea8-9d3d-4e69-8c91-81e01525e001/";
+    const replacement = `/media/${originalChoirImages[1].id}/`;
     let hero = await front.read(frontPageId);
     hero = await front.save(frontPageId, hero.version, {
       ...hero.working,

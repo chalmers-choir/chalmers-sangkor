@@ -15,7 +15,7 @@ import {
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 
-// Typed restorable shared-unit fixture: no concert restore or editor controls.
+// Typed restorable shared-unit fixture with a front-page image placement.
 type Placement = { image: string; title: string };
 
 const contract: PublicationContract<Placement> = {
@@ -46,7 +46,7 @@ test("replacement preserves other placements and hidden current references; unus
       if (unavailable) throw new Error("Temporary cleanup outage");
     },
   });
-  const content = publicationStore(connection.db, "concert", contract);
+  const content = publicationStore(connection.db, "front-page", contract);
   const input = {
     alt: "Lifecycle image",
     credit: "",
@@ -208,7 +208,7 @@ test("a publication in flight keeps its version, and a deletion in flight reject
         }
       },
     };
-    const store = publicationStore(connection.db, "concert", delayed);
+    const store = publicationStore(connection.db, "front-page", delayed);
     const id = "media-race:" + crypto.randomUUID();
     createdUnits.push(id);
     await store.import(
@@ -383,7 +383,7 @@ test("previous publications do not retain an unused image", async () => {
     const next = await library.prepare({ ...input, replaces: original.id });
     createdImages.push(next.id);
     await library.complete(next.id, next.pathname);
-    const store = publicationStore(connection.db, "concert", contract),
+    const store = publicationStore(connection.db, "front-page", contract),
       id = "media-previous:" + crypto.randomUUID();
     createdUnits.push(id);
     await store.import(

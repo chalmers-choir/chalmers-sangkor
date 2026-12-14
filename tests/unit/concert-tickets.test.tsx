@@ -13,10 +13,6 @@ const { ConcertDetail } =
 const { ConcertFeature } =
   await import("../../src/features/concerts/ConcertFeature");
 
-import {
-  concertContract,
-  emptyConcert,
-} from "../../src/features/concerts/contract";
 import { parseBookieFeed } from "../../src/features/concerts/feed";
 import { freeConcert, ticketedConcert } from "../support/bookie-fixtures";
 
@@ -81,21 +77,4 @@ test("the Concert body is split into paragraphs", () => {
 
   expect(html).toContain("<p>Chalmers Sångkör samlar alla tre körerna.</p>");
   expect(html).toContain("<p>Konserten leds av Mathias Harms.</p>");
-});
-
-// The concert admin stays until liamcco/chalmers-sangkor#25 removes it.
-const legacy = {
-  ...emptyConcert("test"),
-  title: "Konsert",
-  description: "Beskrivning",
-  longDescription: "Om konserten",
-  venue: "Aulan",
-  address: "Gatan",
-  performances: [{ date: "2000-01-01T18:00:00+01:00" }],
-};
-
-test("admin concert drafts keep optional ticket information", () => {
-  expect(() => concertContract.validatePublication!(legacy)).not.toThrow();
-  expect(concertContract.parse({ ...legacy, isFree: true }).isFree).toBe(true);
-  expect(() => concertContract.parse({ ...legacy, isFree: "yes" })).toThrow();
 });

@@ -5,18 +5,19 @@ import { resolve } from "node:path";
 import { createDatabase } from "../../src/db/client";
 import { mediaVersions } from "../../src/db/schema";
 import { eq } from "drizzle-orm";
+import { adminNavigationLink } from "./admin-navigation";
 import { signIn } from "./sign-in";
 
 const { put } = createRequire(resolve(process.cwd(), "package.json"))(
   "@vercel/blob",
 ) as typeof import("@vercel/blob");
-test("owner edits library metadata and selects an image for a concert", async ({
+test("owner edits library metadata and selects an image for a contact", async ({
   page,
   browser,
 }, info) => {
   await page.goto("/admin/login/");
   await signIn(page);
-  await page.getByRole("link", { name: "Bilder", exact: true }).click();
+  await (await adminNavigationLink(page, "Bilder")).click();
   const library = await (await page.request.get("/api/admin/media/")).json();
   const selected = library.find(
     (image: { id: string; alt: string }) =>
@@ -28,7 +29,7 @@ test("owner edits library metadata and selects an image for a concert", async ({
     "signed callback fixture is imported before browser tests",
   ).toBeTruthy();
   const description = `Privat körbild ${info.project.name}`;
-  const row = page.locator(`tr[data-image-id="${selected.id}"]`);
+  const row = page.locator(`[data-image-id="${selected.id}"]`);
   await row.getByRole("button", { name: /Redigera/ }).click();
   const card = page.getByRole("dialog", { name: "Redigera bild" });
   await card.getByLabel("Bildbeskrivning", { exact: true }).fill(description);
@@ -52,40 +53,18 @@ test("owner edits library metadata and selects an image for a concert", async ({
     expect(
       (await anonymous.request.get(`/media/${selected.id}/`)).status(),
     ).toBe(404);
-    await page.goto("/admin/concerts/?id=concert%3Ajulkonsert-2026");
-    await page
-      .getByRole("button", { name: "Redigera Konsert", exact: true })
-      .click();
-    await expect(page.getByLabel("Bild ur bildbanken")).toBeVisible();
-    await page
-      .getByLabel("Bild ur bildbanken")
-      .selectOption(`/media/${selected.id}/`);
-    await expect(page.locator(".image-select-preview")).toHaveJSProperty(
+    await page.goto("/admin/contacts/");
+    await page.getByRole("button", { name: "Redigera Bokning" }).click();
+    const dialog = page.getByRole("dialog");
+    const select = dialog.getByLabel("Bild ur bildbanken (valfritt)");
+    await expect(select).toBeVisible();
+    await select.selectOption(`/media/${selected.id}/`);
+    await expect(dialog.locator(".image-select-preview")).toHaveJSProperty(
       "naturalWidth",
       1024,
     );
-    await page.getByRole("button", { name: "Avbryt", exact: true }).click();
-    await expect(
-      page.getByLabel("Bildbeskrivning på konsertsidan"),
-    ).toHaveCount(0);
-    const popup = page.waitForEvent("popup");
-    await page
-      .getByRole("link", { name: "Förhandsvisa sparat utkast" })
-      .click();
-    const preview = await popup;
-    await expect(preview.locator(".event-photo img")).toHaveJSProperty(
-      "naturalWidth",
-      1024,
-    );
-    await expect(
-      preview.getByText("Foto: CFFC, Hannah Oliv", { exact: true }),
-    ).toBeVisible();
-    await preview.evaluate(() => window.scrollTo(0, 0));
-    await preview.screenshot({
-      path: `.local/screenshots/${info.project.name}-media-preview.png`,
-      fullPage: true,
-    });
-    await preview.close();
+    await dialog.getByRole("button", { name: "Avbryt", exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth > innerWidth,
@@ -101,10 +80,10 @@ test("owner chooses replacement deliberately, sees usage protection and confirms
 }, info) => {
   await page.goto("/admin/login/");
   await signIn(page);
-  await page.getByRole("link", { name: "Bilder", exact: true }).click();
+  await (await adminNavigationLink(page, "Bilder")).click();
   const before = await (await page.request.get("/api/admin/choirs/kk/")).json();
   const originalId = before.current.image.split("/")[2];
-  const protectedRow = page.locator(`tr[data-image-id="${originalId}"]`);
+  const protectedRow = page.locator(`[data-image-id="${originalId}"]`);
   await protectedRow.getByRole("button", { name: /Redigera/ }).click();
   const protectedCard = page.getByRole("dialog", { name: "Redigera bild" });
   await expect(
@@ -197,7 +176,7 @@ test("owner chooses replacement deliberately, sees usage protection and confirms
     "Publiceringen är sparad",
   );
   await page.goto("/admin/images/");
-  const row = page.locator(`tr[data-image-id="${prepared.id}"]`);
+  const row = page.locator(`[data-image-id="${prepared.id}"]`);
   await row.getByRole("button", { name: /Redigera/ }).click();
   const card = page.getByRole("dialog", { name: "Redigera bild" });
   await expect(
@@ -224,7 +203,7 @@ test("owner chooses replacement deliberately, sees usage protection and confirms
   expect(
     (await page.request.get(`/api/admin/media/${prepared.id}/`)).status(),
   ).toBe(404);
-  await expect(page.locator(`tr[data-image-id="${originalId}"]`)).toBeVisible();
+  await expect(page.locator(`[data-image-id="${originalId}"]`)).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth > innerWidth,

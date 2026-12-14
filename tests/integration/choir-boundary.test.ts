@@ -85,7 +85,7 @@ test("subchoirs keep drafts private and publish independently", async () => {
   const restored = await read("kk");
   const selected = {
     ...restored.working,
-    image: "/media/796c8ea8-9d3d-4e69-8c91-81e01525e001/",
+    image: "/media/42c8ea8a-9d3d-4e69-8c91-81e01525e001/",
     alt: "forged",
     credit: "forged",
   };
@@ -94,9 +94,9 @@ test("subchoirs keep drafts private and publish independently", async () => {
   );
   const withPhoto = await read("kk");
   expect(withPhoto.working.alt).toBe(
-    "Chalmers Sångkör på scen under sin julkonsert.",
+    "Chalmers Sångkör sjunger tillsammans under Valborg i Göteborg.",
   );
-  expect(withPhoto.working.credit).toBe("CFFC, Hannah Oliv");
+  expect(withPhoto.working.credit).toBe("Eric Ljungberg / CFFC");
   expect((await act("kk", "publish", withPhoto.version)).status).toBe(200);
   expect((await fetch(base + withPhoto.working.image)).status).toBe(200);
   expect((await act("kk", "restore", (await read("kk")).version)).status).toBe(

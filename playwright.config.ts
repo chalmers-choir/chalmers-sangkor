@@ -4,7 +4,7 @@ export default defineConfig({
   testDir: "./tests/e2e",
   testMatch: "**/*.spec.ts",
   fullyParallel: true,
-  // The first editorial slice intentionally has one shared concert fixture.
+  // Specs share one seeded database and its publication units.
   workers: 1,
   reporter: process.env.CI ? "github" : "list",
   use: {

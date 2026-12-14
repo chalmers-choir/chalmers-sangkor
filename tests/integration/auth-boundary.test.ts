@@ -132,7 +132,7 @@ test("authenticated identities without website permission are denied", async () 
   expect((await boundary(cookie)).status).toBe(403);
   expect(
     (
-      await fetch(`${base}/api/admin/concerts/`, {
+      await fetch(`${base}/api/admin/front-page/`, {
         headers: { Cookie: cookie },
       })
     ).status,
@@ -140,7 +140,7 @@ test("authenticated identities without website permission are denied", async () 
   for (const operation of ["save", "publish", "restore", "refresh"]) {
     expect(
       (
-        await fetch(`${base}/api/admin/concerts/`, {
+        await fetch(`${base}/api/admin/front-page/`, {
           method: "POST",
           headers: {
             Cookie: cookie,
@@ -154,7 +154,7 @@ test("authenticated identities without website permission are denied", async () 
   }
   expect(
     (
-      await fetch(`${base}/admin/concerts/preview/`, {
+      await fetch(`${base}/admin/faqs/preview/`, {
         headers: { Cookie: cookie },
         redirect: "manual",
       })
@@ -162,7 +162,7 @@ test("authenticated identities without website permission are denied", async () 
   ).toBe(307);
   for (const path of [
     "/api/admin/media/",
-    "/api/admin/media/796c8ea8-9d3d-4e69-8c91-81e01525e001/",
+    "/api/admin/media/42c8ea8a-9d3d-4e69-8c91-81e01525e001/",
   ]) {
     expect(
       (await fetch(base + path, { headers: { Cookie: cookie } })).status,
@@ -208,7 +208,7 @@ test("authenticated identities without website permission are denied", async () 
 });
 
 test("admin sign-in keeps the requested page on a failed Hub attempt", async () => {
-  const destination = "/admin/concerts/?view=upcoming";
+  const destination = "/admin/choirs/kk/?view=preview";
   const response = await fetch(base + destination, { redirect: "manual" });
   const login = new URL(response.headers.get("location") ?? "", base);
   expect(response.status).toBe(307);

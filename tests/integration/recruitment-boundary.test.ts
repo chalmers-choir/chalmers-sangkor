@@ -41,8 +41,8 @@ test("recruitment boundaries protect drafts and publish one joint round", async 
       body: JSON.stringify({ operation, expected, content }),
     });
   const initial = await read();
-  const concertBefore = await (
-    await fetch(base + "/api/admin/concerts/", { headers })
+  const faqsBefore = await (
+    await fetch(base + "/api/admin/faqs/", { headers })
   ).json();
   expect(
     (
@@ -95,8 +95,8 @@ test("recruitment boundaries protect drafts and publish one joint round", async 
   expect(await draftPreview.text()).toContain("Vårterminen 2027");
   expect((await action("publish", (await read()).version)).status).toBe(200);
   expect(
-    await (await fetch(base + "/api/admin/concerts/", { headers })).json(),
-  ).toEqual(concertBefore);
+    await (await fetch(base + "/api/admin/faqs/", { headers })).json(),
+  ).toEqual(faqsBefore);
   for (const path of ["/", "/om-oss/", "/sok-till-koren/"]) {
     const html = await (await fetch(base + path)).text();
     expect(html).toContain("Vårterminen 2027");

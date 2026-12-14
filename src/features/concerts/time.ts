@@ -1,4 +1,4 @@
-export function stockholmInput(date: string) {
+function stockholmInput(date: string) {
   const parts = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Europe/Stockholm",
     year: "numeric",
@@ -10,17 +10,6 @@ export function stockholmInput(date: string) {
   }).formatToParts(new Date(date));
   const get = (key: string) => parts.find((part) => part.type === key)!.value;
   return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
-}
-
-/** Resolve Swedish wall-clock input to an instant; reject skipped spring times.
- * On the autumn repeated hour, choose its first occurrence. */
-export function stockholmDate(input: string) {
-  for (const offset of ["+02:00", "+01:00"]) {
-    const date = `${input}:00${offset}`;
-    if (Number.isFinite(Date.parse(date)) && stockholmInput(date) === input)
-      return date;
-  }
-  return input; // The typed server contract rejects unresolved/nonexistent local times.
 }
 
 export function performanceSummary(performances: { date: string }[]) {

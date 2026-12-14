@@ -64,6 +64,13 @@
       "when": 1795306155301,
       "tag": "0008_require-hub-website-access",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797227746845,
+      "tag": "0009_remove-concert-admin",
+      "breakpoints": true
     }
   ]
 }

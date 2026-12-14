@@ -66,11 +66,6 @@ export default async function AdminPage() {
             "/admin/front-page/",
             "Redigera webbplatsens första sida",
           ],
-          [
-            "Konserter",
-            "/admin/concerts/",
-            "Hantera konserter och föreställningar",
-          ],
           ["Bilder", "/admin/images/", "Öppna bildbiblioteket"],
         ].map(([name, href, description]) => (
           <AdminLink
