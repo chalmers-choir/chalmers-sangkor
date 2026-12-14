@@ -1,41 +1,14 @@
 import { afterAll, expect, test } from "bun:test";
 
 import { bookieFeed, ticketedConcert } from "../support/bookie-fixtures";
-
-// Runs against the production server and the stand-in Bookie and CSK Hub
-// that scripts/test-server.ts starts (tests/support/bookie-stub.ts).
-const base = process.env.SITE_URL!;
-const bookie = process.env.BOOKIE_URL!;
-
-async function page(path: string) {
-  const response = await fetch(base + path);
-  return { status: response.status, html: await response.text() };
-}
-
-async function setFeed(feed: unknown) {
-  const response = await fetch(`${bookie}/__stub/feed`, {
-    method: "PUT",
-    body: JSON.stringify(feed),
-  });
-  expect(response.status).toBe(204);
-}
-
-async function hubToken(claims: Record<string, unknown> = {}) {
-  const response = await fetch(`${bookie}/__stub/token`, {
-    method: "POST",
-    body: JSON.stringify(claims),
-  });
-  return response.text();
-}
-
-/** Calls the endpoint the way Bookie does: no trailing slash, no body. */
-async function revalidate(token?: string) {
-  const response = await fetch(`${base}/api/revalidate/concerts`, {
-    method: "POST",
-    headers: token ? { authorization: `Bearer ${token}` } : {},
-  });
-  return response.status;
-}
+import {
+  bookie,
+  hubToken,
+  page,
+  pageShowing,
+  revalidate,
+  setFeed,
+} from "../support/bookie-site";
 
 afterAll(async () => {
   await setFeed(bookieFeed(bookie));
@@ -102,12 +75,13 @@ test("only a Hub token for this site with the revalidation scope refreshes the C
 
   expect(await revalidate(await hubToken())).toBe(204);
 
-  expect((await page("/")).html).toContain(renamed.title);
-  expect((await page("/konserter/")).html).toContain(renamed.title);
-  expect((await page("/konserter/nyarskonsert/")).status).toBe(200);
-  expect((await page("/sitemap.xml")).html).toContain(
-    "/konserter/nyarskonsert/",
+  expect((await pageShowing("/", renamed.title)).html).toContain(renamed.title);
+  expect((await pageShowing("/konserter/", renamed.title)).html).toContain(
+    renamed.title,
   );
+  expect((await page("/konserter/nyarskonsert/")).status).toBe(200);
+  const sitemap = await pageShowing("/sitemap.xml", "/konserter/nyarskonsert/");
+  expect(sitemap.html).toContain("/konserter/nyarskonsert/");
 });
 
 test("when Bookie is down the last known Concerts stay on the site", async () => {

@@ -1,6 +1,4 @@
-import { revalidatePath, revalidateTag } from "next/cache";
-
-import { bookieConcertsTag } from "@/features/concerts/server";
+import { refreshConcerts } from "@/features/concerts/server";
 import { revalidationSettings } from "@/features/concerts/revalidation-settings";
 import { authorizeRevalidation } from "@/features/concerts/revalidation";
 
@@ -40,11 +38,7 @@ export async function POST(request: Request) {
     });
   }
 
-  revalidateTag(bookieConcertsTag, { expire: 0 });
-  for (const path of ["/", "/konserter/", "/sitemap.xml"]) {
-    revalidatePath(path);
-  }
-  revalidatePath("/konserter/[slug]", "page");
+  refreshConcerts();
 
   return new Response(null, { status: 204, headers: noStore });
 }

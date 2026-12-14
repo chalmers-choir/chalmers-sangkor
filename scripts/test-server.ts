@@ -137,6 +137,24 @@ try {
     ],
     env,
   );
+  // A cold instance while Bookie is down still shows the last Concerts.
+  await fetch(`${bookie.origin}/__stub/feed`, {
+    method: "PUT",
+    body: JSON.stringify({ down: true }),
+  });
+  server!.kill("SIGTERM");
+  await server!.exited;
+  await startServer(env);
+  await run(
+    [
+      "bun",
+      "test",
+      "--preload",
+      "./tests/support/blob-preload.cjs",
+      "tests/integration/bookie-outage.test.ts",
+    ],
+    env,
+  );
   // Render the restored public pages while Next.js still has the in-memory
   // invalidations from fixture cleanup. The generated HTML survives a restart.
   await run(["bun", "run", "check:server"], env);
