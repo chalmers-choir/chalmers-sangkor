@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { imageAddress, imageVersion } from "@/features/media/contract";
 import { validateImageReference } from "@/features/media/reference";
 import {
   focalPoint,
@@ -9,7 +10,7 @@ import {
 } from "@/lib/publication/contract";
 import { PublicationError } from "@/lib/publication/store";
 
-import { performanceSummary } from "./time";
+import type { Concert } from "./feed";
 
 export const concertId = "concert:julkonsert-2026";
 export const performingChoirs = ["mk", "dk", "kk"] as const;
@@ -139,84 +140,47 @@ export const concertContract = schemaContract(
   },
 );
 
-export function concertCollections(
-  concerts: ConcertContent[],
-  now = new Date(),
-) {
-  const day = (date: Date) =>
-    new Intl.DateTimeFormat("sv-SE", {
-      timeZone: "Europe/Stockholm",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(date);
-  const today = day(now);
-  const final = (concert: ConcertContent) =>
-    Date.parse(concert.performances.at(-1)!.date);
-  const next = (concert: ConcertContent) =>
-    Date.parse(
-      concert.performances.find(
-        (show) => Date.parse(show.date) >= now.getTime(),
-      )?.date ?? concert.performances.at(-1)!.date,
-    );
-  const upcoming = concerts
-    .filter(
-      (concert) =>
-        concert.performances.length && day(new Date(final(concert))) >= today,
-    )
-    .sort((a, b) => next(a) - next(b));
-  const archive = concerts
-    .filter(
-      (concert) =>
-        concert.performances.length && day(new Date(final(concert))) < today,
-    )
-    .sort((a, b) => final(b) - final(a));
-  return { upcoming, archive, featured: upcoming[0] ?? null };
-}
+/**
+ * Shows an admin draft the way the public Concert page would. Only the admin
+ * preview uses this, until the concert admin is removed (#25).
+ */
+export function previewConcert(content: ConcertContent): Concert {
+  const location = { venue: content.venue, address: content.address };
+  const version = imageVersion(content.image);
 
-export function concertPresentation(content: ConcertContent) {
-  const format = (date: string, options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat("sv-SE", {
-      timeZone: "Europe/Stockholm",
-      ...options,
-    }).format(new Date(date));
-  const first = content.performances[0]?.date;
-  if (!first)
-    return {
-      ...content,
-      href: `/konserter/${content.slug}/`,
-      featureSummary: "Inga föreställningar angivna",
-      stampDays: "",
-      stampMonth: "",
-      performances: [],
-    };
-  const last = content.performances.at(-1)!.date;
-  const firstDay = format(first, { day: "numeric" });
-  const lastDay = format(last, { day: "numeric" });
-  const sameMonth =
-    format(first, { month: "numeric", year: "numeric" }) ===
-    format(last, { month: "numeric", year: "numeric" });
   return {
-    ...content,
-    featureSummary: performanceSummary(content.performances),
-    href: `/konserter/${content.slug}/`,
-    stampDays: sameMonth
-      ? firstDay === lastDay
-        ? firstDay
-        : `${firstDay}–${lastDay}`
-      : `${format(first, { day: "numeric", month: "short" })}–${format(last, { day: "numeric", month: "short" })}`,
-    stampMonth: format(last, { month: "long", year: "numeric" }),
-    performances: content.performances.map((show) => ({
-      ...show,
-      day: format(show.date, {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-      }).replace(/^./, (c) => c.toUpperCase()),
-      time: format(show.date, { hour: "2-digit", minute: "2-digit" }).replace(
-        ":",
-        ".",
-      ),
+    slug: content.slug,
+    title: content.title,
+    summary: content.description,
+    body: content.longDescription,
+    paymentNote: content.paymentNote || null,
+    image: version
+      ? {
+          url: imageAddress(version, true),
+          alt: content.detailAlt,
+          credit: content.imageCredit || null,
+          focalPoint: content.detailFocal ?? { x: 50, y: 50 },
+          width: 1024,
+          height: 683,
+        }
+      : null,
+    subchoirs: content.performingChoirs,
+    freeEntry: content.isFree,
+    currency: "SEK",
+    // Draft prices are free text such as "150 kr"; keep only the number.
+    prices: content.prices.map((price) => ({
+      name: price.label,
+      onlinePriceMinor:
+        Number(price.price.replace(/[^\d,]/g, "").replace(",", ".")) * 100 || 0,
+      doorPriceMinor: null,
     })),
+    bookingUrl: content.ticketUrl || null,
+    performances: content.performances
+      .filter((show) => Number.isFinite(Date.parse(show.date)))
+      .map((show) => ({
+        startsAt: new Date(show.date).toISOString(),
+        timeZone: "Europe/Stockholm",
+        location,
+      })),
   };
 }

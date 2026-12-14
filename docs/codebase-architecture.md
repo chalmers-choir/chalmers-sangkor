@@ -47,6 +47,8 @@ Each content feature (`about`, `banner`, `choirs`, `concerts`, `contacts`, `faqs
 
 `history` and `media` are the exceptions: history pages are static, and media owns the image library, uploads and delivery.
 
+Public Concerts are another exception: they come from Bookie ([ADR 0001](adr/0001-concerts-come-from-bookie.md)). `concerts/feed.ts` validates Bookie's feed, `concerts/server.ts` reads and caches it under the `bookie-concerts` tag, and `concerts/revalidation.ts` checks Bookie's call to `/api/revalidate/concerts`. The concert admin files remain until they are removed.
+
 ## Publication
 
 Every editable thing is a _publication unit_: one row with a `working` draft, a `current` published version and a `version` number. `lib/publication/store.ts` owns the storage rules:

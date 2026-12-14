@@ -71,19 +71,6 @@ test("authorized concert writes reject stale versions, invalid URLs and timezone
       })
     ).status,
   ).toBe(403);
-  const publicHtml = await (
-    await fetch(base + "/konserter/julkonsert-2026/")
-  ).text();
-  for (const copy of [
-    "Mathias Harms",
-    "Maria Karlsson",
-    "Lara Willewaldt",
-    "2026-11-27T20:00:00+01:00",
-    "CFFC, Hannah Oliv",
-  ])
-    expect(publicHtml).toContain(copy);
-  expect(publicHtml).toContain("event-layout-past");
-  expect(publicHtml).not.toContain("Swish eller kontanter");
   const images = await (
     await fetch(base + "/api/admin/media/", { headers })
   ).json();
@@ -136,14 +123,12 @@ test("authorized concert writes reject stale versions, invalid URLs and timezone
   expect(await act("refresh", imageState.version - 1, undefined, id)).toEqual(
     imageState,
   );
+  imageState = await act("show", imageState.version, undefined, id);
+  expect(imageState.hidden).toBe(false);
+  // Public Concert pages come from Bookie, never from the concert admin.
   expect(
     (await fetch(base + `/konserter/${imageState.working.slug}/`)).status,
   ).toBe(404);
-  imageState = await act("show", imageState.version, undefined, id);
-  expect(imageState.hidden).toBe(false);
-  expect(
-    (await fetch(base + `/konserter/${imageState.working.slug}/`)).status,
-  ).toBe(200);
   await act("hide", imageState.version, undefined, id);
 });
 
@@ -181,145 +166,5 @@ test("a second concert draft remains private when the existing concert is publis
     );
   } finally {
     await connection.close();
-  }
-});
-
-test("visible published collection drives details, metadata, sitemap and all upcoming homepage entries; archive fallback excludes drafts and hidden concerts", async () => {
-  const cookie = await signInOwner();
-  const headers = {
-    Cookie: cookie,
-    Origin: base,
-    "Content-Type": "application/json",
-  };
-  const all = await (
-    await fetch(base + "/api/admin/concerts/?collection=1", { headers })
-  ).json();
-  const hidden: string[] = [];
-  const created: string[] = [];
-  async function state(id: string) {
-    return (
-      await fetch(base + `/api/admin/concerts/?id=${encodeURIComponent(id)}`, {
-        headers,
-      })
-    ).json();
-  }
-  async function act(operation: string, id?: string, content?: unknown) {
-    const response = await fetch(base + "/api/admin/concerts/", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        operation,
-        id,
-        expected: id ? (await state(id)).version : 0,
-        content,
-      }),
-    });
-    expect(response.status).toBe(200);
-    return (await response.json()).state;
-  }
-  try {
-    for (const entry of all)
-      if (entry.current && !entry.hidden) {
-        await act("hide", entry.id);
-        hidden.push(entry.id);
-      }
-    const snapshots = [];
-    for (const [name, date] of [
-      ["Senare konsert", "2099-06-01T19:00:00+02:00"],
-      ["Nästa konsert", "2098-06-01T19:00:00+02:00"],
-      ["Arkivkonsert", "2020-03-29T19:00:00+02:00"],
-      ["Hemligt utkast", "2098-04-01T19:00:00+02:00"],
-    ]) {
-      let entry = await act("create", undefined, { title: name });
-      created.push(entry.id);
-      entry = await act("save", entry.id, {
-        ...entry.working,
-        description: `Kort text ${name}`,
-        longDescription: `Lång text ${name}`,
-        venue: "Konserthuset",
-        address: "Göteborg",
-        ticketUrl: "https://example.test/tickets",
-        performances: [{ date }],
-        prices: [{ label: "Alla", price: "Gratis" }],
-      });
-      if (name !== "Hemligt utkast") entry = await act("show", entry.id);
-      snapshots.push(entry);
-    }
-    const [later, next, archive, draft] = snapshots;
-    let home = await (await fetch(base + "/")).text();
-    expect(home).toContain(next.working.title);
-    expect(home).toContain(later.working.title);
-    expect(home.indexOf(next.working.title)).toBeLessThan(
-      home.indexOf(later.working.title),
-    );
-    expect(home).not.toContain(archive.working.title);
-    expect(home).not.toContain(draft.working.title);
-    const detail = await (
-      await fetch(base + `/konserter/${next.working.slug}/`)
-    ).text();
-    expect(detail).toContain("application/ld+json");
-    expect(detail).toContain("2098-06-01T19:00:00+02:00");
-    expect(detail).toContain(`/konserter/${next.working.slug}/`);
-    expect(
-      (await fetch(base + `/konserter/${draft.working.slug}/`)).status,
-    ).toBe(404);
-    await act("save", next.id, {
-      ...next.working,
-      title: "Opublicerad hemlig ändring",
-    });
-    await act("hide", next.id);
-    home = await (await fetch(base + "/")).text();
-    expect(home).not.toContain(next.working.title);
-    expect(home).toContain(later.working.title);
-    expect(home).not.toContain("Opublicerad hemlig ändring");
-    expect(
-      (await fetch(base + `/konserter/${next.working.slug}/`)).status,
-    ).toBe(404);
-    const sitemap = await (await fetch(base + "/sitemap.xml")).text();
-    expect(sitemap).not.toContain(next.working.slug);
-    expect(sitemap).not.toContain(draft.working.slug);
-    expect(sitemap).toContain(archive.working.slug);
-    await act("show", next.id);
-    home = await (await fetch(base + "/")).text();
-    expect(home).toContain(next.working.title);
-    expect(home).not.toContain("Opublicerad hemlig ändring");
-    await act("hide", next.id);
-    const hiddenVersion = (await state(next.id)).version;
-    const replacement = await fetch(base + "/api/admin/concerts/", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        operation: "publish",
-        id: next.id,
-        expected: hiddenVersion,
-      }),
-    });
-    expect(replacement.status).toBe(200);
-    const replacementResult = await replacement.json();
-    expect(replacementResult.state.hidden).toBe(true);
-    expect(replacementResult.message).toContain("fortfarande dold");
-    expect(
-      (await fetch(base + `/konserter/${next.working.slug}/`)).status,
-    ).toBe(404);
-    await act("show", next.id);
-    expect(
-      await (await fetch(base + `/konserter/${next.working.slug}/`)).text(),
-    ).toContain("Opublicerad hemlig ändring");
-    await act("hide", next.id);
-    await act("hide", later.id);
-    home = await (await fetch(base + "/")).text();
-    expect(home).toContain("Se tidigare konserter i arkivet");
-    expect(home).not.toContain(archive.working.title);
-    const listing = await (await fetch(base + "/konserter/")).text();
-    expect(listing).toContain("Tidigare konserter");
-    expect(listing).toContain(archive.working.title);
-    expect(listing).not.toContain(next.working.title);
-    expect(listing).not.toContain(draft.working.title);
-  } finally {
-    for (const id of created) {
-      const entry = await state(id);
-      if (entry.current && !entry.hidden) await act("hide", id);
-    }
-    for (const id of hidden) await act("show", id);
   }
 });

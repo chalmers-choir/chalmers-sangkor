@@ -2,10 +2,13 @@ import { mkdtemp, readFile, rm, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { startBookieStub } from "../tests/support/bookie-stub";
+
 const directory = await mkdtemp(join(tmpdir(), "choir-server-test-"));
 const script = join(process.cwd(), "scripts/local-db.ts");
 
 let server: ReturnType<typeof Bun.spawn> | undefined;
+let bookie: Awaited<ReturnType<typeof startBookieStub>> | undefined;
 
 async function run(args: string[], env = process.env) {
   const child = Bun.spawn(args, {
@@ -62,6 +65,8 @@ try {
       }),
   );
   await mkdir(join(directory, "blobs"));
+  // A stand-in Bookie feed and CSK Hub issuer; the build already reads it.
+  bookie = await startBookieStub(new URL(local.SITE_URL).origin);
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     ...local,
@@ -74,6 +79,8 @@ try {
     OIDC_ISSUER: "https://hub.example.test/api/auth",
     OIDC_CLIENT_ID: "disposable-test-client",
     OIDC_CLIENT_SECRET: "disposable-test-secret",
+    BOOKIE_URL: bookie.origin,
+    REVALIDATION_TOKEN_ISSUER: bookie.issuer,
   };
   await run(["bun", "run", "db:migrate"], env);
   await run(["bun", "run", "db:migrate"], env);
@@ -126,6 +133,7 @@ try {
       "./tests/support/blob-preload.cjs",
       "tests/integration/auth-boundary.test.ts",
       "tests/integration/concert-boundary.test.ts",
+      "tests/integration/bookie-concerts.test.ts",
       "tests/integration/media-boundary.test.ts",
       "tests/integration/recruitment-boundary.test.ts",
       "tests/integration/contacts-boundary.test.ts",
@@ -171,6 +179,7 @@ try {
     server.kill("SIGTERM");
     await server.exited;
   }
+  bookie?.stop();
   await run(["bun", script, "down", directory]);
   await rm(directory, { recursive: true, force: true });
 }

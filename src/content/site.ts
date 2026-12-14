@@ -206,7 +206,6 @@ export const contacts = [
 export const publicPaths = [
   "/",
   ...navigation.map((item) => item.href),
-  concert.href,
   ...choirs.map((choir) => `/om-oss/${choir.slug}/`),
   ...choirs.map((choir) => `/om-oss/${choir.aboutSlug}/`),
   "/om-oss/chalmers-sangkorens-historia/",

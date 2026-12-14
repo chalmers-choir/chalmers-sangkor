@@ -25,7 +25,7 @@ export default async function ConcertsPage() {
       <section className="container section concert-list">
         <h2>Kommande konserter</h2>
         {upcoming.map((concert) => (
-          <ConcertFeature key={concert.slug} content={concert} />
+          <ConcertFeature key={concert.slug} concert={concert} />
         ))}
         {!upcoming.length && (
           <p>Inga kommande konserter är publicerade just nu.</p>
@@ -34,7 +34,7 @@ export default async function ConcertsPage() {
       <section className="container section concert-list concert-archive">
         <h2>Tidigare konserter</h2>
         {archive.map((concert) => (
-          <ConcertFeature key={concert.slug} content={concert} />
+          <ConcertFeature key={concert.slug} concert={concert} />
         ))}
         {!archive.length && <p>Inga tidigare konserter är publicerade ännu.</p>}
       </section>
