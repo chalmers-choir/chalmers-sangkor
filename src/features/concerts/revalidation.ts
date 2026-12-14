@@ -12,6 +12,11 @@ export type RevalidationSettings = {
 
 const discoverySchema = z.object({ issuer: z.string(), jwks_uri: z.url() });
 
+/** Hub's issuer without a trailing slash, so `…/api/auth/` matches `…/api/auth`. */
+function withoutTrailingSlash(issuer: string) {
+  return issuer.replace(/\/+$/, "");
+}
+
 const keySets = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 
 /** Hub's signing keys, found through its discovery document once per issuer. */
@@ -24,7 +29,7 @@ async function hubKeys(issuer: string) {
     throw new Error(`Hub discovery answered ${response.status}.`);
   }
   const discovery = discoverySchema.parse(await response.json());
-  if (discovery.issuer !== issuer) {
+  if (withoutTrailingSlash(discovery.issuer) !== issuer) {
     throw new Error("Hub discovery names a different issuer.");
   }
 
@@ -46,11 +51,12 @@ export async function authorizeRevalidation(
   const token = authorization?.match(/^Bearer ([^\s]+)$/i)?.[1];
   if (!token) return "unauthorized";
 
-  const keys = await hubKeys(settings.issuer);
+  const issuer = withoutTrailingSlash(settings.issuer);
+  const keys = await hubKeys(issuer);
   let scope: unknown;
   try {
     const { payload } = await jwtVerify(token, keys, {
-      issuer: settings.issuer,
+      issuer: [issuer, `${issuer}/`],
       audience: settings.audience,
       requiredClaims: ["exp"],
     });

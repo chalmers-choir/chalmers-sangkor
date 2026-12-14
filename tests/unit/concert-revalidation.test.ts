@@ -73,3 +73,18 @@ test("a valid token without the revalidation scope is forbidden", async () => {
     "forbidden",
   );
 });
+
+test("a trailing slash on Hub's issuer does not matter", async () => {
+  const token = await hub.token();
+  const slashed = await hub.token({ iss: `${hub.issuer}/` });
+
+  expect(
+    await authorizeRevalidation(bearer(token), {
+      ...settings,
+      issuer: `${hub.issuer}/`,
+    }),
+  ).toBe("allowed");
+  expect(await authorizeRevalidation(bearer(slashed), settings)).toBe(
+    "allowed",
+  );
+});
