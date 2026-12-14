@@ -93,7 +93,7 @@ and grant Bookie's Hub client the `api:website.revalidate` scope
 
 If Bookie is unreachable or sends something the site does not expect, the site
 keeps serving the pages it last rendered, logs the failure and tries again on
-the next visit. This holds on a fresh instance and after a revalidation call,
+a visit at least 30 seconds later. This holds on a fresh instance and after a revalidation call,
 since the rendered pages live in the shared cache. A build that cannot reach
 Bookie renders no Concerts and retries within minutes. A Concert page that was
 never rendered cannot be shown while Bookie is down.
