@@ -113,3 +113,16 @@ test("each Performance shows its own Location and local time", () => {
   expect(presented.stampDays).toBe("1–2");
   expect(presented.stampMonth).toBe("maj 2027");
 });
+
+test("the feature summary counts Performances and names the Advent weekend", () => {
+  const advent = concert("advent", [
+    "2027-11-27T17:00:00Z",
+    "2027-11-28T15:00:00Z",
+  ]);
+  const spring = concert("spring", ["2027-05-01T15:00:00Z"]);
+
+  expect(concertPresentation(advent).featureSummary).toBe(
+    "Två föreställningar under adventshelgen",
+  );
+  expect(concertPresentation(spring).featureSummary).toBe("En föreställning");
+});

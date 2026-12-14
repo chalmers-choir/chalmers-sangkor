@@ -6,10 +6,12 @@ import { SharedPhoto } from "@/components/SharedPhoto";
 import { PublishedImage } from "@/features/media/PublishedImage";
 
 import type { Concert } from "./feed";
-import { concertPresentation } from "./presentation";
+import {
+  concertPresentation,
+  locationKey,
+  type PresentedConcert,
+} from "./presentation";
 import { TicketLink } from "./TicketLink";
-
-type Presented = ReturnType<typeof concertPresentation>;
 
 export function ConcertDetail({
   concert: input,
@@ -57,7 +59,7 @@ export function ConcertDetail({
   );
 }
 
-function ConcertPhoto({ concert }: { concert: Presented }) {
+function ConcertPhoto({ concert }: { concert: PresentedConcert }) {
   const { image } = concert;
   if (!image) return null;
 
@@ -81,7 +83,7 @@ function ConcertPhoto({ concert }: { concert: Presented }) {
   );
 }
 
-function PracticalDetails({ concert }: { concert: Presented }) {
+function PracticalDetails({ concert }: { concert: PresentedConcert }) {
   const severalPlaces = concert.locations.length > 1;
 
   return (
@@ -92,11 +94,11 @@ function PracticalDetails({ concert }: { concert: Presented }) {
           <CalendarDays size={19} aria-hidden="true" />
           Välj föreställning
         </h3>
-        {concert.performances.map((show) => (
-          <p className="performance" key={show.startsAt}>
-            <time dateTime={show.startsAt}>{show.day}</time>
-            <strong>{show.time}</strong>
-            {severalPlaces && <span>{show.location.venue}</span>}
+        {concert.performances.map((performance) => (
+          <p className="performance" key={performance.startsAt}>
+            <time dateTime={performance.startsAt}>{performance.day}</time>
+            <strong>{performance.time}</strong>
+            {severalPlaces && <span>{performance.location.venue}</span>}
           </p>
         ))}
       </div>
@@ -106,7 +108,7 @@ function PracticalDetails({ concert }: { concert: Presented }) {
           Hitta hit
         </h3>
         {concert.locations.map((location) => (
-          <p key={`${location.venue}\n${location.address}`}>
+          <p key={locationKey(location)}>
             {location.venue}
             <br />
             {location.address}
@@ -125,7 +127,7 @@ function PracticalDetails({ concert }: { concert: Presented }) {
   );
 }
 
-function Admission({ concert }: { concert: Presented }) {
+function Admission({ concert }: { concert: PresentedConcert }) {
   const hasPrices = !concert.freeEntry && concert.prices.length > 0;
   if (!concert.freeEntry && !hasPrices && !concert.paymentNote) return null;
 

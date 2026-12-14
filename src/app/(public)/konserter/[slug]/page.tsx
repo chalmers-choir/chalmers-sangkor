@@ -44,17 +44,17 @@ export default async function ConcertPage({
 
   const { archive } = await readConcertCollections();
   const isPast = archive.some((item) => item.slug === concert.slug);
-  const events = concert.performances.map((show) => ({
+  const events = concert.performances.map((performance) => ({
     "@context": "https://schema.org",
     "@type": "MusicEvent",
     name: concert.title,
     description: concert.summary,
-    startDate: show.startsAt,
+    startDate: performance.startsAt,
     url: `${site.url}/konserter/${concert.slug}/`,
     location: {
       "@type": "Place",
-      name: show.location.venue,
-      address: show.location.address,
+      name: performance.location.venue,
+      address: performance.location.address,
     },
     ...(concert.image && { image: concert.image.url }),
   }));

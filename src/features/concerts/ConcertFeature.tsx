@@ -4,17 +4,15 @@ import { ActionLink } from "@/components/ActionLink";
 import { SharedPhoto } from "@/components/SharedPhoto";
 import { PublishedImage } from "@/features/media/PublishedImage";
 
-import type { Concert } from "./feed";
-import { concertPresentation } from "./presentation";
+import type { Concert, Performance } from "./feed";
+import { concertPresentation, venueList } from "./presentation";
 import { TicketLink } from "./TicketLink";
 
 const choirNames = { mk: "Manskören", dk: "Damkören", kk: "Kammarkören" };
 
 /** "Vasaaulan, Göteborg", or every venue when the Performances move around. */
-function place(locations: Concert["performances"][number]["location"][]) {
-  if (locations.length > 1) {
-    return locations.map((location) => location.venue).join(" · ");
-  }
+function place(locations: Performance["location"][]) {
+  if (locations.length > 1) return venueList(locations);
 
   const [{ venue, address }] = locations;
   const city = address.split(",").at(-1)?.trim();

@@ -1,6 +1,9 @@
 import { readPublishedRecruitment } from "@/features/recruitment/server";
 import { readConcertCollections } from "@/features/concerts/server";
-import { concertPresentation } from "@/features/concerts/presentation";
+import {
+  concertPresentation,
+  venueList,
+} from "@/features/concerts/presentation";
 import { PageTransition } from "@/components/PageTransition";
 import { PublishedImage } from "@/features/media/PublishedImage";
 import Link from "next/link";
@@ -143,11 +146,10 @@ export async function HomePage({
 
 function UpcomingDate({ concert }: { concert: Concert }) {
   const { stampDays, stampMonth, locations } = concertPresentation(concert);
-  const venues = locations.map((location) => location.venue).join(" · ");
 
   return (
     <p>
-      {stampDays} {stampMonth} · {venues}
+      {stampDays} {stampMonth} · {venueList(locations)}
     </p>
   );
 }
