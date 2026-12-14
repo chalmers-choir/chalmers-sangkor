@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { adminNavigationLink } from "./admin-navigation";
 import { signIn } from "./sign-in";
 test("owner edits, previews, publishes contacts", async ({ page }, info) => {
   await page.goto("/admin/login/");
   await signIn(page);
-  await page.getByRole("link", { name: "Kontakter", exact: true }).click();
+  await (await adminNavigationLink(page, "Kontakter")).click();
 
   await page.getByRole("button", { name: "Redigera Bokning" }).click();
   await page.locator("#name-booking").fill(`Bokning ${info.project.name}`);

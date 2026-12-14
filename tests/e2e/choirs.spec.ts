@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { adminNavigationLink } from "./admin-navigation";
 import { signIn } from "./sign-in";
 test("owner edits, previews, publishes one choir", async ({ page }, info) => {
   await page.goto("/admin/login/");
   await signIn(page);
-  await page.getByRole("link", { name: "Körer", exact: true }).click();
+  await (await adminNavigationLink(page, "Körer")).click();
   await page
     .getByRole("listitem")
     .filter({
