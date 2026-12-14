@@ -15,13 +15,16 @@ test("owner signs in, opens private administration and signs out", async ({
   ).toHaveCount(0);
   await signIn(page);
   await expect(
-    page.getByRole("heading", { name: "Administrera webbplatsen" }),
+    page.getByRole("heading", { name: "Översikt", level: 1 }),
   ).toBeVisible();
   await expect(
     page.getByText("owner@example.test", { exact: true }),
   ).toHaveCount(0);
+  // On narrow screens the navigation, with its sign-out button, sits behind the menu.
+  const menu = page.getByRole("button", { name: "Öppna menyn" });
+  if (await menu.isVisible()) await menu.click();
   await expect(
-    page.locator("header").getByRole("button", { name: "Logga ut" }),
+    page.getByRole("complementary").getByRole("button", { name: "Logga ut" }),
   ).toBeVisible();
   await page.screenshot({
     path: `.local/screenshots/${testInfo.project.name}-shell.png`,

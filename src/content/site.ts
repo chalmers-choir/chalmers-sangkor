@@ -16,42 +16,6 @@ export const navigation = [
   { href: "/sok-till-koren/", label: "Sjung med oss" },
 ];
 
-export const concert = {
-  slug: "julkonsert-2026",
-  title: "Julkonsert med Chalmers Sångkör",
-  shortTitle: "Vi sjunger in julen.",
-  href: "/konserter/julkonsert-2026/",
-  ticketUrl: "https://nortic.se/ticket/event/88426",
-  venue: "Vasaaulan",
-  address: "Universitetsplatsen 1, Göteborg",
-  image: "/media/796c8ea8-9d3d-4e69-8c91-81e01525e001/",
-  imageCredit: "CFFC, Hannah Oliv",
-  description:
-    "Välkända julsånger, nya upptäckter och tre körer som fyller Vasaaulan med sång. Välkommen in i värmen under adventshelgen.",
-  performances: [
-    {
-      date: "2026-11-27T20:00:00+01:00",
-      day: "Fredag 27 november",
-      time: "20.00",
-    },
-    {
-      date: "2026-11-28T15:00:00+01:00",
-      day: "Lördag 28 november",
-      time: "15.00",
-    },
-    {
-      date: "2026-11-28T18:00:00+01:00",
-      day: "Lördag 28 november",
-      time: "18.00",
-    },
-  ],
-  prices: [
-    { label: "Ordinarie", price: "200 kr" },
-    { label: "Student & pensionär", price: "135 kr" },
-    { label: "Barn till och med 12 år", price: "Gratis" },
-  ],
-};
-
 export const choirs = [
   {
     id: "mk",
@@ -206,7 +170,6 @@ export const contacts = [
 export const publicPaths = [
   "/",
   ...navigation.map((item) => item.href),
-  concert.href,
   ...choirs.map((choir) => `/om-oss/${choir.slug}/`),
   ...choirs.map((choir) => `/om-oss/${choir.aboutSlug}/`),
   "/om-oss/chalmers-sangkorens-historia/",

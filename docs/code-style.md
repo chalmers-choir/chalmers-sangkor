@@ -28,6 +28,7 @@ Run `bun run format` before committing, and `bun run check` to type check, lint 
 ## Validation
 
 - Describe content with a Zod schema in `contract.ts` and infer the type from it. Build the contract with `schemaContract()`.
+- Data from another service is the exception: validate it with a plain Zod schema where it enters, as `concerts/feed.ts` does for Bookie's feed, and mirror that service's published schema.
 - Give user-facing fields a Swedish error message where the default would be unclear.
 - Handle older stored shapes with an explicit `.transform` and a comment that says which data still has that shape.
 

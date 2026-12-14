@@ -1,6 +1,9 @@
 import { readPublishedRecruitment } from "@/features/recruitment/server";
 import { readConcertCollections } from "@/features/concerts/server";
-import { concertPresentation } from "@/features/concerts/contract";
+import {
+  concertPresentation,
+  venueList,
+} from "@/features/concerts/presentation";
 import { PageTransition } from "@/components/PageTransition";
 import { PublishedImage } from "@/features/media/PublishedImage";
 import Link from "next/link";
@@ -11,6 +14,7 @@ import { ConcertFeature } from "@/features/concerts/ConcertFeature";
 import { JoinBanner } from "@/features/recruitment/JoinBanner";
 import { HomeHero } from "@/features/front-page/HomeHero";
 
+import type { Concert } from "@/features/concerts/feed";
 import type { FrontPageContent } from "@/features/front-page/contract";
 
 export async function HomePage({
@@ -43,7 +47,7 @@ export async function HomePage({
           </Link>
         </div>
         {concert ? (
-          <ConcertFeature content={concert} />
+          <ConcertFeature concert={concert} />
         ) : (
           <p>
             Nya konsertdatum kommer snart.{" "}
@@ -58,10 +62,7 @@ export async function HomePage({
                   {entry.title}
                   <ArrowUpRight size={18} aria-hidden="true" />
                 </Link>
-                <p>
-                  {concertPresentation(entry).stampDays}{" "}
-                  {concertPresentation(entry).stampMonth} · {entry.venue}
-                </p>
+                <UpcomingDate concert={entry} />
               </li>
             ))}
           </ul>
@@ -140,5 +141,15 @@ export async function HomePage({
           </div>
         ))}
     </PageTransition>
+  );
+}
+
+function UpcomingDate({ concert }: { concert: Concert }) {
+  const { stampDays, stampMonth, locations } = concertPresentation(concert);
+
+  return (
+    <p>
+      {stampDays} {stampMonth} · {venueList(locations)}
+    </p>
   );
 }

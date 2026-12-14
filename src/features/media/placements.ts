@@ -2,7 +2,6 @@ import { sql, type SQLWrapper } from "drizzle-orm";
 import { publicationUnits } from "@/db/schema";
 
 const placementPaths = {
-  concert: ["$.image"],
   choir: ["$.image", "$.conductorImage"],
   "front-page": ["$.image"],
   // Old Contacts snapshots stored the contacts array at the root.

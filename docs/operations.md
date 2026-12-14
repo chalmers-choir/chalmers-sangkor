@@ -62,6 +62,42 @@ Apply the website database migration before deploying the website code. Access
 is checked at sign-in and lasts for the website session, up to eight hours. Hub
 sessions created before this change require a fresh sign-in.
 
+### Concerts from Bookie
+
+Concerts come from Bookie ([ADR 0001](adr/0001-concerts-come-from-bookie.md)).
+Set these on the website:
+
+| Variable                    | Meaning                                                                                                                                                                                                        |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BOOKIE_URL`                | Bookie's public origin, currently `https://csk-bookie.vercel.app`. The site reads `BOOKIE_URL/api/website/concerts`. Builds read it too, to allow Bookie's images in `next/image`; redeploy after changing it. |
+| `REVALIDATION_TOKEN_ISSUER` | CSK Hub's exact `issuer` from its discovery metadata, the same value as `OIDC_ISSUER`. Hub's signing keys are found through its discovery document.                                                            |
+
+Without `BOOKIE_URL` a build shows no Concerts and logs an error. Bookie's
+image URLs must use the same origin as `BOOKIE_URL` (Bookie's `BOOKIE_ORIGIN`).
+
+The feed is cached under the `bookie-concerts` tag and refreshed hourly. Bookie
+calls `POST /api/revalidate/concerts` after an Organizer changes something the
+site shows, which marks every page that shows Concerts stale: `/`,
+`/konserter/`, every Concert page and the sitemap. The next visit to each gets
+the old page while the new one renders, so the change shows from the visit
+after. The call must carry a CSK Hub access token issued to Bookie with
+the client-credentials grant: issuer `REVALIDATION_TOKEN_ISSUER`, audience this
+site's `SITE_URL` origin, unexpired, and the `api:website.revalidate` scope. The
+website verifies it against Hub's published keys without calling Hub for each
+request. Missing, expired or foreign tokens get 401; a token without the scope
+gets 403. Without `REVALIDATION_TOKEN_ISSUER` the endpoint answers 503.
+
+On Bookie, set `CHOIR_WEBSITE_URL` to this site's `SITE_URL` origin, exactly,
+and grant Bookie's Hub client the `api:website.revalidate` scope
+(liamcco/csk-hub#15).
+
+If Bookie is unreachable or sends something the site does not expect, the site
+keeps serving the pages it last rendered, logs the failure and tries again on
+the next visit. This holds on a fresh instance and after a revalidation call,
+since the rendered pages live in the shared cache. A build that cannot reach
+Bookie renders no Concerts and retries within minutes. A Concert page that was
+never rendered cannot be shown while Bookie is down.
+
 ### CLI sign-in fallback
 
 Owner creation and sign-in codes must be issued by an authorized operator in a

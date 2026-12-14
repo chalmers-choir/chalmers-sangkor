@@ -8,7 +8,6 @@ import {
   Image,
   LayoutDashboard,
   Menu,
-  Music2,
   Settings,
   Users,
   X,
@@ -20,7 +19,6 @@ import { LogoutButton } from "@/components/admin/LogoutButton";
 const links = [
   ["Översikt", "/admin/", LayoutDashboard],
   ["Startsida", "/admin/front-page/", LayoutDashboard],
-  ["Konserter", "/admin/concerts/", Music2],
   ["Rekrytering", "/admin/recruitment/", Users],
   ["Körer", "/admin/choirs/", Users],
   ["Om Chalmers Sångkör", "/admin/about/", FileText],

@@ -1,34 +1,46 @@
+import { CalendarDays, MapPin } from "lucide-react";
+
+import { ActionLink } from "@/components/ActionLink";
 import { SharedPhoto } from "@/components/SharedPhoto";
 import { PublishedImage } from "@/features/media/PublishedImage";
-import { MapPin, CalendarDays } from "lucide-react";
-import {
-  concertPresentation,
-  type ConcertContent,
-} from "@/features/concerts/contract";
-import { ActionLink } from "@/components/ActionLink";
-import { TicketLink } from "@/features/concerts/TicketLink";
 
-export function ConcertFeature({ content }: { content: ConcertContent }) {
-  const concert = concertPresentation(content);
-  const choirNames = { mk: "Manskören", dk: "Damkören", kk: "Kammarkören" };
+import type { Concert, Performance } from "./feed";
+import { concertPresentation, venueList } from "./presentation";
+import { TicketLink } from "./TicketLink";
+
+const choirNames = { mk: "Manskören", dk: "Damkören", kk: "Kammarkören" };
+
+/** "Vasaaulan, Göteborg", or every venue when the Performances move around. */
+function place(locations: Performance["location"][]) {
+  if (locations.length > 1) return venueList(locations);
+
+  const [{ venue, address }] = locations;
+  const city = address.split(",").at(-1)?.trim();
+  return city && city !== address ? `${venue}, ${city}` : venue;
+}
+
+export function ConcertFeature({ concert: input }: { concert: Concert }) {
+  const concert = concertPresentation(input);
+  const { image } = concert;
+
   return (
     <article
-      className={`concert-feature${concert.image ? "" : " concert-without-image"}`}
+      className={`concert-feature${image ? "" : " concert-without-image"}`}
     >
-      {concert.image && (
+      {image && (
         <SharedPhoto name={`concert-${concert.slug}-photo`}>
           <div className="concert-feature-image">
             <PublishedImage
-              src={concert.image}
-              alt={concert.featureAlt}
+              src={image.url}
+              alt={image.alt}
               style={{
-                objectPosition: `${concert.featureFocal?.x ?? 50}% ${concert.featureFocal?.y ?? 50}%`,
+                objectPosition: `${image.focalPoint.x}% ${image.focalPoint.y}%`,
               }}
               fill
               sizes="(max-width: 800px) 100vw, 50vw"
             />
-            {concert.imageCredit && (
-              <span className="photo-credit">Foto: {concert.imageCredit}</span>
+            {image.credit && (
+              <span className="photo-credit">Foto: {image.credit}</span>
             )}
             <span className="date-stamp">
               <strong>{concert.stampDays}</strong>
@@ -38,13 +50,13 @@ export function ConcertFeature({ content }: { content: ConcertContent }) {
         </SharedPhoto>
       )}
       <div className="concert-feature-copy">
-        {concert.performingChoirs.length > 0 && (
+        {concert.subchoirs.length > 0 && (
           <div
             className="concert-choir-dots"
             role="img"
-            aria-label={`Medverkande körer: ${concert.performingChoirs.map((choir) => choirNames[choir]).join(", ")}`}
+            aria-label={`Medverkande körer: ${concert.subchoirs.map((choir) => choirNames[choir]).join(", ")}`}
           >
-            {concert.performingChoirs.map((choir) => (
+            {concert.subchoirs.map((choir) => (
               <span
                 key={choir}
                 className={`concert-choir-dot concert-choir-dot-${choir}`}
@@ -54,26 +66,27 @@ export function ConcertFeature({ content }: { content: ConcertContent }) {
         )}
         <span className="context-label">Konsert</span>
         <h3>{concert.title}</h3>
-        {!concert.image && (
+        {!image && (
           <p>
             {concert.stampDays} {concert.stampMonth}
           </p>
         )}
-        <p>{concert.description}</p>
+        <p>{concert.summary}</p>
         <div className="concert-meta">
           <span>
             <MapPin size={18} aria-hidden="true" />
-            {concert.venue}, {concert.address.split(",").at(-1)?.trim()}
+            {place(concert.locations)}
           </span>
           <span>
             <CalendarDays size={18} aria-hidden="true" />
             {concert.featureSummary}
           </span>
+          {concert.freeEntry && <span>Fri entré</span>}
         </div>
         <div className="action-row">
-          {concert.ticketUrl && (
+          {concert.bookingUrl && (
             <TicketLink
-              href={concert.ticketUrl}
+              href={concert.bookingUrl}
               slug={concert.slug}
               placement="list"
             />

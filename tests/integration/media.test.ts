@@ -124,10 +124,11 @@ test("malformed bytes, claimed types and oversize images never become selectable
   }
 });
 
-test("draft bytes are owner-only; concert hide revokes current delivery without discarding its working image", async () => {
-  const { concertContract } =
-    await import("../../src/features/concerts/contract");
-  const { originalConcert } = await import("../../src/features/concerts/seed");
+test("draft bytes are owner-only; hiding a unit revokes current delivery without discarding its working image", async () => {
+  const { frontPageContract } =
+    await import("../../src/features/front-page/contract");
+  const { originalFrontPage } =
+    await import("../../src/features/front-page/seed");
   const { publicationStore } = await import("../../src/lib/publication/store");
   const connection = createDatabase(process.env.DATABASE_URL!);
   const createdIds: string[] = [];
@@ -156,19 +157,23 @@ test("draft bytes are owner-only; concert hide revokes current delivery without 
     }
     const first = await image(),
       second = await image();
-    const store = publicationStore(connection.db, "concert", concertContract);
+    const store = publicationStore(
+      connection.db,
+      "front-page",
+      frontPageContract,
+    );
     const id = "test:" + crypto.randomUUID();
     await store.import(
       id,
-      { ...originalConcert, slug: `media-${first}`, image: `/media/${first}/` },
+      { ...originalFrontPage, image: `/media/${first}/` },
       true,
-      ["/"],
+      [],
     );
     let state = await store.read(id);
     state = await store.save(id, state.version, {
       ...state.working,
       image: `/media/${second}/`,
-      imageCredit: "Ny fotograf",
+      credit: "Ny fotograf",
     });
     expect(await library.delivery(second, false)).toBeNull();
     expect((await library.delivery(second, true))?.statusCode).toBe(200);
@@ -180,7 +185,7 @@ test("draft bytes are owner-only; concert hide revokes current delivery without 
     expect(await library.delivery(first, false)).toBeNull();
     state = await store.visibility(id, state.version, true);
     expect(state.working.image).toBe(`/media/${second}/`);
-    expect(state.current?.imageCredit).toBe("Ny fotograf");
+    expect(state.current?.credit).toBe("Ny fotograf");
     expect(await library.delivery(first, false)).toBeNull();
     expect(await library.delivery(second, false, '"test"')).toBeNull();
     await expect(

@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { createDatabase } from "../src/db/client";
-import { concerts, performances } from "../src/db/schema";
+import { mediaVersions, publicationUnits } from "../src/db/schema";
 
 if (!process.env.DATABASE_URL)
   throw new Error(
@@ -10,8 +10,8 @@ if (!process.env.DATABASE_URL)
 const { db, close } = createDatabase(process.env.DATABASE_URL);
 try {
   await db.execute(sql`select 1`);
-  await db.select().from(concerts).limit(1);
-  await db.select().from(performances).limit(1);
+  await db.select().from(publicationUnits).limit(1);
+  await db.select().from(mediaVersions).limit(1);
   console.log("Postgres connection and migrated Drizzle tables are healthy.");
 } finally {
   await close();

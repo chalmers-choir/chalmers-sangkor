@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { instant } from "@next/playwright";
+import { adminNavigationLink } from "./admin-navigation";
 import { signIn } from "./sign-in";
 
 test.skip(
@@ -42,7 +43,7 @@ test("admin navigation shows a loading state while the editor loads", async ({
 }) => {
   await page.goto("/admin/login/");
   await signIn(page);
-  const link = page.getByRole("link", { name: "Startsida", exact: true });
+  const link = await adminNavigationLink(page, "Startsida");
   await expect(link).toBeVisible();
   await instant(page, async () => {
     await link.click();

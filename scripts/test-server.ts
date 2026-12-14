@@ -2,10 +2,13 @@ import { mkdtemp, readFile, rm, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { startBookieStub } from "../tests/support/bookie-stub";
+
 const directory = await mkdtemp(join(tmpdir(), "choir-server-test-"));
 const script = join(process.cwd(), "scripts/local-db.ts");
 
 let server: ReturnType<typeof Bun.spawn> | undefined;
+let bookie: Awaited<ReturnType<typeof startBookieStub>> | undefined;
 
 async function run(args: string[], env = process.env) {
   const child = Bun.spawn(args, {
@@ -62,6 +65,8 @@ try {
       }),
   );
   await mkdir(join(directory, "blobs"));
+  // A stand-in Bookie feed and CSK Hub issuer; the build already reads it.
+  bookie = await startBookieStub(new URL(local.SITE_URL).origin);
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     ...local,
@@ -74,6 +79,8 @@ try {
     OIDC_ISSUER: "https://hub.example.test/api/auth",
     OIDC_CLIENT_ID: "disposable-test-client",
     OIDC_CLIENT_SECRET: "disposable-test-secret",
+    BOOKIE_URL: bookie.origin,
+    REVALIDATION_TOKEN_ISSUER: bookie.issuer,
   };
   await run(["bun", "run", "db:migrate"], env);
   await run(["bun", "run", "db:migrate"], env);
@@ -93,11 +100,8 @@ try {
       "./tests/support/blob-preload.cjs",
       "tests/integration/owner-command.test.ts",
       "tests/integration/publication.test.ts",
-      "tests/integration/concert-collection.test.ts",
-
       "tests/integration/media.test.ts",
       "tests/integration/media-lifecycle.test.ts",
-      "tests/integration/media-import.test.ts",
     ],
     env,
   );
@@ -126,6 +130,7 @@ try {
       "./tests/support/blob-preload.cjs",
       "tests/integration/auth-boundary.test.ts",
       "tests/integration/concert-boundary.test.ts",
+      "tests/integration/bookie-concerts.test.ts",
       "tests/integration/media-boundary.test.ts",
       "tests/integration/recruitment-boundary.test.ts",
       "tests/integration/contacts-boundary.test.ts",
@@ -135,6 +140,24 @@ try {
   // Render the restored public pages while Next.js still has the in-memory
   // invalidations from fixture cleanup. The generated HTML survives a restart.
   await run(["bun", "run", "check:server"], env);
+  // A cold instance while Bookie is down still shows the last Concerts.
+  await fetch(`${bookie.origin}/__stub/feed`, {
+    method: "PUT",
+    body: JSON.stringify({ down: true }),
+  });
+  server!.kill("SIGTERM");
+  await server!.exited;
+  await startServer(env);
+  await run(
+    [
+      "bun",
+      "test",
+      "--preload",
+      "./tests/support/blob-preload.cjs",
+      "tests/integration/bookie-outage.test.ts",
+    ],
+    env,
+  );
   // Restart the same application/database and verify the public pages again.
   server!.kill("SIGTERM");
   await server!.exited;
@@ -171,6 +194,7 @@ try {
     server.kill("SIGTERM");
     await server.exited;
   }
+  bookie?.stop();
   await run(["bun", script, "down", directory]);
   await rm(directory, { recursive: true, force: true });
 }

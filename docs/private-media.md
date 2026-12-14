@@ -1,8 +1,8 @@
 # Private image operations
 
 The owner opens **Images** to upload a JPEG, PNG or WebP (maximum 12 MiB),
-enter its image description and any known credit. Concerts can select an image
-from the library; a new concert needs no image. Image descriptions and credits
+enter its image description and any known credit. Choirs, contacts and the front
+page select images from the library. Image descriptions and credits
 are captured from the library, while focal controls are not exposed. The browser sends original bytes directly to private
 Vercel Blob. Application handlers only issue authorized tokens and receive
 completion events.
@@ -12,8 +12,8 @@ Only still images up to 40 megapixels and 12,000 px per side are accepted.
 
 Each library identity has a separate immutable version ID and unique object key.
 Unknown credits remain blank; public captions appear only for recorded credits.
-The original is retained. Existing concert snapshots retain their alt text,
-credit and feature/detail focal points until a different image is selected. Changing library defaults cannot rewrite those saved
+The original is retained. Saved snapshots retain their alt text, credit and
+focal points until a different image is selected. Changing library defaults cannot rewrite those saved
 snapshot values. Working and current snapshots retain their selected versions, including hidden
 publications. Earlier publications do not retain otherwise unused image bytes.
 
@@ -29,15 +29,12 @@ base URL through the SDK's `VERCEL_BLOB_CALLBACK_URL` only when its normal Verce
 URL selection is inappropriate.
 
 After reviewed migrations, explicitly run `bun run db:seed` with the target
-`DATABASE_URL` and private Blob token. This imports the existing concert original
-from `scripts/media-import/christmas-concert.webp`, preserving the recorded
-**CFFC, Hannah Oliv** credit. The photo is no longer in `public/`; the import
-source and test fixtures are excluded from Next server file tracing. Import is a
-workstation/administrative operation, never a normal build or deployment effect.
-Existing concert/performance data and edited snapshots are preserved. The import
-upgrades only legacy photo addresses across working/current/previous snapshots,
-bumps their optimistic version and retains all copy and per-snapshot credits.
-Repeating it preserves subsequent edits, including library defaults.
+`DATABASE_URL` and private Blob token. This imports the original front-page photo and
+the choir photos from `scripts/media-import/`. The import source and test fixtures
+are excluded from Next server file tracing. Import is a workstation/administrative
+operation, never a normal build or deployment effect. Edited snapshots are
+preserved, and repeating it preserves subsequent edits, including library
+defaults.
 
 If upload transfer finishes but callback persistence fails, the UI reports a
 pending check, not a successful usable image. **Check the original again** runs
@@ -57,7 +54,7 @@ credit does not create a new file version. Deleted originals retain a small
 server record, so later versions keep their numbers.
 
 Uploading a replacement changes no saved placements. Select the desired version
-explicitly in the choir, concert or front-page editor, save and publish that
+explicitly in the choir, contacts or front-page editor, save and publish that
 content. Other placements keep their original version, alt text and credit.
 
 Each library card lists the saved drafts and current publications (including hidden
@@ -99,10 +96,7 @@ photo placeholders are recorded in `src/features/media/static-placeholders.json`
 run `bun run media:placeholders` after changing files in `public/images`.
 Authenticated previews bypass the optimizer and never expose a draft via its
 shared cache.
-Previously displayed/downloaded bytes cannot be recalled. Hiding a concert
-withdraws its public image reference without discarding its live
-snapshot. Concerts have no restore operation; hide/show never publishes a working
-draft. Publication affects new server reads; anonymous tabs with an already
+Previously displayed/downloaded bytes cannot be recalled. Publication affects new server reads; anonymous tabs with an already
 prefetched page may need to reload, as the editor states. Browser publication
 checks cover previously prefetched navigation and fresh reads; amended media
 checks cover retained imagery, private library metadata and visibility-based
@@ -129,7 +123,7 @@ bun run local:media dev
 ```
 
 The launcher clearly identifies simulated storage. Its fixtures live in a temp
-directory keyed to the local database's ownership token. The library and retained concert photos in
+directory keyed to the local database's ownership token. The library and retained photos in
 private/public image delivery work with the curated imported original. Browser
 upload to the real Blob network requires credentials and a reachable callback;
 this fixture mode does not claim to verify that transport. Stop the task's server
