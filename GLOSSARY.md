@@ -16,16 +16,21 @@ choir description, and a separate conductor section.
 A static, image-led account of a choir's history. These pages are maintained in
 the codebase rather than through the admin editor.
 
+**Bookie**:
+Chalmers Sångkör's ticketing system. It owns every Concert and Performance, and
+the website only displays them.
+
 **Concert**:
-A concert programme presented at one or more performance times, sharing its public description and booking information.
+A published Bookie Event as the website presents it: a programme with one or
+more Performances, a shared description and booking information.
+_Avoid_: Event (outside Bookie)
 
 **Performance**:
-One scheduled occurrence of a concert at a particular date and time.
+One scheduled occurrence of a Concert at a particular date, time and place.
 
 **Recruitment round**:
 A joint intake period when Chalmers Sångkör accepts applications for all three subchoirs simultaneously.
 
 **Image placement**:
 A designated use of a specific Image Library version in editorial content, with
-its own saved alt text and credit. Examples include Concert artwork, the front
-page hero, a contact portrait, and a Subchoir's conductor photo.
+its own saved alt text and credit. Examples include the front page hero, a contact portrait, and a Subchoir's conductor photo.
