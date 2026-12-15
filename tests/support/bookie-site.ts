@@ -33,14 +33,6 @@ export async function setFeed(feed: unknown) {
   expect(response.status).toBe(204);
 }
 
-export async function hubToken(claims: Record<string, unknown> = {}) {
-  const response = await fetch(`${bookie}/__stub/token`, {
-    method: "POST",
-    body: JSON.stringify(claims),
-  });
-  return response.text();
-}
-
 /** Calls the endpoint the way Bookie does: no trailing slash, no body. */
 export async function revalidate(token?: string) {
   const response = await fetch(`${base}/api/revalidate/concerts`, {
@@ -60,7 +52,7 @@ export async function restoreFeed() {
   const feed = bookieFeed(bookie);
   const slugs = new Set(feed.map((concert) => concert.slug));
   await setFeed(feed);
-  expect(await revalidate(await hubToken())).toBe(204);
+  expect(await revalidate()).toBe(204);
 
   const deadline = Date.now() + 60_000;
   for (const path of ["/", "/konserter/", "/sitemap.xml"]) {
