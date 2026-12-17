@@ -1,4 +1,4 @@
-import { frontPageContract } from "@/features/front-page/contract";
+import { frontPageContract, sectionIds } from "@/features/front-page/contract";
 import { imageAddress } from "@/features/media/contract";
 
 export const originalHeroImage = {
@@ -16,7 +16,7 @@ export const originalFrontPage = frontPageContract.parse({
   focal: { x: 53, y: 50 },
   primary: { label: "Upplev oss live", href: "/konserter/" },
   secondary: { label: "Sjung med oss", href: "/sok-till-koren/" },
-  sections: ["concerts", "choirs", "recruitment", "booking"].map((id) => ({
+  sections: sectionIds.map((id) => ({
     id,
     visible: true,
   })),

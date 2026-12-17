@@ -66,6 +66,11 @@ export default async function AdminPage() {
             "/admin/front-page/",
             "Redigera webbplatsens första sida",
           ],
+          [
+            "Sidor",
+            "/admin/pages/",
+            "Om kören, delkörerna och tillfälliga sidor",
+          ],
           ["Bilder", "/admin/images/", "Öppna bildbiblioteket"],
         ].map(([name, href, description]) => (
           <AdminLink

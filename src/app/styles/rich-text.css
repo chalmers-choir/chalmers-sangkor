@@ -1,0 +1,130 @@
+/* Rich text from the admin editor. The editor shows the same styles, so keep
+   anything that changes the reading look here rather than in a page's CSS. */
+.rich-text {
+  --rich-accent: #000;
+  display: flow-root;
+  color: #3a3c41;
+  font-size: 1rem;
+  line-height: 1.85;
+  overflow-wrap: break-word;
+}
+.rich-text > :first-child {
+  margin-top: 0;
+}
+.rich-text > :last-child {
+  margin-bottom: 0;
+}
+.rich-text p {
+  margin-block: 0 1.15em;
+}
+.rich-text h2,
+.rich-text h3 {
+  color: #000;
+  clear: none;
+}
+.rich-text h2 {
+  margin-block: 1.6em 0.55em;
+  font-size: clamp(1.7rem, 2.8vw, 2.3rem);
+  line-height: 1.12;
+}
+.rich-text h3 {
+  margin-block: 1.4em 0.45em;
+  font-size: 1.3rem;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+.rich-text a {
+  color: #000;
+  text-decoration: underline;
+  text-decoration-color: var(--rich-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.rich-text a:hover {
+  text-decoration-thickness: 3px;
+}
+.rich-text strong {
+  color: #000;
+  font-weight: 650;
+}
+.rich-text ul,
+.rich-text ol {
+  margin-block: 0 1.15em;
+  padding-left: 1.4em;
+}
+.rich-text ul {
+  list-style: disc;
+}
+.rich-text ol {
+  list-style: decimal;
+}
+.rich-text li {
+  margin-block: 0.25em;
+  padding-left: 0.2em;
+}
+.rich-text li > p {
+  margin: 0;
+}
+.rich-text li::marker {
+  color: #6a6c72;
+}
+.rich-text blockquote {
+  margin: 1.6em 0;
+  padding: 0.15em 0 0.15em 1.2em;
+  border-left: 4px solid var(--rich-accent);
+  color: #151515;
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.22rem;
+  line-height: 1.55;
+}
+.rich-text blockquote p:last-child {
+  margin-bottom: 0;
+}
+.rich-text hr {
+  clear: both;
+  width: 54px;
+  height: 1px;
+  margin: 2.2em 0;
+  border: 0;
+  background: #aeb0b5;
+}
+.rich-figure {
+  margin: 0.4em 0 1.6em;
+}
+.rich-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #f4f4f2;
+}
+.rich-figure figcaption {
+  margin-top: 8px;
+  color: #6a6c72;
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+.rich-figure-full {
+  clear: both;
+}
+.rich-figure-left,
+.rich-figure-right {
+  width: min(46%, 360px);
+}
+.rich-figure-left {
+  float: left;
+  clear: left;
+  margin-right: 1.6em;
+}
+.rich-figure-right {
+  float: right;
+  clear: right;
+  margin-left: 1.6em;
+}
+@media (max-width: 640px) {
+  .rich-figure-left,
+  .rich-figure-right {
+    float: none;
+    width: 100%;
+    margin-inline: 0;
+  }
+}

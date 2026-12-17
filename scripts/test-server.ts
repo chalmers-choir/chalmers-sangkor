@@ -134,6 +134,7 @@ try {
       "tests/integration/media-boundary.test.ts",
       "tests/integration/recruitment-boundary.test.ts",
       "tests/integration/contacts-boundary.test.ts",
+      "tests/integration/announcement-boundary.test.ts",
     ],
     env,
   );

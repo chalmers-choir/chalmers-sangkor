@@ -3,6 +3,8 @@ import { PublishedImage } from "@/features/media/PublishedImage";
 import { PageTransition } from "@/components/PageTransition";
 import Link from "next/link";
 import { ActionLink } from "@/components/ActionLink";
+import { RichText } from "@/components/RichText";
+import { isEmptyRichText } from "@/lib/rich-text/document";
 import { imageAddress, imageVersion } from "@/features/media/contract";
 import type { readPublishedChoirs } from "@/features/choirs/server";
 
@@ -28,7 +30,11 @@ export function ChoirAbout({
           <div className="choir-about-copy">
             <section className="choir-about-section">
               <h2>Om {choir.name}</h2>
-              <p>{choir.longDescription || choir.description}</p>
+              {isEmptyRichText(choir.longDescription) ? (
+                <p>{choir.description}</p>
+              ) : (
+                <RichText document={choir.longDescription} preview={preview} />
+              )}
               <dl className="choir-facts">
                 <div>
                   <dt>Stämmor</dt>
@@ -52,8 +58,8 @@ export function ChoirAbout({
               <div className="choir-conductor-copy">
                 <h2>Dirigenten</h2>
                 {choir.conductorName && <h3>{choir.conductorName}</h3>}
-                {choir.conductorAbout ? (
-                  <p>{choir.conductorAbout}</p>
+                {!isEmptyRichText(choir.conductorAbout) ? (
+                  <RichText document={choir.conductorAbout} preview={preview} />
                 ) : (
                   !choir.conductorName && (
                     <p>Presentation av dirigenten läggs till här.</p>

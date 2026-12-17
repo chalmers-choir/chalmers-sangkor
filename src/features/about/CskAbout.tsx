@@ -4,6 +4,7 @@ import { ArrowUpRight } from "lucide-react";
 import { ChoirCards } from "@/features/choirs/ChoirCards";
 import { JoinBanner } from "@/features/recruitment/JoinBanner";
 import { PageTransition } from "@/components/PageTransition";
+import { RichText } from "@/components/RichText";
 import { historyRoutes } from "@/features/history/pages";
 import type { AboutContent } from "@/features/about/contract";
 import type { readPublishedRecruitment } from "@/features/recruitment/server";
@@ -13,28 +14,23 @@ type Recruitment = Awaited<ReturnType<typeof readPublishedRecruitment>>;
 export function CskAbout({
   content,
   recruitment,
+  preview = false,
 }: {
   content: AboutContent;
   recruitment?: Recruitment;
+  preview?: boolean;
 }) {
-  const paragraphs = content.body
-    .split(/\n\s*\n/)
-    .map((paragraph) => paragraph.trim())
-    .filter(Boolean);
-
   return (
     <PageTransition pageKey="om-oss">
       <section className="csk-about-hero">
         <div className="container">
           <div className="csk-about-heading">
             <p className="context-label">Om kören</p>
-            <h1>En kör att höra till.</h1>
+            <h1>{content.heading}</h1>
           </div>
           <div className="csk-about-layout">
             <div className="csk-about-copy reading-copy">
-              {paragraphs.map((paragraph, index) => (
-                <p key={`paragraph-${index}`}>{paragraph}</p>
-              ))}
+              <RichText document={content.body} preview={preview} />
               <Link
                 className="csk-history-link"
                 href="/om-oss/chalmers-sangkorens-historia/"

@@ -36,6 +36,7 @@ const selectionLabels: Record<PageSelection, string> = {
 };
 
 const sectionHeadings: Record<SectionId, string> = {
+  announcements: "Just nu i kören. Visas när det finns publicerade sidor.",
   concerts: "Kommande konserter",
   choirs: "Tre klanger. Samma hjärta.",
   recruitment: "Sjung med oss",

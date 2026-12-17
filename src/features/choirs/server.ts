@@ -3,7 +3,10 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { choirs } from "@/content/site";
-import { imageAttribution } from "@/features/media/reference";
+import {
+  imageAttribution,
+  richTextAttribution,
+} from "@/features/media/reference";
 import { publicationEditor } from "@/lib/publication/editor";
 import { invalidatePublication } from "@/lib/publication/invalidate";
 
@@ -29,6 +32,8 @@ const editor = publicationEditor({
     return {
       ...draft,
       ...photo,
+      longDescription: await richTextAttribution(tx, draft.longDescription),
+      conductorAbout: await richTextAttribution(tx, draft.conductorAbout),
       conductorImageAlt: conductor.alt,
       conductorImageCredit: conductor.credit,
     };

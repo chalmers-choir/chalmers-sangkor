@@ -76,6 +76,7 @@ type EditorOptions<T> = {
     draft: T,
     previous: T,
     tx: PublicationTransaction,
+    id: string,
   ) => Promise<T>;
   /** Clears cached public pages after a publish. Defaults to the unit's stored paths. */
   invalidate?: (paths: string[], id: string) => Promise<void>;
@@ -106,7 +107,7 @@ export function publicationEditor<T>(options: EditorOptions<T>) {
 
     const draft = contract.parse(content);
     return publication.savePrepared(id, expected, (previous, tx) =>
-      prepareDraft(draft, previous, tx),
+      prepareDraft(draft, previous, tx, id),
     );
   }
 

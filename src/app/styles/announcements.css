@@ -1,0 +1,113 @@
+/* Announcements: their own page and the front page's Aktuellt posts. */
+.announcement-date {
+  margin-top: 18px;
+  color: #5b5e64;
+  font-size: 0.85rem;
+}
+.announcement-cover {
+  margin-bottom: 8px;
+}
+.announcement-cover-frame {
+  position: relative;
+  aspect-ratio: 16 / 7;
+  overflow: hidden;
+  background: #f5f6f8;
+}
+.announcement-cover-frame img {
+  object-fit: cover;
+}
+.announcement-cover figcaption {
+  margin-top: 8px;
+  color: #6a6c72;
+  font-size: 0.72rem;
+}
+.announcement-reading {
+  padding-top: 54px;
+}
+.announcement-reading .rich-text {
+  max-width: 760px;
+  font-size: 1.025rem;
+  line-height: 1.9;
+}
+
+.announcement-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 44px 36px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.announcement-post {
+  display: grid;
+  gap: 22px;
+  height: 100%;
+  color: #000;
+  text-decoration: none;
+}
+.announcement-grid
+  > li:only-child
+  .announcement-post:has(.announcement-post-image) {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(32px, 6vw, 80px);
+}
+.announcement-post-image {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  background: #f5f6f8;
+}
+.announcement-post-image img {
+  object-fit: cover;
+  transition: transform 400ms ease;
+}
+.announcement-post:hover .announcement-post-image img {
+  transform: scale(1.025);
+}
+.announcement-post-body {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 3px solid #000;
+}
+.announcement-post-body time {
+  color: #5b5e64;
+  font-size: 0.8rem;
+}
+.announcement-post-body h3 {
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+}
+.announcement-post-body p {
+  max-width: 62ch;
+  color: #43454a;
+  line-height: 1.7;
+}
+.announcement-post-body .text-link {
+  margin-top: 6px;
+}
+.announcement-post:hover .text-link svg {
+  transform: translate(3px, -3px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .announcement-post-image img {
+    transition: none;
+  }
+  .announcement-post:hover .announcement-post-image img {
+    transform: none;
+  }
+}
+@media (max-width: 800px) {
+  .announcement-cover-frame {
+    aspect-ratio: 4 / 3;
+  }
+  .announcement-reading {
+    padding-top: 36px;
+  }
+  .announcement-grid
+    > li:only-child
+    .announcement-post:has(.announcement-post-image) {
+    grid-template-columns: 1fr;
+  }
+}

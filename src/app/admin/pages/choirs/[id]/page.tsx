@@ -20,10 +20,12 @@ export default async function ChoirEditorPage({
     if (e instanceof AdminAccessError) redirect("/admin/login/");
     throw e;
   });
+  const choir = choirs.find((c) => c.id === id)!;
   return (
     <ChoirEditor
       id={id}
-      name={choirs.find((c) => c.id === id)!.name}
+      name={choir.name}
+      aboutSlug={choir.aboutSlug}
       initial={state}
       images={images}
     />
