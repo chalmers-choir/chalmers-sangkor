@@ -119,9 +119,8 @@ test("the remaining editors report publication and reload with local edits intac
     "Publiceringen är sparad. Status för uppdatering av publika sidor är okänd.";
   const editors = [
     {
-      path: "about",
-      edit: (text: string) =>
-        page.getByLabel("Om kören", { exact: true }).fill(text),
+      path: "pages/about",
+      edit: (text: string) => page.getByLabel("Sidans rubrik").fill(text),
     },
     {
       path: "banner",
@@ -131,9 +130,9 @@ test("the remaining editors report publication and reload with local edits intac
       },
     },
     {
-      path: "choirs/kk",
+      path: "pages/choirs/kk",
       edit: (text: string) =>
-        page.getByLabel("Kort presentation · översiktskort").fill(text),
+        page.getByLabel("Kort presentation", { exact: true }).fill(text),
     },
     {
       path: "contacts",

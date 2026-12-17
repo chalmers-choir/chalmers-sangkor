@@ -143,8 +143,20 @@ export function publicationStore<T>(
           "Innehållet har ändrats. Läs in den senaste versionen.",
         );
       if (!row.current)
-        throw new PublicationError("Konserten är inte publicerad.", 422);
+        throw new PublicationError("Innehållet är inte publicerat.", 422);
       return decode(row);
+    },
+    /** Deletes a unit, returning the published version it had. */
+    async remove(id: string, expected: number) {
+      const [row] = await db
+        .delete(units)
+        .where(and(scope(id), eq(units.version, expected)))
+        .returning();
+      if (!row)
+        throw new PublicationError(
+          "Innehållet har ändrats. Läs in den senaste versionen.",
+        );
+      return row.current === null ? null : contract.parse(row.current);
     },
     async read(id: string) {
       return decode((await db.select().from(units).where(scope(id)))[0]);

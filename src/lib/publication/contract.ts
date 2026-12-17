@@ -48,6 +48,41 @@ export function isHttpsUrl(value: string) {
   }
 }
 
+const site = "https://chalmerssangkor.se";
+
+/**
+ * A link to a public path on this site or a full https:// address.
+ * Rejects admin and API paths, also when hidden behind URL encoding.
+ */
+export function isPublicHref(href: string) {
+  if (href.includes("\\") || /[\u0000- ]/.test(href)) return false;
+
+  const isPath = /^\/(?!\/)[a-zA-Z0-9/_?=&%#.-]*$/.test(href);
+  if (!isPath && !isHttpsUrl(href)) return false;
+
+  try {
+    let pathname = new URL(href, site).pathname;
+    for (let i = 0; i < 5; i++) {
+      const decoded = decodeURIComponent(pathname);
+      if (decoded === pathname) break;
+      pathname = decoded;
+    }
+
+    if (
+      pathname.startsWith("//") ||
+      pathname.includes("%") ||
+      /[\\\u0000- ]/.test(pathname)
+    ) {
+      return false;
+    }
+
+    const normalized = new URL(pathname, site).pathname;
+    return !/^\/(?:admin|api)(?:\/|$)/i.test(normalized);
+  } catch {
+    return false;
+  }
+}
+
 /** A point on an image in percent, used to crop it. */
 export const focalPoint = z.object({
   x: z.number().min(0).max(100),

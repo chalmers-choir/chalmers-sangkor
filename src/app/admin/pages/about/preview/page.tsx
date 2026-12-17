@@ -17,10 +17,10 @@ export default async function AboutPreview() {
   });
   return (
     <>
-      <PreviewNotice title="Om Chalmers Sångkör" backHref="/admin/about/">
+      <PreviewNotice title="Om Chalmers Sångkör" backHref="/admin/pages/about/">
         Sparat utkast, version {state.version}.
       </PreviewNotice>
-      <CskAbout content={state.working} />
+      <CskAbout content={state.working} preview />
     </>
   );
 }

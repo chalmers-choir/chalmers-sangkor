@@ -156,7 +156,7 @@ export function FaqsEditor({ initial }: { initial: State }) {
                     <FieldDescription>
                       Efter inledningen visas körernas publicerade
                       repetitionstider. De uppdateras när en kör publiceras.{" "}
-                      <AdminLink href="/admin/choirs/">
+                      <AdminLink href="/admin/pages/">
                         Redigera körer →
                       </AdminLink>
                     </FieldDescription>

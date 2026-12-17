@@ -24,7 +24,7 @@ export default async function ChoirPreview({
   const choir = choirs.find((c) => c.id === id)!;
   return (
     <>
-      <PreviewNotice title={choir.name} backHref={`/admin/choirs/${id}/`}>
+      <PreviewNotice title={choir.name} backHref={`/admin/pages/choirs/${id}/`}>
         Sparat utkast, version {state.version}.
       </PreviewNotice>
       <ChoirAbout choir={{ ...choir, ...state.working }} preview />

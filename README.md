@@ -1,6 +1,6 @@
 # Chalmers Sångkör
 
-The public website for Chalmers Sångkör, with an admin area where the owner edits and publishes choirs, the front page, FAQs, contacts and recruitment. Concerts come from Bookie, where tickets are also sold. Content is in Swedish. Bookings go by email.
+The public website for Chalmers Sångkör, with an admin area where the owner edits and publishes the About and choir pages, temporary Announcement pages, the front page, FAQs, contacts and recruitment. Concerts come from Bookie, where tickets are also sold. Content is in Swedish. Bookings go by email.
 
 Built with Next.js App Router, React, PostgreSQL (Drizzle), private Vercel Blob storage, Tailwind CSS and shadcn/ui.
 

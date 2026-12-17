@@ -3,7 +3,7 @@ import { z } from "zod";
 import { validateImageReference } from "@/features/media/reference";
 import {
   focalPoint,
-  isHttpsUrl,
+  isPublicHref,
   requiredText,
   schemaContract,
   text,
@@ -12,6 +12,7 @@ import {
 export const frontPageId = "front-page:home";
 
 export const sectionIds = [
+  "announcements",
   "concerts",
   "choirs",
   "recruitment",
@@ -21,50 +22,16 @@ export const sectionIds = [
 export type SectionId = (typeof sectionIds)[number];
 
 export const sectionLabels: Record<SectionId, string> = {
+  announcements: "Aktuellt",
   concerts: "Konserter",
   choirs: "Körer",
   recruitment: "Rekrytering",
   booking: "Bokning",
 };
 
-const site = "https://chalmerssangkor.se";
-
-/**
- * A button link: a public path on this site or a full https:// address.
- * Rejects admin and API paths, also when hidden behind URL encoding.
- */
-function isButtonHref(href: string) {
-  if (href.includes("\\") || /[\u0000- ]/.test(href)) return false;
-
-  const isPath = /^\/(?!\/)[a-zA-Z0-9/_?=&%#.-]*$/.test(href);
-  if (!isPath && !isHttpsUrl(href)) return false;
-
-  try {
-    let pathname = new URL(href, site).pathname;
-    for (let i = 0; i < 5; i++) {
-      const decoded = decodeURIComponent(pathname);
-      if (decoded === pathname) break;
-      pathname = decoded;
-    }
-
-    if (
-      pathname.startsWith("//") ||
-      pathname.includes("%") ||
-      /[\\\u0000- ]/.test(pathname)
-    ) {
-      return false;
-    }
-
-    const normalized = new URL(pathname, site).pathname;
-    return !/^\/(?:admin|api)(?:\/|$)/i.test(normalized);
-  } catch {
-    return false;
-  }
-}
-
 const buttonSchema = z.object({
   label: requiredText(100),
-  href: text(2000).refine(isButtonHref),
+  href: text(2000).refine(isPublicHref),
 });
 
 const frontPageSchema = z.object({
@@ -77,15 +44,32 @@ const frontPageSchema = z.object({
   primary: buttonSchema,
   secondary: buttonSchema,
   // Every section appears exactly once; the order is the page order.
-  sections: z
-    .array(z.object({ id: z.enum(sectionIds), visible: z.boolean() }))
-    .length(sectionIds.length)
-    .refine(
-      (sections) =>
-        new Set(sections.map((section) => section.id)).size ===
-        sectionIds.length,
-    ),
+  sections: z.preprocess(
+    withAnnouncements,
+    z
+      .array(z.object({ id: z.enum(sectionIds), visible: z.boolean() }))
+      .length(sectionIds.length)
+      .refine(
+        (sections) =>
+          new Set(sections.map((section) => section.id)).size ===
+          sectionIds.length,
+      ),
+  ),
 });
+
+/**
+ * Front pages saved before Announcements existed list the four other
+ * sections. Aktuellt goes first for them, where new posts are seen.
+ */
+function withAnnouncements(sections: unknown) {
+  if (!Array.isArray(sections)) return sections;
+  if (sections.length !== sectionIds.length - 1) return sections;
+  if (sections.some((section) => section?.id === "announcements")) {
+    return sections;
+  }
+
+  return [{ id: "announcements", visible: true }, ...sections];
+}
 
 export type FrontPageContent = z.infer<typeof frontPageSchema>;
 

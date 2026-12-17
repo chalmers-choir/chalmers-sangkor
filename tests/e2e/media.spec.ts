@@ -141,7 +141,7 @@ test("owner chooses replacement deliberately, sees usage protection and confirms
   } finally {
     await database.close();
   }
-  await page.goto("/admin/choirs/kk/");
+  await page.goto("/admin/pages/choirs/kk/");
   const originalLabel = await page
     .getByLabel("Bild", { exact: true })
     .locator(`option[value="/media/${originalId}/"]`)

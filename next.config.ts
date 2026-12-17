@@ -18,6 +18,26 @@ const nextConfig: NextConfig = {
     "/*": ["./scripts/media-import/**", "./tests/**"],
   },
   trailingSlash: true,
+  // About and the choirs moved under Sidor in the admin.
+  async redirects() {
+    return [
+      {
+        source: "/admin/about/:path*",
+        destination: "/admin/pages/about/:path*",
+        permanent: false,
+      },
+      {
+        source: "/admin/choirs/:id/:path*",
+        destination: "/admin/pages/choirs/:id/:path*",
+        permanent: false,
+      },
+      {
+        source: "/admin/choirs/",
+        destination: "/admin/pages/",
+        permanent: false,
+      },
+    ];
+  },
   images: {
     minimumCacheTTL: 60,
     formats: ["image/webp"],

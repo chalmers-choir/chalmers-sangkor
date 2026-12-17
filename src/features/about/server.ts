@@ -3,12 +3,20 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { publicationEditor } from "@/lib/publication/editor";
+import { richTextAttribution } from "@/features/media/reference";
 import { requireWebsiteOwner } from "@/lib/auth/server";
 
 import { aboutContract, aboutId } from "./contract";
 import { originalAbout } from "./seed";
 
-const editor = publicationEditor({ kind: "about", contract: aboutContract });
+const editor = publicationEditor({
+  kind: "about",
+  contract: aboutContract,
+
+  async prepareDraft(draft, _previous, tx) {
+    return { ...draft, body: await richTextAttribution(tx, draft.body) };
+  },
+});
 
 export async function readPublishedAbout() {
   "use cache";

@@ -1,5 +1,6 @@
 import { choirs } from "@/content/site";
 import { imageAddress } from "@/features/media/contract";
+import { emptyRichText, richTextFromPlain } from "@/lib/rich-text/document";
 
 export const originalChoirImages = [
   {
@@ -25,9 +26,9 @@ export const originalChoirs = choirs.map((c) => ({
   aboutSlug: c.aboutSlug,
   content: {
     description: c.description,
-    longDescription: c.longDescription,
+    longDescription: richTextFromPlain(c.longDescription),
     conductorName: "",
-    conductorAbout: "",
+    conductorAbout: emptyRichText,
     conductorImage: "",
     conductorImageAlt: "",
     conductorImageCredit: "",

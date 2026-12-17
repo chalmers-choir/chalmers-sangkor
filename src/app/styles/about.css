@@ -150,11 +150,6 @@
 .csk-about-copy {
   max-width: 620px;
 }
-.csk-about-copy p {
-  color: #43454a;
-  font-size: 1rem;
-  line-height: 1.85;
-}
 .csk-about-photo {
   position: relative;
   min-height: 490px;
@@ -227,6 +222,9 @@
 }
 .choir-kk {
   --about-accent: var(--kk);
+}
+.choir-about .rich-text {
+  --rich-accent: var(--about-accent);
 }
 .choir-about-heading {
   padding-block: 36px 28px;

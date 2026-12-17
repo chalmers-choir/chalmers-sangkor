@@ -2,7 +2,22 @@ import { expect, test } from "bun:test";
 import { frontPageContract } from "../../src/features/front-page/contract";
 import { originalFrontPage } from "../../src/features/front-page/seed";
 
-test("composition keeps precisely the four existing sections and a safe fixed hero", () => {
+test("front pages saved before Aktuellt existed get it first", () => {
+  const legacy = originalFrontPage.sections.filter(
+    (section) => section.id !== "announcements",
+  );
+  const parsed = frontPageContract.parse({
+    ...originalFrontPage,
+    sections: legacy,
+  });
+
+  expect(parsed.sections).toEqual([
+    { id: "announcements", visible: true },
+    ...legacy,
+  ]);
+});
+
+test("composition keeps precisely the existing sections and a safe fixed hero", () => {
   expect(frontPageContract.parse(originalFrontPage)).toEqual(originalFrontPage);
   expect(() =>
     frontPageContract.parse({ ...originalFrontPage, sections: [] }),

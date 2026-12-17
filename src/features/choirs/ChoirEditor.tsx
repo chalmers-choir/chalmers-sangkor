@@ -5,7 +5,8 @@ import {
   PublicationForm,
   usePublicationEditor,
 } from "@/components/admin/PublicationEditor";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { RichTextEditor } from "@/components/admin/RichTextEditor";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { ChoirContent } from "@/features/choirs/contract";
@@ -20,11 +21,13 @@ type State = Awaited<ReturnType<typeof ownerChoir>>;
 export function ChoirEditor({
   id,
   name,
+  aboutSlug,
   initial,
   images,
 }: {
   id: string;
   name: string;
+  aboutSlug: string;
   initial: State;
   images: LibraryImage[];
 }) {
@@ -42,40 +45,40 @@ export function ChoirEditor({
 
   return (
     <PublicationForm
-      title={`Redigera ${name}`}
-      description="Den korta texten visas på översiktskort. Den längre texten visas på körens sida tillsammans med dirigentens presentation."
+      title={name}
+      description="Körens egen sida under Om kören. Den korta texten och bilden visas också på översiktskorten på startsidan och Om kören."
       editor={editor}
-      back={{ href: "/admin/choirs/", label: "Körer" }}
-      previewHref={`/admin/choirs/${id}/preview/`}
+      back={{ href: "/admin/pages/", label: "Sidor" }}
+      previewHref={`/admin/pages/choirs/${id}/preview/`}
+      publicLink={{
+        href: `/om-oss/${aboutSlug}/`,
+        label: "Visa publicerad sida",
+      }}
     >
-      <AdminSection title="Presentation">
+      <AdminSection title="Översiktskort">
         <Field>
-          <FieldLabel htmlFor="description">
-            Kort presentation · översiktskort
-          </FieldLabel>
+          <FieldLabel htmlFor="description">Kort presentation</FieldLabel>
           <Textarea
             id="description"
             required
             maxLength={1000}
-            rows={4}
+            rows={3}
             value={draft.description}
             onChange={(e) => update({ description: e.target.value })}
           />
+          <FieldDescription>
+            En eller två meningar. Visas också på körens sida om den längre
+            presentationen är tom.
+          </FieldDescription>
         </Field>
 
-        <Field>
-          <FieldLabel htmlFor="longDescription">
-            Om kören · fördjupad presentation
-          </FieldLabel>
-          <Textarea
-            id="longDescription"
-            maxLength={10000}
-            rows={9}
-            value={draft.longDescription}
-            onChange={(e) => update({ longDescription: e.target.value })}
-            placeholder="Berätta mer om körens uttryck, verksamhet och gemenskap."
-          />
-        </Field>
+        <ImageSelect
+          id="image"
+          label="Bild"
+          value={draft.image}
+          onChange={(image) => update({ image })}
+          images={images}
+        />
 
         <Field>
           <FieldLabel htmlFor="day">
@@ -88,15 +91,20 @@ export function ChoirEditor({
             onChange={(e) => update({ day: e.target.value })}
           />
         </Field>
-
-        <ImageSelect
-          id="image"
-          label="Bild"
-          value={draft.image}
-          onChange={(image) => update({ image })}
-          images={images}
-        />
       </AdminSection>
+
+      <RichTextEditor
+        id="longDescription"
+        label={`Om ${name}`}
+        description="Visas på körens sida under rubriken, ovanför fakta om stämmor och repetitioner."
+        value={draft.longDescription}
+        onChange={(longDescription) => update({ longDescription })}
+        images={images}
+        placeholder="Berätta om körens uttryck, verksamhet och gemenskap."
+        width={560}
+        accent={`var(--${id})`}
+      />
+
       <AdminSection title="Dirigent">
         <Field>
           <FieldLabel htmlFor="conductorName">Dirigentens namn</FieldLabel>
@@ -109,25 +117,24 @@ export function ChoirEditor({
           />
         </Field>
 
-        <Field>
-          <FieldLabel htmlFor="conductorAbout">Om dirigenten</FieldLabel>
-          <Textarea
-            id="conductorAbout"
-            maxLength={10000}
-            rows={6}
-            value={draft.conductorAbout}
-            onChange={(e) => update({ conductorAbout: e.target.value })}
-            placeholder="Skriv en presentation av dirigenten."
-          />
-        </Field>
-
         <ImageSelect
           id="conductorImage"
-          label="Bild på dirigenten · valfritt"
+          label="Porträtt · valfritt"
           value={draft.conductorImage}
           onChange={(conductorImage) => update({ conductorImage })}
           images={images}
           noneLabel="Ingen bild"
+        />
+
+        <RichTextEditor
+          id="conductorAbout"
+          label="Om dirigenten"
+          value={draft.conductorAbout}
+          onChange={(conductorAbout) => update({ conductorAbout })}
+          images={images}
+          placeholder="Skriv en presentation av dirigenten."
+          width={400}
+          accent={`var(--${id})`}
         />
       </AdminSection>
     </PublicationForm>

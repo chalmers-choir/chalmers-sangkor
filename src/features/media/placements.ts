@@ -1,8 +1,20 @@
 import { sql, type SQLWrapper } from "drizzle-orm";
 import { publicationUnits } from "@/db/schema";
 
+/** Images inside a rich text field, at any depth. */
+function richTextImages(field: string) {
+  return `$.${field}.** ? (@.type == "image").attrs.src`;
+}
+
 const placementPaths = {
-  choir: ["$.image", "$.conductorImage"],
+  about: [richTextImages("body")],
+  announcement: ["$.image", richTextImages("body")],
+  choir: [
+    "$.image",
+    "$.conductorImage",
+    richTextImages("longDescription"),
+    richTextImages("conductorAbout"),
+  ],
   "front-page": ["$.image"],
   // Old Contacts snapshots stored the contacts array at the root.
   contacts: ["$.contacts[*].image", "$[*].image"],

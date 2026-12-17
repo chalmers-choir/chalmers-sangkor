@@ -19,9 +19,8 @@ import { LogoutButton } from "@/components/admin/LogoutButton";
 const links = [
   ["Översikt", "/admin/", LayoutDashboard],
   ["Startsida", "/admin/front-page/", LayoutDashboard],
+  ["Sidor", "/admin/pages/", FileText],
   ["Rekrytering", "/admin/recruitment/", Users],
-  ["Körer", "/admin/choirs/", Users],
-  ["Om Chalmers Sångkör", "/admin/about/", FileText],
   ["Kontakter", "/admin/contacts/", Users],
   ["Vanliga frågor", "/admin/faqs/", CircleHelp],
   ["Bilder", "/admin/images/", Image],

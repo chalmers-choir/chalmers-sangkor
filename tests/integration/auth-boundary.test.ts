@@ -208,7 +208,7 @@ test("authenticated identities without website permission are denied", async () 
 });
 
 test("admin sign-in keeps the requested page on a failed Hub attempt", async () => {
-  const destination = "/admin/choirs/kk/?view=preview";
+  const destination = "/admin/pages/choirs/kk/?view=preview";
   const response = await fetch(base + destination, { redirect: "manual" });
   const login = new URL(response.headers.get("location") ?? "", base);
   expect(response.status).toBe(307);

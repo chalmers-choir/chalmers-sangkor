@@ -13,6 +13,8 @@ import { ChoirCards } from "@/features/choirs/ChoirCards";
 import { ConcertFeature } from "@/features/concerts/ConcertFeature";
 import { JoinBanner } from "@/features/recruitment/JoinBanner";
 import { HomeHero } from "@/features/front-page/HomeHero";
+import { AnnouncementPosts } from "@/features/announcements/AnnouncementPosts";
+import { readFrontPageAnnouncements } from "@/features/announcements/server";
 
 import type { Concert } from "@/features/concerts/feed";
 import type { FrontPageContent } from "@/features/front-page/contract";
@@ -24,12 +26,16 @@ export async function HomePage({
   content: FrontPageContent;
   preview?: boolean;
 }) {
-  const [collections, recruitment] = await Promise.all([
+  const [collections, recruitment, announcements] = await Promise.all([
     readConcertCollections(),
     readPublishedRecruitment(),
+    readFrontPageAnnouncements(),
   ]);
   const { featured: concert, upcoming } = collections;
   const sections = {
+    announcements: announcements.length > 0 && (
+      <AnnouncementPosts announcements={announcements} />
+    ),
     concerts: (
       <section className="section container" aria-labelledby="concert-heading">
         <div className="section-heading">

@@ -51,7 +51,13 @@ test("front page composes, previews privately, publishes as one unit without lea
   const draft = {
     ...initial.working,
     title: "Ett privat\nnytt möte.",
-    sections: ["booking", "choirs", "concerts", "recruitment"].map((id) => ({
+    sections: [
+      "booking",
+      "announcements",
+      "choirs",
+      "concerts",
+      "recruitment",
+    ].map((id) => ({
       id,
       visible: id !== "recruitment",
     })),

@@ -2,6 +2,8 @@ import { and, eq } from "drizzle-orm";
 import { mediaVersions } from "@/db/schema";
 import type { PublicationTransaction } from "@/lib/publication/store";
 import { PublicationError } from "@/lib/publication/store";
+import { mapRichTextImages, type RichDocument } from "@/lib/rich-text/document";
+
 import { imageVersion } from "./contract";
 
 const chooseLibraryImage = "Välj en bild ur bildbiblioteket.";
@@ -47,4 +49,32 @@ export async function validateImageReference(
       "Bilden är inte färdigkontrollerad i bildbiblioteket.",
       422,
     );
+}
+
+/**
+ * Checks every image in rich text against the library and fills in its
+ * credit. Alt text stays as the owner wrote it, or falls back to the library's.
+ */
+export function richTextAttribution(
+  tx: PublicationTransaction,
+  document: RichDocument,
+) {
+  return mapRichTextImages(document, async (attrs) => {
+    const library = await imageAttribution(tx, attrs.src);
+    return {
+      ...attrs,
+      alt: attrs.alt || library.alt,
+      credit: library.credit,
+    };
+  });
+}
+
+export async function validateRichTextImages(
+  document: RichDocument,
+  tx: PublicationTransaction,
+) {
+  await mapRichTextImages(document, async (attrs) => {
+    await validateImageReference(attrs.src, tx);
+    return attrs;
+  });
 }

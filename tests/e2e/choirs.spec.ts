@@ -4,16 +4,10 @@ import { signIn } from "./sign-in";
 test("owner edits, previews, publishes one choir", async ({ page }, info) => {
   await page.goto("/admin/login/");
   await signIn(page);
-  await (await adminNavigationLink(page, "Körer")).click();
-  await page
-    .getByRole("listitem")
-    .filter({
-      has: page.getByRole("heading", { name: "Kammarkören", exact: true }),
-    })
-    .getByRole("link", { name: "Redigera →" })
-    .click();
+  await (await adminNavigationLink(page, "Sidor")).click();
+  await page.getByRole("link", { name: "Redigera Kammarkören" }).click();
   const description = `Kammarkör ${info.project.name} ny beskrivning`;
-  await page.getByLabel("Om kören · fördjupad presentation").fill(description);
+  await page.getByRole("textbox", { name: "Om Kammarkören" }).fill(description);
   await page
     .getByLabel("Repetition: dag och eventuell tid")
     .fill("Måndagar 19.00");
@@ -40,7 +34,7 @@ test("owner edits, previews, publishes one choir", async ({ page }, info) => {
   );
   await page.goto("/sok-till-koren/");
   await expect(page.getByText("Måndagar 19.00").first()).toBeVisible();
-  await page.goto("/admin/choirs/kk/");
+  await page.goto("/admin/pages/choirs/kk/");
   await expect(
     page.getByRole("button", { name: "Återställ föregående publicering" }),
   ).toHaveCount(0);

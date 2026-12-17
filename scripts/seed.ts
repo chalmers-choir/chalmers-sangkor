@@ -25,6 +25,7 @@ import { eq } from "drizzle-orm";
 import { publicationUnits } from "../src/db/schema";
 import { createDatabase } from "../src/db/client";
 import { publicationStore } from "../src/lib/publication/store";
+import { isEmptyRichText } from "../src/lib/rich-text/document";
 
 const { db, close } = createDatabase(process.env.DATABASE_URL!);
 try {
@@ -65,11 +66,10 @@ try {
     ]);
     if (!ids.has(id)) continue;
     const state = await choirPublications.read(id);
-    if (
-      state.working.longDescription.trim() ||
-      state.current?.longDescription.trim()
-    )
-      continue;
+    const described = [state.working, state.current].some(
+      (content) => content && !isEmptyRichText(content.longDescription),
+    );
+    if (described) continue;
     const saved = await choirPublications.save(id, state.version, {
       ...state.working,
       longDescription: choir.content.longDescription,
