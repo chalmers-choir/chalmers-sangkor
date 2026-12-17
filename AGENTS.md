@@ -31,3 +31,7 @@ Read `docs/agents/triage-labels.md` when triaging an issue.
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Changelog
+
+For user-visible changes, add a short English entry under Unreleased in [CHANGELOG.md](CHANGELOG.md). Flag access, migration and configuration changes. At release time, move those entries to a dated version and prepend Swedish owner notes in [WhatsNew.tsx](src/features/changelog/WhatsNew.tsx). Keep the latest published version first. Render only on the authenticated owner overview.
