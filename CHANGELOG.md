@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## v0.0.4 — 2026-12-18
+
+A maintenance release for the first deployment on CSK's own server. Nothing changes for members
+or administrators, and it needs the same configuration as v0.0.3.
+
 ## v0.0.3 — 2026-12-18
 
 Images are stored in the CSK storage service instead of Vercel Blob.
