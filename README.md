@@ -78,7 +78,7 @@ Review the generated SQL before applying it.
 | [Private media](docs/private-media.md)                 | Image uploads, retention, delivery and the hosted pre-launch checklist |
 | [Operations](docs/operations.md)                       | Deployment, backup and recovery                                        |
 
-The site has not been deployed yet. See [issue #12](https://github.com/liamcco/chalmers-sangkor/issues/12) for the hosted verification that must happen first.
+The site has not been deployed yet. See [issue #12](https://github.com/chalmers-choir/chalmers-sangkor/issues/12) for the hosted verification that must happen first.
 
 ## Credits
 
