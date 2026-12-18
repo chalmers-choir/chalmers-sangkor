@@ -1,6 +1,6 @@
 # Codebase architecture
 
-One Next.js application serves the public site and the admin area. PostgreSQL holds editorial content and sessions. Private Vercel Blob storage holds original images, which the app serves itself.
+One Next.js application serves the public site and the admin area. PostgreSQL holds editorial content and sessions. A private bucket in S3-compatible storage (CSK's Garage in production and development) holds original images, which the app serves itself.
 
 ```mermaid
 flowchart LR
