@@ -1,0 +1,11 @@
+.git
+.env*
+.local
+.vercel
+.next
+**/node_modules
+out
+output
+test-results
+playwright-report
+*.log
