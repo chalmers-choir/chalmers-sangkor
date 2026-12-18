@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## v0.0.2 — 2026-12-18
+
+The first release published as container images, for running on CSK's own server. Nothing
+changes for members or administrators.
+
+### Before upgrading
+
+- **New images.** Each release is published as `ghcr.io/<owner>/chalmers-sangkor`, tagged with its version. The container builds the site when it first starts, which takes a few minutes, and reuses that build on restarts.
+
 ## v0.0.1 — 2026-12-18
 
 The first beta brings the choir’s Swedish public website and its editorial tools together. Visitors can discover the three choirs, find a concert, apply to sing or get in touch. Website owners can publish changes without editing source files.
