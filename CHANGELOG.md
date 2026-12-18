@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## v0.0.5 — 2026-12-19
+
+The first release from the `chalmers-choir` organization. Nothing changes for members or
+administrators.
+
 ### Before upgrading
 
 - **The image moves.** The repository now lives in the `chalmers-choir` organization, so releases
