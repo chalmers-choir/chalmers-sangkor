@@ -183,22 +183,6 @@ test("authenticated identities without website permission are denied", async () 
       ).status,
     ).toBe(403);
   }
-  expect(
-    (
-      await fetch(base + "/api/admin/media/upload/", {
-        method: "POST",
-        headers: {
-          Cookie: cookie,
-          Origin: base,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          type: "blob.generate-client-token",
-          payload: {},
-        }),
-      })
-    ).status,
-  ).toBe(403);
   const page = await fetch(`${base}/admin/`, {
     headers: { Cookie: cookie },
     redirect: "manual",

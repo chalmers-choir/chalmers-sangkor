@@ -76,14 +76,11 @@ test("recruitment boundaries protect drafts and publish one joint round", async 
   };
   expect((await action("save", incomplete.version, draft)).status).toBe(200);
   const saved = await read();
-  const seed = Bun.spawn(
-    ["bun", "--preload", "./tests/support/blob-preload.cjs", "scripts/seed.ts"],
-    {
-      env: process.env,
-      stdout: "ignore",
-      stderr: "inherit",
-    },
-  );
+  const seed = Bun.spawn(["bun", "scripts/seed.ts"], {
+    env: process.env,
+    stdout: "ignore",
+    stderr: "inherit",
+  });
   expect(await seed.exited).toBe(0);
   expect(await read()).toEqual(saved);
   expect(await (await fetch(base + "/sok-till-koren/")).text()).not.toContain(

@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, mkdir } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -25,8 +25,6 @@ async function startServer(env: NodeJS.ProcessEnv) {
   server = Bun.spawn(
     [
       "node",
-      "--require",
-      "./tests/support/blob-preload.cjs",
       "node_modules/next/dist/bin/next",
       "start",
       "--hostname",
@@ -64,7 +62,6 @@ try {
         return [line.slice(0, at), line.slice(at + 1)];
       }),
   );
-  await mkdir(join(directory, "blobs"));
   // A stand-in Bookie feed and CSK Hub issuer; the build already reads it.
   bookie = await startBookieStub(new URL(local.SITE_URL).origin);
   const env: NodeJS.ProcessEnv = {
@@ -72,10 +69,6 @@ try {
     ...local,
     EXPOSE_TESTING_API: "1",
     NEXT_DIST_DIR: ".next-build",
-    NODE_OPTIONS: `--require=${join(process.cwd(), "tests/support/blob-preload.cjs")}`,
-    TEST_BLOB_DIRECTORY: join(directory, "blobs"),
-    BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_disposable_000000000000000000000000",
-    VERCEL_BLOB_CALLBACK_URL: local.SITE_URL,
     OIDC_ISSUER: "https://hub.example.test/api/auth",
     OIDC_CLIENT_ID: "disposable-test-client",
     OIDC_CLIENT_SECRET: "disposable-test-secret",
@@ -84,20 +77,12 @@ try {
   };
   await run(["bun", "run", "db:migrate"], env);
   await run(["bun", "run", "db:migrate"], env);
-  await run(
-    ["bun", "--preload", "./tests/support/blob-preload.cjs", "scripts/seed.ts"],
-    env,
-  );
-  await run(
-    ["bun", "--preload", "./tests/support/blob-preload.cjs", "scripts/seed.ts"],
-    env,
-  );
+  await run(["bun", "scripts/seed.ts"], env);
+  await run(["bun", "scripts/seed.ts"], env);
   await run(
     [
       "bun",
       "test",
-      "--preload",
-      "./tests/support/blob-preload.cjs",
       "tests/integration/owner-command.test.ts",
       "tests/integration/publication.test.ts",
       "tests/integration/media.test.ts",
@@ -111,8 +96,6 @@ try {
     [
       "bun",
       "test",
-      "--preload",
-      "./tests/support/blob-preload.cjs",
       "tests/integration/choir-boundary.test.ts",
       "tests/integration/faqs-boundary.test.ts",
       "tests/integration/front-page-boundary.test.ts",
@@ -126,8 +109,6 @@ try {
     [
       "bun",
       "test",
-      "--preload",
-      "./tests/support/blob-preload.cjs",
       "tests/integration/auth-boundary.test.ts",
       "tests/integration/concert-boundary.test.ts",
       "tests/integration/bookie-concerts.test.ts",
@@ -149,16 +130,7 @@ try {
   server!.kill("SIGTERM");
   await server!.exited;
   await startServer(env);
-  await run(
-    [
-      "bun",
-      "test",
-      "--preload",
-      "./tests/support/blob-preload.cjs",
-      "tests/integration/bookie-outage.test.ts",
-    ],
-    env,
-  );
+  await run(["bun", "test", "tests/integration/bookie-outage.test.ts"], env);
   // Restart the same application/database and verify the public pages again.
   server!.kill("SIGTERM");
   await server!.exited;

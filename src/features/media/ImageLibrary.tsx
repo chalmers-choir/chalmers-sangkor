@@ -16,7 +16,6 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { upload } from "@vercel/blob/client";
 import {
   imageAddress,
   maximumImageBytes,
@@ -86,24 +85,23 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
         size: file.size,
       });
       setUploadId(prepared.id);
-      await upload(prepared.pathname, file, {
-        access: "private",
-        handleUploadUrl: "/api/admin/media/upload/",
-        clientPayload: prepared.id,
-        contentType: file.type,
-      });
-      setMessage("Originalet är uppladdat. Väntar på bildkontroll…");
-      for (let attempt = 0; attempt < 12; attempt++) {
-        const next = await refreshLibrary();
-        if (next.some((image) => image.id === prepared.id)) {
-          finishUpload();
-          return;
-        }
-        await new Promise((done) => setTimeout(done, 1000));
+      const uploaded = await fetch(prepared.uploadUrl, {
+        method: "PUT",
+        body: file,
+        headers: { "Content-Type": file.type },
+      }).catch(() => null);
+      if (!uploaded?.ok) throw new Error("Uppladdningen avbröts. Försök igen.");
+      setMessage("Originalet är uppladdat. Kontrollerar bilden…");
+      try {
+        await changeImage({ operation: "recover", id: prepared.id });
+      } catch (error) {
+        setMessage(
+          "Originalet är uppladdat men bildkontrollen väntar. Försök kontrollera igen.",
+        );
+        throw error;
       }
-      setMessage(
-        "Originalet är uppladdat men bildkontrollen väntar. Försök kontrollera igen.",
-      );
+      await refreshLibrary();
+      finishUpload();
     } catch (error) {
       setError(
         error instanceof Error ? error.message : "Uppladdningen misslyckades.",

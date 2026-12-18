@@ -2,7 +2,7 @@
 
 The public website for Chalmers Sångkör, with an admin area where the owner edits and publishes the About and choir pages, temporary Announcement pages, the front page, FAQs, contacts and recruitment. Concerts come from Bookie, where tickets are also sold. Content is in Swedish. Bookings go by email.
 
-Built with Next.js App Router, React, PostgreSQL (Drizzle), private Vercel Blob storage, Tailwind CSS and shadcn/ui.
+Built with Next.js App Router, React, PostgreSQL (Drizzle), private S3-compatible storage (the CSK storage service), Tailwind CSS and shadcn/ui.
 
 ## Run locally
 
@@ -16,7 +16,7 @@ bun run local:media seed
 bun run local:media dev
 ```
 
-`local:up` starts a disposable PostgreSQL container for this checkout and writes `.local/runtime.env` with its ports and `SITE_URL`. Open that URL and go to `/admin/`. Under **Utvecklingsinloggning**, **Logga in som ägare** signs in as a local owner. `local:media` simulates Blob storage, so no credentials are needed.
+`local:up` starts a disposable PostgreSQL container and a disposable Garage (S3-compatible storage, as in production) for this checkout and writes `.local/runtime.env` with its ports and `SITE_URL`. Open that URL and go to `/admin/`. Under **Utvecklingsinloggning**, **Logga in som ägare** signs in as a local owner. `local:media` uses that local storage, so no credentials are needed.
 
 ```sh
 bun run local:status

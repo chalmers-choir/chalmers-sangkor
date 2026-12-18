@@ -100,10 +100,11 @@ test("front page composes, previews privately, publishes as one unit without lea
     preview.indexOf("booking-strip"),
   );
   const saved = await read();
-  const seed = Bun.spawn(
-    ["bun", "--preload", "./tests/support/blob-preload.cjs", "scripts/seed.ts"],
-    { env: process.env, stdout: "ignore", stderr: "inherit" },
-  );
+  const seed = Bun.spawn(["bun", "scripts/seed.ts"], {
+    env: process.env,
+    stdout: "ignore",
+    stderr: "inherit",
+  });
   expect(await seed.exited).toBe(0);
   expect(await read()).toEqual(saved);
   expect((await act("publish", saved.version)).status).toBe(200);

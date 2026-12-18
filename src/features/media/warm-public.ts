@@ -1,8 +1,8 @@
 import "server-only";
 import { library } from "./server";
 
-// Populate the private Blob CDN for the current public inventory during build.
-// Delivery still checks the current reference before serving any cached bytes.
+// Read every published image during the build, so a missing original fails it.
+// Delivery still checks the current reference before serving any bytes.
 export async function warmPublicImages() {
   const images = library();
   for (const id of await images.publicImageIds()) {

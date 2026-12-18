@@ -6,7 +6,7 @@ been performed.
 
 ## Environments and deployment
 
-Keep local, preview and production in separate databases, private Blob stores
+Keep local, preview and production in separate databases, private buckets
 and site URLs. Preview must use isolated test content and an
 HTTPS `SITE_URL` matching its deployment. Store credentials in the host's
 secret manager, never in Git, logs or browser variables. Restrict access to each
@@ -25,11 +25,11 @@ uses the same variable with its own local connection.
    revision and recovery point. Review migrations and establish rollback plans.
 2. Apply reviewed migrations with the administrative connection before rolling
    out compatible server code. Builds read published content from the database
-   (and warm images from Blob) but never migrate, seed or create an owner. A rollback of application code does not
+   (and read every published image from storage) but never migrate, seed or create an owner. A rollback of application code does not
    reverse migrations or publications; restore to an isolated database first
    and assess data loss and schema compatibility before any recovery cutover.
 3. On a first setup only, explicitly run `db:seed` with the target database and
-   private Blob token in a protected operator environment. It imports initial
+   storage settings in a protected operator environment. It imports initial
    content and originals, preserving existing edited publication units; it is
    not a normal build or deploy step. Then create the first owner using the
    documented CLI, selecting the target environment deliberately.
@@ -117,7 +117,7 @@ headed `## vX.Y.Z — YYYY-MM-DD`. Review the draft, then publish it.
 
 The pages are pre-rendered from the database, so the image contains the code
 and its dependencies but no content. On its first start a container runs
-`next build` against its own `DATABASE_URL` and Blob store, then serves on
+`next build` against its own `DATABASE_URL` and bucket, then serves on
 port 3000 ([deploy/start.sh](../deploy/start.sh)). The first start takes a few
 minutes; the health check allows ten. A restarted container reuses its build.
 A new container builds again, for example after a new image or a changed
@@ -133,9 +133,10 @@ image (step 3 above).
 
 A PostgreSQL custom-format `pg_dump` is a consistent database snapshot. It
 contains sensitive content and session digests: encrypt it, restrict
-access, set retention, and test recovery. It does **not** contain Blob bytes.
-Keep a separately protected backup of every required original using its immutable
-object key, including versions referenced by drafts, visible or hidden current
+access, set retention, and test recovery. It does **not** contain the images.
+Back up the bucket too: on the CSK storage service that is the storage stack's
+`garage_meta` and `garage_data` volumes (csk-infra `runbooks/storage.md`). It must hold
+every required original under its immutable object key, including versions referenced by drafts, visible or hidden current
 publications. Coordinate the database
 snapshot and object backup with a write freeze or another verified consistent
 recovery point; record the snapshot time and key inventory. Prevent deletion of
@@ -198,18 +199,16 @@ explicitly planned cutover. Preserve the old system until recovery is accepted.
 ## Build trace inspection
 
 After a fresh `bun run build`, inspect the route `.nft.json` manifests under
-`.next/server/app` (or `.next-build/server/app` for `test:server`). The media and
-upload routes should trace `@vercel/blob`, `sharp`, and the platform's native
+`.next/server/app` (or `.next-build/server/app` for `test:server`). The media
+routes should trace `@aws-sdk/client-s3`, `sharp`, and the platform's native
 sharp module and libvips; search all route manifests for `scripts/media-import/`
-and `tests/`, which should be absent. This checks the local build's trace, not a
-Vercel Linux deployment. On the local macOS arm64 build the manifests included
-Blob, sharp, the Darwin arm64 `.node` binary and libvips; hosted packaging and
-runtime remain to be verified on the actual preview deployment.
+and `tests/`, which should be absent. This checks the local build's trace; the
+release image runs the same build on Linux when the container first starts.
 
 For example, inspect the media route and check all route manifests with:
 
 ```sh
-rg 'node_modules/(@vercel/blob|sharp|@img/sharp)' '.next/server/app/media/[id]/route.js.nft.json'
+rg 'node_modules/(@aws-sdk/client-s3|sharp|@img/sharp)' '.next/server/app/media/[id]/route.js.nft.json'
 rg 'scripts/media-import/|tests/' .next/server/app --glob '*.nft.json'
 ```
 
