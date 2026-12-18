@@ -24,8 +24,8 @@ uses the same variable with its own local connection.
 1. Back up the target database and matching private originals; record the
    revision and recovery point. Review migrations and establish rollback plans.
 2. Apply reviewed migrations with the administrative connection before rolling
-   out compatible server code. Builds need no DB, auth or Blob secrets and never
-   migrate, seed or create an owner. A rollback of application code does not
+   out compatible server code. Builds read published content from the database
+   (and warm images from Blob) but never migrate, seed or create an owner. A rollback of application code does not
    reverse migrations or publications; restore to an isolated database first
    and assess data loss and schema compatibility before any recovery cutover.
 3. On a first setup only, explicitly run `db:seed` with the target database and
@@ -105,6 +105,29 @@ protected environment connected to the intended database. `owner create`
 refuses a second owner; `owner sign-in-code` and `owner revoke-sessions` need the
 exact existing owner email and never grant an unknown identity permission. Pass
 a code to the owner over a channel you trust. It expires after 15 minutes.
+
+### Release image
+
+Pushing a `vX.Y.Z` tag runs the checks and publishes
+`ghcr.io/<owner>/chalmers-sangkor`, tagged with the version and `sha-<commit>`
+([release workflow](../.github/workflows/release.yml)). It also drafts a GitHub
+pre-release with the changelog section and the image digest. Before tagging,
+move the Unreleased entries in [CHANGELOG.md](../CHANGELOG.md) into a section
+headed `## vX.Y.Z — YYYY-MM-DD`. Review the draft, then publish it.
+
+The pages are pre-rendered from the database, so the image contains the code
+and its dependencies but no content. On its first start a container runs
+`next build` against its own `DATABASE_URL` and Blob store, then serves on
+port 3000 ([deploy/start.sh](../deploy/start.sh)). The first start takes a few
+minutes; the health check allows ten. A restarted container reuses its build.
+A new container builds again, for example after a new image or a changed
+environment variable. Set `BOOKIE_URL` and the optional `NEXT_PUBLIC_POSTHOG_*`
+in the container's environment: they are read during that build.
+
+Run migrations first, as a one-shot container from the same image with the
+administrative URL: `npx drizzle-kit migrate`. The site's build fails if the
+schema is behind. For a first setup, `bun scripts/seed.ts` runs in the same
+image (step 3 above).
 
 ## Backup and isolated restore drill
 
