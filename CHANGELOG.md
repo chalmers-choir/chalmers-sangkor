@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## v0.0.3 — 2026-12-18
+
+Images are stored in the CSK storage service instead of Vercel Blob.
+
 ### Before upgrading
 
 - **Breaking: images move from Vercel Blob to S3-compatible storage.** Set `S3_ENDPOINT`,

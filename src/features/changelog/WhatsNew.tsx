@@ -7,6 +7,18 @@ import { Button } from "@/components/ui/button";
 
 const releases = [
   {
+    version: "0.0.3",
+    date: "18 december 2026",
+    summary: "Bilderna lagras nu hos körens egen lagringstjänst.",
+    sections: [
+      {
+        heading: "Bilder",
+        body: "Du laddar upp bilder som tidigare. Bilden skickas direkt till lagringen och kontrolleras med en gång, så den blir klar snabbare.",
+        restricted: false,
+      },
+    ],
+  },
+  {
     version: "0.0.1",
     date: "18 december 2026",
     summary:
