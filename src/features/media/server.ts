@@ -1,5 +1,4 @@
 import "server-only";
-import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { serverDatabase } from "@/db/server";
 import { ownerFacingError } from "@/lib/admin-http";
 import {
@@ -7,9 +6,8 @@ import {
   isSameOrigin,
   requireWebsiteOwner,
 } from "@/lib/auth/server";
-import { PublicationError } from "@/lib/publication/store";
-import { mediaStore } from "./store";
-import { privateStorage } from "./storage";
+import { mediaStore, uploadPathname } from "./store";
+import { presignUpload, privateStorage } from "./storage";
 
 export function library() {
   return mediaStore(serverDatabase(), privateStorage);
@@ -31,7 +29,7 @@ export function mediaFailure(error: unknown) {
     return Response.json({ error: known.message }, { status: known.status });
   }
 
-  // Blob credentials/locations never belong in responses.
+  // Storage credentials and locations never belong in responses.
   console.error(
     "Private image operation failed:",
     error instanceof Error ? error.name : "UnknownError",
@@ -42,47 +40,24 @@ export function mediaFailure(error: unknown) {
   );
 }
 
-export async function uploadRequest(request: Request) {
-  const body = (await request.json()) as HandleUploadBody;
-  if (
-    body?.type !== "blob.generate-client-token" &&
-    body?.type !== "blob.upload-completed"
-  )
-    throw new PublicationError("Ogiltig uppladdning.", 422);
-  // Provider callbacks are authenticated by the SDK signature, separately from browser sessions.
-  if (body.type === "blob.generate-client-token")
-    await ownerMediaWrite(request);
-  return handleUpload({
-    request,
-    body,
-    async onBeforeGenerateToken(pathname, payload) {
-      await ownerMediaWrite(request);
-      const pending = await library().pending(payload ?? "");
-      if (
-        pending.pathname !== pathname ||
-        pending.ready ||
-        pending.deletionPending ||
-        pending.expiresAt.getTime() <= Date.now()
-      )
-        throw new PublicationError(
-          "Uppladdningen har löpt ut eller stämmer inte. Välj filen igen.",
-          422,
-        );
-      return {
-        allowedContentTypes: [pending.contentType],
-        maximumSizeInBytes: pending.size,
-        validUntil: pending.expiresAt.getTime(),
-        addRandomSuffix: false,
-        allowOverwrite: false,
-        tokenPayload: pending.id,
-      };
-    },
-    async onUploadCompleted({ blob, tokenPayload }) {
-      if (!tokenPayload || !blob || typeof blob.pathname !== "string")
-        throw new PublicationError("Ogiltig uppladdningsbekräftelse.", 422);
-      await library().complete(tokenPayload, blob.pathname);
-    },
-  });
+/**
+ * Reserve an upload and sign a URL for it. The browser PUTs the original there, then asks for the
+ * `recover` check, which validates the bytes and publishes them under the version's own key.
+ */
+export async function prepareUpload(
+  input: Parameters<ReturnType<typeof library>["prepare"]>[0],
+) {
+  const prepared = await library().prepare(input);
+  const pending = await library().pending(prepared.id);
+  const seconds = Math.floor((pending.expiresAt.getTime() - Date.now()) / 1000);
+  return {
+    ...prepared,
+    uploadUrl: await presignUpload(
+      uploadPathname(prepared.id),
+      pending.contentType,
+      Math.max(seconds, 1),
+    ),
+  };
 }
 
 export async function deliverImage(

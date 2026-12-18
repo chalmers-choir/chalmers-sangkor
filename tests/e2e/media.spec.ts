@@ -1,16 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
-import { resolve } from "node:path";
 import { createDatabase } from "../../src/db/client";
 import { mediaVersions } from "../../src/db/schema";
 import { eq } from "drizzle-orm";
 import { adminNavigationLink } from "./admin-navigation";
 import { signIn } from "./sign-in";
 
-const { put } = createRequire(resolve(process.cwd(), "package.json"))(
-  "@vercel/blob",
-) as typeof import("@vercel/blob");
 test("owner edits library metadata and selects an image for a contact", async ({
   page,
   browser,
@@ -26,7 +21,7 @@ test("owner edits library metadata and selects an image for a contact", async ({
   );
   expect(
     selected,
-    "signed callback fixture is imported before browser tests",
+    "an uploaded fixture is imported before browser tests",
   ).toBeTruthy();
   const description = `Privat körbild ${info.project.name}`;
   const row = page.locator(`[data-image-id="${selected.id}"]`);
@@ -118,11 +113,14 @@ test("owner chooses replacement deliberately, sees usage protection and confirms
       },
     })
   ).json();
-  await put(prepared.pathname, bytes, {
-    access: "private",
-    contentType: "image/webp",
-    addRandomSuffix: false,
-  });
+  expect(
+    (
+      await page.request.put(prepared.uploadUrl, {
+        headers: { "Content-Type": "image/webp" },
+        data: bytes,
+      })
+    ).status(),
+  ).toBe(200);
   expect(
     (
       await page.request.post("/api/admin/media/", {

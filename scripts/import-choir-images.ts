@@ -11,9 +11,9 @@ export async function importChoirImages(
   db: PublicationDatabase,
   missingIds = originalChoirs.map((choir) => choir.id),
 ) {
-  if (!process.env.BLOB_READ_WRITE_TOKEN)
+  if (!process.env.S3_BUCKET)
     throw new Error(
-      "Private choir photo import requires BLOB_READ_WRITE_TOKEN.",
+      "Private choir photo import requires the S3_* storage settings.",
     );
   const library = mediaStore(db, privateStorage);
   for (const [i, image] of originalChoirImages.entries()) {

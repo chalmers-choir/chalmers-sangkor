@@ -78,6 +78,11 @@ async function imageUsage(
   );
 }
 
+/** Where the owner's browser uploads an original before `complete` checks and publishes it. */
+export function uploadPathname(id: string) {
+  return `uploads/${id}`;
+}
+
 export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
   return {
     async prepare(
@@ -158,8 +163,8 @@ export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
       return row;
     },
     async complete(id: string, pathname: string) {
-      // The caller is a verified SDK callback or an authorized owner recovery.
-      // Lock before reading bytes so concurrent callback retries commit once.
+      // The caller is an authorized owner, after uploading, or a server-side import.
+      // Lock before reading bytes so concurrent checks commit once.
       await db.transaction(async (tx) => {
         if (!/^[a-f0-9-]{36}$/.test(id))
           throw new PublicationError("Ogiltig uppladdning.", 422);
@@ -174,7 +179,7 @@ export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
             422,
           );
         if (row.deletionPending) {
-          // A valid provider callback may arrive after a token expired or a prior cleanup.
+          // A check may arrive after the upload expired or a prior cleanup.
           // Keep the tombstone so a late upload can only trigger another cleanup.
           if (row.expiresAt.getTime() <= Date.now()) {
             let cleanupComplete = false;
@@ -193,7 +198,13 @@ export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
           return;
         }
         if (row.ready) return;
-        const result = await storage.get(row.pathname);
+        // A browser upload waits under its upload key; promote it only after the checks below.
+        // Without one (a server-side import), check the original where it already is.
+        const staged = storage.put
+          ? await storage.get(uploadPathname(row.id))
+          : null;
+        const result =
+          staged?.statusCode === 200 ? staged : await storage.get(row.pathname);
         if (!result || result.statusCode !== 200 || !result.stream)
           throw new PublicationError(
             "Originalet är inte tillgängligt ännu. Försök kontrollera igen.",
@@ -249,11 +260,22 @@ export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
             422,
           );
         }
+        if (staged === result)
+          // Publish exactly the checked bytes; the upload URL can't reach this key.
+          await storage.put!(
+            row.pathname,
+            Buffer.concat(chunks),
+            row.contentType,
+          );
         await tx
           .update(mediaVersions)
           .set({ ready: true, width, height })
           .where(eq(mediaVersions.id, id));
       });
+      if (storage.put && storage.del)
+        await storage.del(uploadPathname(id)).catch(() => {
+          /* A leftover upload is never served; the next cleanup can retry. */
+        });
     },
     async list(): Promise<LibraryImage[]> {
       const rows = await db

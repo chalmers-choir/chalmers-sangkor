@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Before upgrading
+
+- **Breaking: images move from Vercel Blob to S3-compatible storage.** Set `S3_ENDPOINT`,
+  `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` (the site's bucket on
+  the CSK storage service), and remove `BLOB_READ_WRITE_TOKEN`. The bucket's CORS must allow the
+  site's origin. Images already in Vercel Blob are not copied.
+
+### For website owners
+
+- Uploading an image works as before. The browser sends it straight to storage, and the check
+  that follows runs immediately instead of waiting for a callback.
+
 ## v0.0.2 — 2026-12-18
 
 The first release published as container images, for running on CSK's own server. Nothing

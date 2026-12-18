@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { mkdir, open, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { resolve, join } from "node:path";
+import { PutBucketCorsCommand, S3Client } from "@aws-sdk/client-s3";
 
 const [action, directory = ".local"] = process.argv.slice(2);
 const root = resolve(directory);
@@ -10,6 +11,8 @@ const label = "se.chalmers.sangkor.disposable";
 
 type State = {
   container: string;
+  /** Garage, the same S3-compatible server production uses (csk-infra ADR 1). */
+  storageContainer: string;
   token: string;
   databasePort: number;
   appPort: number;
@@ -52,16 +55,113 @@ async function freePort() {
 }
 
 async function verify(state: State) {
-  if (!/^choir-disposable-[a-f0-9-]+$/.test(state.container))
-    throw new Error("Refusing unrecognized container.");
-  const token = await docker(
-    "inspect",
-    "--format",
-    `{{index .Config.Labels "${label}"}}`,
-    state.container,
+  for (const container of [state.container, state.storageContainer]) {
+    if (!/^choir-disposable-(storage-)?[a-f0-9-]+$/.test(container ?? ""))
+      throw new Error("Refusing unrecognized container.");
+    const token = await docker(
+      "inspect",
+      "--format",
+      `{{index .Config.Labels "${label}"}}`,
+      container,
+    );
+    if (token !== state.token)
+      throw new Error("Refusing cleanup: resource ownership does not match.");
+  }
+}
+
+const garageImage = "dxflrs/garage:v2.6.0";
+
+// One Garage node with a bucket and key for the site, CORS for the local origin.
+async function startStorage(container: string, token: string, origin: string) {
+  const rpcSecret = randomBytes(32).toString("hex");
+  const config = join(root, "garage.toml");
+  await writeFile(
+    config,
+    [
+      'metadata_dir = "/var/lib/garage/meta"',
+      'data_dir = "/var/lib/garage/data"',
+      'db_engine = "lmdb"',
+      "replication_factor = 1",
+      'rpc_bind_addr = "[::]:3901"',
+      'rpc_public_addr = "127.0.0.1:3901"',
+      `rpc_secret = "${rpcSecret}"`,
+      "[s3_api]",
+      's3_region = "garage"',
+      'api_bind_addr = "[::]:3900"',
+      "",
+    ].join("\n"),
+    { mode: 0o600 },
   );
-  if (token !== state.token)
-    throw new Error("Refusing cleanup: resource ownership does not match.");
+  await docker(
+    "run",
+    "--detach",
+    "--name",
+    container,
+    "--label",
+    `${label}=${token}`,
+    "--publish",
+    "127.0.0.1::3900",
+    "--mount",
+    `type=bind,source=${config},destination=/etc/garage.toml,readonly`,
+    "--mount",
+    "type=tmpfs,destination=/var/lib/garage",
+    garageImage,
+  );
+  const garage = (...args: string[]) =>
+    docker("exec", container, "/garage", ...args);
+  let node = "";
+  for (let attempt = 0; attempt < 40 && !node; attempt++) {
+    try {
+      node = (await garage("node", "id", "-q")).split("@")[0];
+    } catch {
+      await Bun.sleep(250);
+    }
+  }
+  if (!node) throw new Error("Disposable Garage did not become ready.");
+  await garage("layout", "assign", "-z", "dc1", "-c", "1G", node);
+  await garage("layout", "apply", "--version", "1");
+  const bucket = "chalmers-sangkor";
+  const keyId = "GK" + randomBytes(12).toString("hex");
+  const secret = randomBytes(32).toString("hex");
+  await garage("bucket", "create", bucket);
+  await garage("key", "import", "--yes", "-n", bucket, keyId, secret);
+  // Owner, unlike production, so this script can set CORS for the local origin.
+  await garage(
+    "bucket",
+    "allow",
+    "--read",
+    "--write",
+    "--owner",
+    bucket,
+    "--key",
+    keyId,
+  );
+  const port = Number(
+    (await docker("port", container, "3900/tcp")).split(":").at(-1),
+  );
+  const endpoint = `http://127.0.0.1:${port}`;
+  await new S3Client({
+    endpoint,
+    region: "garage",
+    forcePathStyle: true,
+    credentials: { accessKeyId: keyId, secretAccessKey: secret },
+  }).send(
+    new PutBucketCorsCommand({
+      Bucket: bucket,
+      CORSConfiguration: {
+        CORSRules: [
+          {
+            AllowedOrigins: [origin],
+            AllowedMethods: ["GET", "PUT", "HEAD"],
+            AllowedHeaders: ["*"],
+            ExposeHeaders: ["ETag"],
+            MaxAgeSeconds: 3600,
+          },
+        ],
+      },
+    }),
+  );
+  return `S3_ENDPOINT=${endpoint}\nS3_REGION=garage\nS3_BUCKET=${bucket}\nS3_ACCESS_KEY_ID=${keyId}\nS3_SECRET_ACCESS_KEY=${secret}\n`;
 }
 
 let operationLock: Awaited<ReturnType<typeof open>> | undefined;
@@ -78,6 +178,7 @@ try {
     const lock = await Bun.file(join(root, "runtime.env")).exists();
     if (lock) throw new Error("Refusing to overwrite existing runtime.env.");
     const container = `choir-disposable-${randomUUID()}`;
+    const storageContainer = `choir-disposable-storage-${randomUUID()}`;
     const token = randomUUID();
     const password = randomBytes(24).toString("hex");
     await docker(
@@ -103,14 +204,25 @@ try {
       const mapping = await docker("port", container, "5432/tcp");
       const databasePort = Number(mapping.split(":").at(-1));
       const appPort = await freePort();
-      const next = { container, token, databasePort, appPort };
+      const next = {
+        container,
+        storageContainer,
+        token,
+        databasePort,
+        appPort,
+      };
       await writeFile(stateFile, JSON.stringify(next), {
         mode: 0o600,
         flag: "wx",
       });
       await writeFile(
         join(root, "runtime.env"),
-        `CHOIR_DISPOSABLE_DATABASE=true\nDATABASE_URL=postgres://choir:${password}@127.0.0.1:${databasePort}/choir\nCHOIR_DEV_SIGN_IN=true\nSITE_URL=http://127.0.0.1:${appPort}\nPORT=${appPort}\n`,
+        `CHOIR_DISPOSABLE_DATABASE=true\nDATABASE_URL=postgres://choir:${password}@127.0.0.1:${databasePort}/choir\nCHOIR_DEV_SIGN_IN=true\nSITE_URL=http://127.0.0.1:${appPort}\nPORT=${appPort}\n` +
+          (await startStorage(
+            storageContainer,
+            token,
+            `http://127.0.0.1:${appPort}`,
+          )),
         { mode: 0o600, flag: "wx" },
       );
       let ready = false;
@@ -134,10 +246,13 @@ try {
       if (!ready)
         throw new Error("Disposable PostgreSQL did not become ready.");
       console.log(
-        `Disposable PostgreSQL ready on ${databasePort}; application port ${appPort}. Environment: ${join(root, "runtime.env")}`,
+        `Disposable PostgreSQL ready on ${databasePort}, with Garage storage; application port ${appPort}. Environment: ${join(root, "runtime.env")}`,
       );
     } catch (error) {
-      await docker("rm", "--force", container);
+      await docker("rm", "--force", container, storageContainer).catch(
+        () => {},
+      );
+      await rm(join(root, "garage.toml"), { force: true });
       await rm(stateFile, { force: true });
       await rm(join(root, "runtime.env"), { force: true });
       throw error;
@@ -145,8 +260,9 @@ try {
   } else if (action === "down") {
     if (state) {
       await verify(state);
-      await docker("rm", "--force", state.container);
+      await docker("rm", "--force", state.container, state.storageContainer);
       await rm(stateFile);
+      await rm(join(root, "garage.toml"), { force: true });
       await rm(join(root, "runtime.env"), { force: true });
     }
     console.log(

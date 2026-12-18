@@ -3,6 +3,7 @@ import {
   ownerMediaWrite,
   library,
   mediaFailure,
+  prepareUpload,
 } from "@/features/media/server";
 
 export async function GET(request: Request) {
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
     if (input.operation === "remove" && typeof input.id === "string")
       return Response.json(await library().remove(input.id));
     if (input.operation === "prepare")
-      return Response.json(await library().prepare(input));
+      return Response.json(await prepareUpload(input));
     if (
       input.operation === "metadata" &&
       typeof input.id === "string" &&

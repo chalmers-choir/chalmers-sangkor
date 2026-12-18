@@ -8,9 +8,9 @@ import {
 } from "../src/features/front-page/seed";
 
 export async function importHeroImage(db: PublicationDatabase) {
-  if (!process.env.BLOB_READ_WRITE_TOKEN)
+  if (!process.env.S3_BUCKET)
     throw new Error(
-      "Private hero photo import requires BLOB_READ_WRITE_TOKEN.",
+      "Private hero photo import requires the S3_* storage settings.",
     );
   const library = mediaStore(db, privateStorage);
   const existing = await library

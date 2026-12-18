@@ -76,14 +76,11 @@ test("contacts protect drafts, reject conflicts and preserve other units", async
   expect(
     await (await fetch(base + "/admin/contacts/preview/", { headers })).text(),
   ).toContain(`/api/admin/media/${image.id}/`);
-  const seed = Bun.spawn(
-    ["bun", "--preload", "./tests/support/blob-preload.cjs", "scripts/seed.ts"],
-    {
-      env: process.env,
-      stdout: "ignore",
-      stderr: "inherit",
-    },
-  );
+  const seed = Bun.spawn(["bun", "scripts/seed.ts"], {
+    env: process.env,
+    stdout: "ignore",
+    stderr: "inherit",
+  });
   expect(await seed.exited).toBe(0);
   expect(await read()).toEqual(saved);
   expect(await (await fetch(base + "/kontakta-oss/")).text()).not.toContain(
