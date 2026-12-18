@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Before upgrading
+
+- **The image moves.** The repository now lives in the `chalmers-choir` organization, so releases
+  publish `ghcr.io/chalmers-choir/chalmers-sangkor`. Earlier versions stay under
+  `ghcr.io/liamcco/chalmers-sangkor`. Releases no longer tag a moving `latest`.
+
 ## v0.0.4 — 2026-12-18
 
 A maintenance release for the first deployment on CSK's own server. Nothing changes for members
