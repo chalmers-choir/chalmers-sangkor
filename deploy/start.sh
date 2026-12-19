@@ -5,6 +5,6 @@ set -eu
 
 if [ ! -f .next/BUILD_ID ]; then
   echo "Building the site against the database (first start of this container)."
-  npx next build
+  bun --bun next build
 fi
-exec npx next start --hostname "$HOSTNAME" --port "$PORT"
+exec bun --bun next start --hostname "$HOSTNAME" --port "$PORT"
