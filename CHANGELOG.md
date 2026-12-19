@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+Nothing changes for members or administrators.
+
+### Before upgrading
+
+- **Migrations run with `bun run db:migrate`.** The image now runs on Bun and has no Node.js, so
+  `npx drizzle-kit migrate` no longer works in it. Update the stack's `migrate` command (csk-infra
+  does this) before deploying this version.
+- **A health endpoint.** `GET /api/health/` answers 200 with `{"status":"ok","version":…}` once the
+  database answers, and 503 before. The image's healthcheck uses it.
+
 ## v0.0.5 — 2026-12-19
 
 The first release from the `chalmers-choir` organization. Nothing changes for members or

@@ -119,13 +119,14 @@ The pages are pre-rendered from the database, so the image contains the code
 and its dependencies but no content. On its first start a container runs
 `next build` against its own `DATABASE_URL` and bucket, then serves on
 port 3000 ([deploy/start.sh](../deploy/start.sh)). The first start takes a few
-minutes; the health check allows ten. A restarted container reuses its build.
+minutes; the health check (`/api/health/`, 200 once the database answers, with
+the release's version) allows ten. A restarted container reuses its build.
 A new container builds again, for example after a new image or a changed
 environment variable. Set `BOOKIE_URL` and the optional `NEXT_PUBLIC_POSTHOG_*`
 in the container's environment: they are read during that build.
 
 Run migrations first, as a one-shot container from the same image with the
-administrative URL: `npx drizzle-kit migrate`. The site's build fails if the
+administrative URL: `bun run db:migrate`. The site's build fails if the
 schema is behind. For a first setup, `bun scripts/seed.ts` runs in the same
 image (step 3 above).
 
