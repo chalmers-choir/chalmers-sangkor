@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## v0.0.6 — 2026-12-19
+
+The site runs on Bun and serves the health check every CSK app shares.
+
 Nothing changes for members or administrators.
 
 ### Before upgrading
