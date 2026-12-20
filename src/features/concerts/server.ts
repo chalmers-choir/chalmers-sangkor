@@ -10,7 +10,7 @@ const bookieConcertsTag = "bookie-concerts";
 
 async function fetchBookieConcerts() {
   const bookieUrl = process.env.BOOKIE_URL;
-  if (!bookieUrl) throw new Error("BOOKIE_URL is not configured.");
+  if (!bookieUrl) return [];
 
   const response = await fetch(new URL("/api/website/concerts", bookieUrl), {
     signal: AbortSignal.timeout(10_000),
