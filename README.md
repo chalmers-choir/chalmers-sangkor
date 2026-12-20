@@ -43,6 +43,26 @@ bun run test:server
 
 `test:server` builds into `.next-build`, so a running dev server keeps working. Failed browser runs leave traces in `test-results/`. Install a browser once with `bunx playwright install chromium`.
 
+## Portainer maintenance
+
+Open the app container console in `/app` and run `bun cli.ts`. Use the arrow keys and Enter, or choose Back. Check the environment shown before confirming a write. The label comes from `SITE_URL`, so verify the selected stack too. Without a terminal the CLI prints help.
+
+| Command                                        | Purpose                                                                                                                              |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `bun cli.ts features`                          | Show configured features and missing or invalid setting names. This checks the environment, including build-time analytics settings. |
+| `bun cli.ts health`                            | Check the running server and its database connection.                                                                                |
+| `bun cli.ts db check`                          | Check access to the publication and media tables.                                                                                    |
+| `bun cli.ts db migration-help`                 | Explain how to run migrations in the separate privileged job.                                                                        |
+| `bun cli.ts db seed --yes`                     | Run the first-time seed, including legacy choir description repair.                                                                  |
+| `bun cli.ts cache clear --yes`                 | Refresh public pages, publication data and concerts on the next request.                                                             |
+| `bun cli.ts owner create EMAIL --yes`          | Grant the first local owner access.                                                                                                  |
+| `bun cli.ts owner sign-in-code EMAIL --yes`    | Display a single-use code. Use a private console.                                                                                    |
+| `bun cli.ts owner revoke-sessions EMAIL --yes` | Revoke the owner’s sessions and outstanding codes.                                                                                   |
+
+After seeding, select **Maintenance → Clear application cache** in each running app container. The CLI calls the local Next.js server on `PORT` using a private file rotated by `deploy/start.sh`. No rebuild is required. Reload open tabs. This does not purge external CDN caches or browser storage.
+
+Run `bun scripts/test-maintenance.ts` with Docker available in a separate checkout to test the fresh-database flow. It builds into `.next` and starts disposable services.
+
 ## Admin sign-in
 
 When CSK Hub sign-in is configured, active Hub Admins and current Webmästeriet members can sign in to Admin. See the [OIDC registration instructions](docs/operations.md#csk-hub-sign-in).
