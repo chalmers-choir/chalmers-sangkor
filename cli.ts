@@ -1,7 +1,8 @@
-import { confirm, intro, isCancel, outro, select, text } from "@clack/prompts";
+import * as clack from "@clack/prompts";
 
 import { featureReport } from "./scripts/features";
 import { clearCache, localRequest, target } from "./scripts/maintenance";
+import { simplePrompts } from "./scripts/simple-prompts";
 
 const commands = [
   { group: "Diagnostics", id: "features", label: "Show active features" },
@@ -49,7 +50,8 @@ type Command = (typeof commands)[number];
 const banner = `Chalmers Sångkör · ${process.env.APP_VERSION ?? "dev"} · ${target()}`;
 function help() {
   console.log(banner);
-  console.log("bun cli.ts  (interactive terminal)\n");
+  console.log("bun cli.ts  (interactive terminal)");
+  console.log("bun cli.ts --simple  (numbered plain-text menu)\n");
   for (const cmd of commands) {
     const usage =
       cmd.id +
@@ -106,7 +108,13 @@ async function run(cmd: Command, email?: string) {
   }
 }
 
-async function menu() {
+async function menu({
+  intro,
+  outro,
+  select,
+  text,
+  confirm,
+}: typeof clack | ReturnType<typeof simplePrompts>) {
   intro(banner);
   const groups = [...new Set(commands.map((cmd) => cmd.group))];
   while (true) {
@@ -114,7 +122,7 @@ async function menu() {
       message: "Maintenance menu",
       options: [...groups, "Exit"].map((value) => ({ value, label: value })),
     });
-    if (isCancel(group) || group === "Exit") break;
+    if (clack.isCancel(group) || group === "Exit") break;
     const id = await select({
       message: group,
       options: [
@@ -124,17 +132,17 @@ async function menu() {
         { value: "back", label: "Back" },
       ],
     });
-    if (isCancel(id) || id === "back") continue;
+    if (clack.isCancel(id) || id === "back") continue;
     const cmd = commands.find((cmd) => cmd.id === id)!;
     const email =
       group === "Owner"
         ? await text({
             message: "Owner email",
-            validate: (value) =>
+            validate: (value: string | undefined) =>
               value?.includes("@") ? undefined : "Enter an email address",
           })
         : undefined;
-    if (isCancel(email)) continue;
+    if (clack.isCancel(email) || (group === "Owner" && !email)) continue;
     if (
       cmd.effect &&
       (await confirm({
@@ -149,8 +157,18 @@ async function menu() {
 }
 
 const args = process.argv.slice(2);
-if (!args.length && process.stdin.isTTY && process.stdout.isTTY) {
-  await menu();
+if (args.length === 1 && args[0] === "--simple") {
+  const prompts = simplePrompts();
+  try {
+    await menu(prompts);
+  } catch (error) {
+    if (error !== prompts.end) throw error;
+    console.log("Console closed.");
+  } finally {
+    prompts.close();
+  }
+} else if (!args.length && process.stdin.isTTY && process.stdout.isTTY) {
+  await menu(clack);
 } else if (!args.length || args[0] === "--help") {
   help();
 } else {

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Use `bun cli.ts --simple` for a numbered plain-text maintenance menu in Portainer consoles that cannot redraw lines.
+
 ## v0.0.7-beta.1 — 2026-12-20
 
 Operators can run `bun cli.ts` in Portainer to inspect configured features, manage the owner, seed content and clear the running app’s cache. After seeding, choose **Maintenance → Clear application cache** to refresh public pages without restarting. The container generates its own cache credential at startup. No new stack settings are required.
