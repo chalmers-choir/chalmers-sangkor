@@ -21,6 +21,11 @@ const commands = [
       "Publish missing content, import images and repair legacy choir descriptions",
   },
   {
+    group: "Database",
+    id: "db status",
+    label: "Check migration markers (0008–0009)",
+  },
+  {
     group: "Maintenance",
     id: "cache clear",
     label: "Clear application cache",
@@ -69,6 +74,11 @@ async function run(cmd: Command, email?: string) {
         "Run bun run db:migrate in the one-shot migrate service with its administrative DATABASE_URL. Keep those credentials out of the app container.",
       );
       return 0;
+    }
+    if (cmd.id === "db status") {
+      const { checkMigrationMarkers } =
+        await import("./scripts/migration-status");
+      return checkMigrationMarkers();
     }
     if (cmd.id === "features") {
       console.log("Feature configuration (connectivity not tested)");
