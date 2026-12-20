@@ -11,6 +11,17 @@ permissions:
   contents: read
 
 jobs:
+  release-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: docker build -f deploy/Dockerfile -t choir-release-test .
+      - run: bun scripts/test-release.ts choir-release-test
+
   check:
     runs-on: ubuntu-latest
     steps:

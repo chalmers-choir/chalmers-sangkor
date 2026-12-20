@@ -1,7 +1,9 @@
 # Navigation and motion
 
-The public site uses Cache Components to prerender published content from the
-database. `NavigationPrefetch` warms the bounded public inventory with the
+The public site loads published content at request time with tagged Cache Components.
+Content-driven pages wait for their data to preserve transitions. Missing
+Announcement and Concert slugs return HTTP 404. The Concert list streams below
+its static heading. The banner streams separately on static History pages. `NavigationPrefetch` warms the bounded public inventory with the
 documented router API. Newly published concert routes can still need a server
 request on their first visit. Actual concert action
 links use supported `prefetch={true}` to prepare their full route when visible.

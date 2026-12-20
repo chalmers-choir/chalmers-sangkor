@@ -4,12 +4,15 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import posthog from "posthog-js";
 
-const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
-const host = process.env.NEXT_PUBLIC_POSTHOG_HOST;
-
 let initialized = false;
 
-export function PublicAnalytics() {
+export function PublicAnalytics({
+  projectKey: key,
+  host,
+}: {
+  projectKey?: string;
+  host?: string;
+}) {
   const pathname = usePathname();
   const lastPath = useRef<string | null>(null);
 
@@ -43,7 +46,7 @@ export function PublicAnalytics() {
     posthog.capture("$pageview", {
       $current_url: window.location.origin + pathname,
     });
-  }, [pathname]);
+  }, [pathname, key, host]);
 
   useEffect(() => {
     function trackClick(event: MouseEvent) {

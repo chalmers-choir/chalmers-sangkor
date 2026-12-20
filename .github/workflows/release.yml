@@ -5,9 +5,8 @@
 # Runs the checks on the tagged commit, then chalmers-choir/.github's shared release workflow:
 # it builds deploy/Dockerfile, pushes ghcr.io/<owner>/chalmers-sangkor tagged with the version and
 # sha-<commit>, and drafts a pre-release (0.x or -rc) with the CHANGELOG section and the image
-# digest. A maintainer reviews and publishes the draft. The image builds the site on its first
-# start, against the stack's database, so it holds no content or secrets. Publishing deploys
-# nothing: production changes when csk-infra pins the new digest.
+# digest. A maintainer reviews and publishes the draft. CI compiles the site without stack credentials.
+# Production changes when csk-infra pins the new digest.
 
 name: Release
 

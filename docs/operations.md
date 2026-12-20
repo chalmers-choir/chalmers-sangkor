@@ -68,12 +68,12 @@ sessions created before this change require a fresh sign-in.
 Concerts come from Bookie ([ADR 0001](adr/0001-concerts-come-from-bookie.md)).
 Set these on the website:
 
-| Variable                    | Meaning                                                                                                                                                                                                        |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BOOKIE_URL`                | Bookie's public origin, currently `https://csk-bookie.vercel.app`. The site reads `BOOKIE_URL/api/website/concerts`. Builds read it too, to allow Bookie's images in `next/image`; redeploy after changing it. |
-| `REVALIDATION_TOKEN_ISSUER` | CSK Hub's exact `issuer` from its discovery metadata, the same value as `OIDC_ISSUER`. Hub's signing keys are found through its discovery document.                                                            |
+| Variable                    | Meaning                                                                                                                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `BOOKIE_URL`                | Bookie's public origin, currently `https://csk-bookie.vercel.app`. The site reads `BOOKIE_URL/api/website/concerts`. Restart with the new value to update the image allowlist. |
+| `REVALIDATION_TOKEN_ISSUER` | CSK Hub's exact `issuer` from its discovery metadata, the same value as `OIDC_ISSUER`. Hub's signing keys are found through its discovery document.                            |
 
-Without `BOOKIE_URL` a build shows no Concerts and logs an error. Bookie's
+Without `BOOKIE_URL` the site shows no Concerts. Bookie's
 image URLs must use the same origin as `BOOKIE_URL` (Bookie's `BOOKIE_ORIGIN`).
 
 The feed is cached under the `bookie-concerts` tag and refreshed hourly. Bookie
@@ -92,12 +92,10 @@ On Bookie, set `CHOIR_WEBSITE_URL` to this site's `SITE_URL` origin, exactly,
 and grant Bookie's Hub client the `api:website.revalidate` scope
 (liamcco/csk-hub#15).
 
-If Bookie is unreachable or sends something the site does not expect, the site
-keeps serving the pages it last rendered, logs the failure and tries again on
-a visit at least 30 seconds later. This holds on a fresh instance and after a revalidation call,
-since the rendered pages live in the shared cache. A build that cannot reach
-Bookie renders no Concerts and retries within minutes. A Concert page that was
-never rendered cannot be shown while Bookie is down.
+The app keeps the last validated Bookie feed in `.next/bookie.json`. During an
+outage it retries with a short cache lifetime and uses that snapshot, including
+after restarting the same container. A replacement container has no snapshot
+and shows no Concerts until Bookie responds.
 
 ### CLI sign-in fallback
 
@@ -116,19 +114,25 @@ pre-release with the changelog section and the image digest. Before tagging,
 move the Unreleased entries in [CHANGELOG.md](../CHANGELOG.md) into a section
 headed `## vX.Y.Z — YYYY-MM-DD`. Review the draft, then publish it.
 
-The pages are pre-rendered from the database, so the image contains the code
-and its dependencies but no content. On its first start a container runs
-`next build` against its own `DATABASE_URL` and bucket, then serves on
-port 3000 ([deploy/start.sh](../deploy/start.sh)). The first start takes a few
-minutes; the health check (`/api/health/`, 200 once the database answers, with
-the release's version) allows ten. A restarted container reuses its build.
-A new container builds again, for example after a new image or a changed
-environment variable. Set `BOOKIE_URL` and the optional `NEXT_PUBLIC_POSTHOG_*`
-in the container's environment: they are read during that build.
+CI runs `next build` in [deploy/Dockerfile](../deploy/Dockerfile) without
+database, bucket or Bookie access. Promote the same digest through staging and
+production. Configure each container with its own runtime settings, including
+`BOOKIE_URL` and optional `NEXT_PUBLIC_POSTHOG_*`. [Startup](../deploy/start.sh)
+rotates the maintenance credential and starts the compiled server on port 3000.
+The health check allows 30 seconds of startup grace. `/api/health/` reports the
+release version and returns 200 once the database answers. It does not verify
+the schema, published images or external services.
+
+Public pages load published data on demand. The first visit warms tagged caches
+for that container. Check the homepage and images after rollout.
+
+To test a local release, run `docker build -f deploy/Dockerfile -t choir-release-test .`
+and `bun scripts/test-release.ts choir-release-test`. The CI check starts two
+containers from that image with independent disposable PostgreSQL databases,
+checks publication isolation and reports startup time and peak memory.
 
 Run migrations first, as a one-shot container from the same image with the
-administrative URL: `bun run db:migrate`. The site's build fails if the
-schema is behind. For a first setup, `bun scripts/seed.ts` runs in the same
+administrative URL: `bun run db:migrate`. For a first setup, `bun scripts/seed.ts` runs in the same
 image (step 3 above).
 
 ## Backup and isolated restore drill
@@ -205,7 +209,7 @@ After a fresh `bun run build`, inspect the route `.nft.json` manifests under
 routes should trace `@aws-sdk/client-s3`, `sharp`, and the platform's native
 sharp module and libvips; search all route manifests for `scripts/media-import/`
 and `tests/`, which should be absent. This checks the local build's trace; the
-release image runs the same build on Linux when the container first starts.
+release image is built on Linux in CI.
 
 For example, inspect the media route and check all route manifests with:
 

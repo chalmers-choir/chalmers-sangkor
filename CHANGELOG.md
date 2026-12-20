@@ -4,6 +4,8 @@
 
 Operators can check schema changes from migrations 0008 and 0009 with `bun cli.ts db status`.
 
+CI now builds the release image once. Containers load published content, Bookie and optional analytics settings at runtime. Run migrations before startup as usual. No new settings are required.
+
 Use `bun cli.ts --simple` for a numbered plain-text maintenance menu in Portainer consoles that cannot redraw lines.
 
 ## v0.0.7-beta.1 — 2026-12-20

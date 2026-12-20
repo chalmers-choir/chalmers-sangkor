@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-// Concert images come from Bookie, whose base URL is read at build time.
+// next start loads this config again with the running stack’s Bookie origin.
 const bookieImages = process.env.BOOKIE_URL
   ? [new URL("/api/events/**", process.env.BOOKIE_URL)]
   : [];

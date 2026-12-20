@@ -49,17 +49,17 @@ Open the app container console in `/app` and run `bun cli.ts`. Use the arrow key
 
 If Portainer garbles the menu, run `bun cli.ts --simple`. Type a menu number and press Enter. All commands are available without cursor movement or inline updates. Leave the email blank to cancel. Only `y` or `yes` confirms a change.
 
-| Command                                        | Purpose                                                                                                                              |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `bun cli.ts features`                          | Show configured features and missing or invalid setting names. This checks the environment, including build-time analytics settings. |
-| `bun cli.ts health`                            | Check the running server and its database connection.                                                                                |
-| `bun cli.ts db check`                          | Check access to the publication and media tables.                                                                                    |
-| `bun cli.ts db migration-help`                 | Explain how to run migrations in the separate privileged job.                                                                        |
-| `bun cli.ts db seed --yes`                     | Run the first-time seed, including legacy choir description repair.                                                                  |
-| `bun cli.ts cache clear --yes`                 | Refresh public pages, publication data and concerts on the next request.                                                             |
-| `bun cli.ts owner create EMAIL --yes`          | Grant the first local owner access.                                                                                                  |
-| `bun cli.ts owner sign-in-code EMAIL --yes`    | Display a single-use code. Use a private console.                                                                                    |
-| `bun cli.ts owner revoke-sessions EMAIL --yes` | Revoke the owner’s sessions and outstanding codes.                                                                                   |
+| Command                                        | Purpose                                                                                                                           |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `bun cli.ts features`                          | Show configured features and missing or invalid setting names. This checks the environment, including runtime analytics settings. |
+| `bun cli.ts health`                            | Check the running server and its database connection.                                                                             |
+| `bun cli.ts db check`                          | Check access to the publication and media tables.                                                                                 |
+| `bun cli.ts db migration-help`                 | Explain how to run migrations in the separate privileged job.                                                                     |
+| `bun cli.ts db seed --yes`                     | Run the first-time seed, including legacy choir description repair.                                                               |
+| `bun cli.ts cache clear --yes`                 | Refresh public pages, publication data and concerts on the next request.                                                          |
+| `bun cli.ts owner create EMAIL --yes`          | Grant the first local owner access.                                                                                               |
+| `bun cli.ts owner sign-in-code EMAIL --yes`    | Display a single-use code. Use a private console.                                                                                 |
+| `bun cli.ts owner revoke-sessions EMAIL --yes` | Revoke the owner’s sessions and outstanding codes.                                                                                |
 
 After seeding, select **Maintenance → Clear application cache** in each running app container. The CLI calls the local Next.js server on `PORT` using a private file rotated by `deploy/start.sh`. No rebuild is required. Reload open tabs. This does not purge external CDN caches or browser storage.
 
@@ -110,11 +110,10 @@ Photos and choir marks belong to their original owners. Event imagery is credite
 
 PostHog is optional. Set `NEXT_PUBLIC_POSTHOG_KEY` to the project token and
 `NEXT_PUBLIC_POSTHOG_HOST` to the ingestion host for the project region when
-building the site. In PostHog, enable **Settings → Project → Web analytics →
+starting the site. In PostHog, enable **Settings → Project → Web analytics →
 Enable cookieless tracking**. Public pageviews are collected without browser
 storage; admin pages, automatic interaction capture and session replay are
 excluded. Ticket, recruitment and booking email link clicks are recorded as
 intent events; they do not confirm a purchase, application or sent email. Query
 strings are excluded from pageview URLs. Do Not Track is respected.
-These public environment variables are embedded at build time; rebuild after
-changing them. Configure them separately for each deployment environment.
+Restart with updated settings to change analytics. Configure them separately for each deployment environment.

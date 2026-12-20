@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
+
 import { readPublishedRecruitment } from "@/features/recruitment/server";
 import { RecruitmentPage } from "@/features/recruitment/RecruitmentPage";
+
+export const instant = false;
 
 export const metadata: Metadata = {
   title: "Sök till kören",
@@ -10,6 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function JoinPage() {
+  await connection();
   const recruitment = await readPublishedRecruitment();
   return recruitment ? <RecruitmentPage content={recruitment} /> : null;
 }

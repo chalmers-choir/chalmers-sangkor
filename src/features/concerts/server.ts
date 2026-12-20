@@ -1,5 +1,7 @@
 import "server-only";
 
+import { readFile, rename, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 
 import { parseBookieFeed, type Concert } from "./feed";
@@ -7,6 +9,26 @@ import { concertCollections } from "./presentation";
 
 /** Invalidated by Bookie's revalidation call. */
 const bookieConcertsTag = "bookie-concerts";
+
+// Rendered pages no longer persist across restarts. Keep the last validated
+// feed in this container only, and never reuse it for a different Bookie.
+const snapshot = join(
+  process.cwd(),
+  process.env.NEXT_DIST_DIR ?? ".next",
+  "bookie.json",
+);
+
+async function previousConcerts(): Promise<Concert[]> {
+  try {
+    const saved = JSON.parse(await readFile(snapshot, "utf8"));
+    if (saved.origin === process.env.BOOKIE_URL)
+      return parseBookieFeed(saved.concerts);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT")
+      console.error("Could not read cached Concerts.", error);
+  }
+  return [];
+}
 
 async function fetchBookieConcerts() {
   const bookieUrl = process.env.BOOKIE_URL;
@@ -17,16 +39,17 @@ async function fetchBookieConcerts() {
   });
   if (!response.ok) throw new Error(`Bookie answered ${response.status}.`);
 
-  return parseBookieFeed(await response.json());
+  const concerts = parseBookieFeed(await response.json());
+  const temp = snapshot + "." + crypto.randomUUID();
+  try {
+    await writeFile(temp, JSON.stringify({ origin: bookieUrl, concerts }));
+    await rename(temp, snapshot);
+  } catch (error) {
+    console.error("Could not save cached Concerts.", error);
+  }
+  return concerts;
 }
 
-/**
- * Bookie's Concerts with today's split into upcoming and archive.
- *
- * A failure throws, so it is never cached: Next.js keeps serving the last
- * pages it rendered and tries again on the next visit. Only a build, which has
- * no earlier pages to fall back on, renders no Concerts and retries soon.
- */
 async function readBookieFeed() {
   "use cache";
   cacheTag(bookieConcertsTag);
@@ -34,13 +57,10 @@ async function readBookieFeed() {
   let concerts: Concert[];
   try {
     concerts = await fetchBookieConcerts();
-    // Refresh hourly so Concerts move to the archive, and never let a page
-    // expire: past `expire` a visit waits for Bookie instead of the old page.
     cacheLife({ stale: 300, revalidate: 3600, expire: 365 * 24 * 3600 });
   } catch (error) {
     console.error("Could not read Concerts from Bookie.", error);
-    if (process.env.NEXT_PHASE !== "phase-production-build") throw error;
-    concerts = [];
+    concerts = await previousConcerts();
     cacheLife("minutes");
   }
 

@@ -2,7 +2,7 @@
 .env*
 .local
 .vercel
-.next
+.next*
 **/node_modules
 out
 output

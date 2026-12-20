@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
+
 import { CskAbout } from "@/features/about/CskAbout";
 import { readPublishedAbout } from "@/features/about/server";
 import { readPublishedRecruitment } from "@/features/recruitment/server";
+
+export const instant = false;
 
 export const metadata: Metadata = {
   title: "Om kören",
@@ -11,6 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AboutPage() {
+  await connection();
   const [content, recruitment] = await Promise.all([
     readPublishedAbout(),
     readPublishedRecruitment(),

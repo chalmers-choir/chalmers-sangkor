@@ -2,18 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { AnnouncementPage } from "@/features/announcements/AnnouncementPage";
-import {
-  readPublishedAnnouncement,
-  readPublishedAnnouncements,
-} from "@/features/announcements/server";
+import { readPublishedAnnouncement } from "@/features/announcements/server";
 import { richTextPlain } from "@/lib/rich-text/document";
 
-export async function generateStaticParams() {
-  const announcements = await readPublishedAnnouncements();
-
-  // Cache Components needs one param to validate the route; it renders a 404.
-  if (!announcements.length) return [{ slug: "ingen-sida" }];
-  return announcements.map(({ slug }) => ({ slug }));
+// Cache Components needs a sample path. Underscores are invalid in real
+// slugs, so the build can resolve this path without querying the stack.
+export function generateStaticParams() {
+  return [{ slug: "__placeholder__" }];
 }
 
 export async function generateMetadata({
@@ -21,7 +16,9 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const announcement = await readPublishedAnnouncement((await params).slug);
+  const { slug } = await params;
+  if (slug === "__placeholder__") notFound();
+  const announcement = await readPublishedAnnouncement(slug);
   if (!announcement) return {};
 
   return {
@@ -37,7 +34,9 @@ export default async function Announcement({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const announcement = await readPublishedAnnouncement((await params).slug);
+  const { slug } = await params;
+  if (slug === "__placeholder__") notFound();
+  const announcement = await readPublishedAnnouncement(slug);
   if (!announcement) notFound();
 
   return (
