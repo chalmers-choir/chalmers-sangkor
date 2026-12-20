@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { readFile } from "node:fs/promises";
 import type { PublicationDatabase } from "../src/lib/publication/store";
 import { mediaStore } from "../src/features/media/store";
@@ -22,7 +23,7 @@ export async function importHeroImage(db: PublicationDatabase) {
   if (existing?.ready && (await privateStorage.get(existing.pathname))) return;
   // Keep the static URL available for existing Open Graph metadata.
   const bytes = await readFile(
-    new URL("../public/images/choir-outdoors.webp", import.meta.url),
+    join(process.cwd(), "public/images/choir-outdoors.webp"),
   );
   const pending = await library.prepare(
     {

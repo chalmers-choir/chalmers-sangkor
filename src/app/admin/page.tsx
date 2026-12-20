@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ArrowUpRight, BarChart3, Link2 } from "lucide-react";
 
+import { PublicationError } from "@/lib/publication/store";
 import { AdminLink } from "@/components/admin/AdminLink";
 import { WhatsNew } from "@/features/changelog/WhatsNew";
 import { LuciaSwitch } from "@/features/contacts/LuciaSwitch";
@@ -9,13 +10,18 @@ import { ownerContacts } from "@/features/contacts/server";
 import { hubOidcSettings } from "@/lib/auth/hub-oidc-settings";
 import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
 
+import { InitialSetup } from "./InitialSetup";
+
 export default async function AdminPage() {
   const owner = await requireWebsiteOwner(await headers()).catch((error) => {
     if (error instanceof AdminAccessError) redirect("/admin/login/");
     throw error;
   });
   const hubConfigured = Boolean(hubOidcSettings());
-  const contacts = await ownerContacts(await headers());
+  const contacts = await ownerContacts(await headers()).catch((error) => {
+    if (error instanceof PublicationError && error.status === 404) return null;
+    throw error;
+  });
 
   return (
     <section className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
@@ -27,7 +33,7 @@ export default async function AdminPage() {
       </p>
       <WhatsNew ownerId={owner.actorId} />
       <div className="mt-8 grid gap-5 lg:grid-cols-2">
-        <LuciaSwitch initial={contacts} />
+        {contacts ? <LuciaSwitch initial={contacts} /> : <InitialSetup />}
         <section className="rounded-3xl border border-[#e0e3d9] bg-white p-6 sm:p-8">
           <div className="flex items-center gap-3">
             <span className="grid size-11 place-items-center rounded-xl bg-[#edf2e8] text-[#526e55]">
