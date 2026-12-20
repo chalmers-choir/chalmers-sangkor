@@ -1,8 +1,7 @@
-import * as clack from "@clack/prompts";
+import { maintenance } from "@chalmers-choir/maintenance";
 
 import { featureReport } from "./scripts/features";
 import { clearCache, localRequest, target } from "./scripts/maintenance";
-import { simplePrompts } from "./scripts/simple-prompts";
 
 const commands = [
   { group: "Diagnostics", id: "features", label: "Show active features" },
@@ -19,6 +18,11 @@ const commands = [
     label: "Import initial content",
     effect:
       "Publish missing content, import images and repair legacy choir descriptions",
+  },
+  {
+    group: "Database",
+    id: "db status",
+    label: "Check migration markers (0008–0009)",
   },
   {
     group: "Maintenance",
@@ -47,20 +51,6 @@ const commands = [
 ];
 type Command = (typeof commands)[number];
 
-const banner = `Chalmers Sångkör · ${process.env.APP_VERSION ?? "dev"} · ${target()}`;
-function help() {
-  console.log(banner);
-  console.log("bun cli.ts  (interactive terminal)");
-  console.log("bun cli.ts --simple  (numbered plain-text menu)\n");
-  for (const cmd of commands) {
-    const usage =
-      cmd.id +
-      (cmd.group === "Owner" ? " EMAIL" : "") +
-      (cmd.effect ? " --yes" : "");
-    console.log(`  bun cli.ts ${usage.padEnd(36)} ${cmd.label}`);
-  }
-}
-
 // Only the owner script sanitizes its own errors. Never forward raw database errors.
 async function run(cmd: Command, email?: string) {
   try {
@@ -69,6 +59,11 @@ async function run(cmd: Command, email?: string) {
         "Run bun run db:migrate in the one-shot migrate service with its administrative DATABASE_URL. Keep those credentials out of the app container.",
       );
       return 0;
+    }
+    if (cmd.id === "db status") {
+      const { checkMigrationMarkers } =
+        await import("./scripts/migration-status");
+      return checkMigrationMarkers();
     }
     if (cmd.id === "features") {
       console.log("Feature configuration (connectivity not tested)");
@@ -108,84 +103,19 @@ async function run(cmd: Command, email?: string) {
   }
 }
 
-async function menu({
-  intro,
-  outro,
-  select,
-  text,
-  confirm,
-}: typeof clack | ReturnType<typeof simplePrompts>) {
-  intro(banner);
-  const groups = [...new Set(commands.map((cmd) => cmd.group))];
-  while (true) {
-    const group = await select({
-      message: "Maintenance menu",
-      options: [...groups, "Exit"].map((value) => ({ value, label: value })),
-    });
-    if (clack.isCancel(group) || group === "Exit") break;
-    const id = await select({
-      message: group,
-      options: [
-        ...commands
-          .filter((cmd) => cmd.group === group)
-          .map((cmd) => ({ value: cmd.id, label: cmd.label })),
-        { value: "back", label: "Back" },
-      ],
-    });
-    if (clack.isCancel(id) || id === "back") continue;
-    const cmd = commands.find((cmd) => cmd.id === id)!;
-    const email =
-      group === "Owner"
-        ? await text({
-            message: "Owner email",
-            validate: (value: string | undefined) =>
-              value?.includes("@") ? undefined : "Enter an email address",
-          })
-        : undefined;
-    if (clack.isCancel(email) || (group === "Owner" && !email)) continue;
-    if (
-      cmd.effect &&
-      (await confirm({
-        message: `${target()} · ${cmd.effect}${email ? " for " + email : ""}?`,
-        initialValue: false,
-      })) !== true
-    )
-      continue;
-    await run(cmd, email);
-  }
-  outro("Console closed.");
-}
+const ownerEmail = {
+  name: "EMAIL",
+  message: "Owner email",
+  validate: (value: string | undefined) =>
+    value?.includes("@") ? undefined : "Enter an email address",
+};
 
-const args = process.argv.slice(2);
-if (args.length === 1 && args[0] === "--simple") {
-  const prompts = simplePrompts();
-  try {
-    await menu(prompts);
-  } catch (error) {
-    if (error !== prompts.end) throw error;
-    console.log("Console closed.");
-  } finally {
-    prompts.close();
-  }
-} else if (!args.length && process.stdin.isTTY && process.stdout.isTTY) {
-  await menu(clack);
-} else if (!args.length || args[0] === "--help") {
-  help();
-} else {
-  const confirmed = args.at(-1) === "--yes";
-  if (confirmed) args.pop();
-  const email =
-    args[0] === "owner" && args.length === 3 ? args.pop() : undefined;
-  const cmd = commands.find((c) => c.id === args.join(" "));
-  if (
-    !cmd ||
-    Boolean(cmd.effect) !== confirmed ||
-    (cmd.group === "Owner" && !email)
-  ) {
-    help();
-    process.exitCode = 2;
-  } else {
-    console.log(banner);
-    process.exitCode = await run(cmd, email);
-  }
-}
+process.exitCode = await maintenance(
+  "Chalmers Sångkör",
+  target(),
+  commands.map((cmd) => ({
+    ...cmd,
+    argument: cmd.group === "Owner" ? ownerEmail : undefined,
+    run: (email?: string) => run(cmd, email),
+  })),
+);

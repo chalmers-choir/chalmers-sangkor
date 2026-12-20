@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Operators can check schema changes from migrations 0008 and 0009 with `bun cli.ts db status`.
+
 Use `bun cli.ts --simple` for a numbered plain-text maintenance menu in Portainer consoles that cannot redraw lines.
 
 ## v0.0.7-beta.1 — 2026-12-20

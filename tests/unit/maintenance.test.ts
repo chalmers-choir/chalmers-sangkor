@@ -107,3 +107,12 @@ test("startup requires storage and rejects malformed optional settings", () => {
     startupReport({ ...env, OIDC_ISSUER: "http://hub.example" }),
   ).toThrow("OIDC_ISSUER");
 });
+
+test("migration status is discoverable and fails closed without a database", () => {
+  expect(simpleMenu("2\n4\n5\n")).toContain("Check migration markers");
+  const result = Bun.spawnSync([process.execPath, "cli.ts", "db", "status"], {
+    env: { ...process.env, DATABASE_URL: "" },
+  });
+  expect(result.exitCode).toBe(1);
+  expect(result.stderr.toString()).toContain("DATABASE_URL is missing");
+});
