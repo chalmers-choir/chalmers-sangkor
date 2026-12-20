@@ -7,6 +7,18 @@ import { Button } from "@/components/ui/button";
 
 const releases = [
   {
+    version: "0.0.7-beta.1",
+    date: "20 december 2026",
+    summary: "Du kan nu lägga in webbplatsens första innehåll från översikten.",
+    sections: [
+      {
+        heading: "Kom igång",
+        body: "Om kontaktuppgifterna saknas visas knappen Importera och publicera på översikten. Den lägger in webbplatsens ursprungliga bilder och publicerar det innehåll som saknas. Befintliga sidor och utkast bevaras.",
+        restricted: false,
+      },
+    ],
+  },
+  {
     version: "0.0.3",
     date: "18 december 2026",
     summary: "Bilderna lagras nu hos körens egen lagringstjänst.",
