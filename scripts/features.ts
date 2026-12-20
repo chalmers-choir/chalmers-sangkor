@@ -70,3 +70,23 @@ export function featureReport(env: Settings) {
     })
     .join("\n");
 }
+
+export function startupReport(env: Settings) {
+  const required = [
+    "DATABASE_URL",
+    "SITE_URL",
+    "S3_ENDPOINT",
+    "S3_BUCKET",
+    "S3_ACCESS_KEY_ID",
+    "S3_SECRET_ACCESS_KEY",
+  ];
+  const missing = required.filter((name) => !env[name]);
+  const invalid = features.flatMap(([, ...keys]) =>
+    keys.filter((name) => env[name] && !valid(name, env[name]!)),
+  );
+  if (missing.length || invalid.length)
+    throw new Error(
+      "Check settings: " + [...new Set([...missing, ...invalid])].join(", "),
+    );
+  return `Chalmers Sångkör ${env.APP_VERSION ?? "dev"} — features\n${featureReport(env)}`;
+}

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { featureReport } from "../../scripts/features";
+import { featureReport, startupReport } from "../../scripts/features";
 import { target } from "../../scripts/maintenance";
 
 test("feature diagnostics name missing and invalid settings without exposing values", () => {
@@ -89,4 +89,21 @@ test("simple mode validates owner email and defaults to cancelling writes", () =
 
 test("closing simple input at confirmation exits safely", () => {
   expect(simpleMenu("3\n1\n")).toContain("on the next request? [y/N]");
+});
+
+test("startup requires storage and rejects malformed optional settings", () => {
+  const env = {
+    DATABASE_URL: "postgres://localhost/site",
+    SITE_URL: "https://site.example",
+    S3_ENDPOINT: "https://s3.example",
+    S3_BUCKET: "site",
+    S3_ACCESS_KEY_ID: "id",
+    S3_SECRET_ACCESS_KEY: "private",
+  };
+  expect(startupReport(env)).toContain("✗ Concerts from Bookie");
+  expect(startupReport(env)).not.toContain("private");
+  expect(() => startupReport({ ...env, S3_BUCKET: "" })).toThrow("S3_BUCKET");
+  expect(() =>
+    startupReport({ ...env, OIDC_ISSUER: "http://hub.example" }),
+  ).toThrow("OIDC_ISSUER");
 });
