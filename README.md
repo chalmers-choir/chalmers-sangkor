@@ -45,7 +45,9 @@ bun run test:server
 
 ## Portainer maintenance
 
-Open the app container console in `/app` and run `bun cli.ts`. Use the arrow keys and Enter, or choose Back. Check the environment shown before confirming a write. The label comes from `SITE_URL`, so verify the selected stack too. Without a terminal the CLI prints help.
+Open the app container console in `/app` and run `bun cli.ts`. Use the arrow keys and Enter, or choose Back. Check the environment shown before confirming a write. The label comes from `SITE_URL`, so verify the selected stack too. Without a terminal the CLI prints help by default.
+
+If Portainer garbles the menu, run `bun cli.ts --simple`. Type a menu number and press Enter. All commands are available without cursor movement or inline updates. Leave the email blank to cancel. Only `y` or `yes` confirms a change.
 
 | Command                                        | Purpose                                                                                                                              |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |

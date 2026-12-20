@@ -51,3 +51,42 @@ test("noninteractive help never prompts and writes require explicit confirmation
     expect(result.stdout.toString()).toContain("cache clear --yes");
   }
 });
+
+function simpleMenu(input: string) {
+  const result = Bun.spawnSync([process.execPath, "cli.ts", "--simple"], {
+    stdin: Buffer.from(input),
+    stdout: "pipe",
+    stderr: "pipe",
+    env: {
+      ...process.env,
+      DATABASE_URL: "invalid",
+      SITE_URL: "http://localhost",
+    },
+    timeout: 5000,
+  });
+  expect(result.exitCode).toBe(0);
+  expect(result.stderr.toString()).toBe("");
+  const output = result.stdout.toString();
+  expect(output).not.toMatch(/[\x1b\r]/);
+  expect(output).toEndWith("Console closed.\n");
+  return output;
+}
+
+test("simple mode accepts numbered choices, retries invalid input and supports Back", () => {
+  const output = simpleMenu("0\r\n1\r\n4\r\n2\r\n1\r\n5\r\n");
+  expect(output).toContain("4. Back");
+  expect(output).toContain("one-shot migrate service");
+});
+
+test("simple mode validates owner email and defaults to cancelling writes", () => {
+  const output = simpleMenu("4\n1\nbad\nowner@example.test\n\n5\n");
+  expect(output).toContain("Enter an email address");
+  expect(output).toContain(
+    "LOCAL · Grant website owner access for owner@example.test? [y/N]",
+  );
+  expect(output).toContain("5. Exit");
+});
+
+test("closing simple input at confirmation exits safely", () => {
+  expect(simpleMenu("3\n1\n")).toContain("on the next request? [y/N]");
+});
