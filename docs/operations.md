@@ -33,6 +33,7 @@ uses the same variable with its own local connection.
    content and originals, preserving existing edited publication units; it is
    not a normal build or deploy step. Then create the first owner using the
    documented CLI, selecting the target environment deliberately.
+   Alternatively, create the owner first and use **Importera och publicera** on the admin overview after deployment. This option appears when shared contacts are missing. It requires the same storage settings and skips the CLI’s legacy choir description repair.
 4. Deploy the server with its runtime secrets; check login, owner permissions,
    public pages and publications. Complete the deferred real preview checklist
    in [private-media.md](private-media.md) before launch.

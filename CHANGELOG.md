@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Owners can import and publish initial content from the admin overview when shared contacts are missing. Existing edits are preserved. The import requires configured image storage.
+
 ## v0.0.6 — 2026-12-19
 
 The site runs on Bun and serves the health check every CSK app shares.

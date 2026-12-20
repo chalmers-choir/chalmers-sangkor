@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { readFile } from "node:fs/promises";
 import type { PublicationDatabase } from "../src/lib/publication/store";
 import { mediaStore } from "../src/features/media/store";
@@ -25,7 +26,7 @@ export async function importChoirImages(
     if (existing?.ready && (await privateStorage.get(existing.pathname)))
       continue;
     const bytes = await readFile(
-      new URL(`./media-import/${image.file}`, import.meta.url),
+      join(process.cwd(), "scripts/media-import", image.file),
     );
     const pending = await library.prepare(
       {
