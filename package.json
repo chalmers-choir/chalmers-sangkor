@@ -32,7 +32,7 @@
     "@aws-sdk/client-s3": "^3.1193.0",
     "@aws-sdk/s3-request-presigner": "^3.1193.0",
     "@base-ui/react": "^1.9.0",
-    "@clack/prompts": "^1.9.0",
+    "@chalmers-choir/maintenance": "github:chalmers-choir/csk-infra#265e4b1473e954abe72df221d66e420f3a15a021",
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
     "@fontsource-variable/dm-sans": "^5.3.0",
     "@tiptap/core": "3.35.2",

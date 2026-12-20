@@ -1,19 +1,12 @@
+import { targetLabel } from "@chalmers-choir/maintenance";
 import { readFile } from "node:fs/promises";
 
 export function target(site = process.env.SITE_URL) {
-  const host = site && URL.canParse(site) ? new URL(site).hostname : "";
-  switch (host) {
-    case "staging.chalmerssangkor.se":
-      return "STAGING";
-    case "chalmerssangkor.se":
-    case "www.chalmerssangkor.se":
-      return "PRODUCTION";
-    case "127.0.0.1":
-    case "localhost":
-      return "LOCAL";
-    default:
-      return "UNKNOWN — verify the target before making changes";
-  }
+  return targetLabel(
+    site,
+    ["chalmerssangkor.se", "www.chalmerssangkor.se"],
+    "staging.chalmerssangkor.se",
+  );
 }
 
 export async function localRequest(path: string, options?: RequestInit) {
