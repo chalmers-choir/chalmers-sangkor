@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
+
 import { choirs } from "@/content/site";
 import { readPublishedChoirs } from "@/features/choirs/server";
 import { historyPageForSlug, historyRoutes } from "@/features/history/pages";
 import { HistoryPage } from "@/features/history/HistoryPage";
 import { ChoirAbout } from "@/features/choirs/ChoirAbout";
+
+// Resolve missing pages before streaming commits the HTTP status.
+export const instant = false;
 
 export function generateStaticParams() {
   return [
@@ -43,6 +48,7 @@ export default async function ChoirPage({
   if (history) return <HistoryPage page={history} />;
   const choir = choirs.find((c) => c.aboutSlug === slug);
   if (!choir) notFound();
+  await connection();
   const published = (await readPublishedChoirs()).find(
     (c) => c.id === choir.id,
   );

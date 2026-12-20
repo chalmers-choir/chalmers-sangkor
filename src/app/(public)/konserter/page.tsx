@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Suspense } from "react";
+
 import { readConcertCollections } from "@/features/concerts/server";
 import { PageTransition } from "@/components/PageTransition";
-import type { Metadata } from "next";
 import { PageIntro } from "@/components/PageIntro";
 import { ConcertFeature } from "@/features/concerts/ConcertFeature";
 import { ActionLink } from "@/components/ActionLink";
@@ -13,8 +16,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/konserter/" },
 };
 
-export default async function ConcertsPage() {
-  const { upcoming, archive } = await readConcertCollections();
+export default function ConcertsPage() {
   return (
     <PageTransition pageKey="konserter">
       <PageIntro
@@ -22,6 +24,25 @@ export default async function ConcertsPage() {
         title="Vi ses framför scenen."
         description="Från vårens första toner till vinterns julsånger. Här hittar du nästa tillfälle att uppleva oss live."
       />
+      <Suspense
+        fallback={
+          <p className="container" role="status">
+            Laddar konserter…
+          </p>
+        }
+      >
+        <ConcertList />
+      </Suspense>
+    </PageTransition>
+  );
+}
+
+async function ConcertList() {
+  await connection();
+  const { upcoming, archive } = await readConcertCollections();
+
+  return (
+    <>
       <section className="container section concert-list">
         <h2>Kommande konserter</h2>
         {upcoming.map((concert) => (
@@ -47,6 +68,6 @@ export default async function ConcertsPage() {
           Följ oss på Instagram
         </ActionLink>
       </section>
-    </PageTransition>
+    </>
   );
 }

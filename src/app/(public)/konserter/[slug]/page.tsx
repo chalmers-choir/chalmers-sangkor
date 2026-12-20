@@ -6,17 +6,12 @@ import { ConcertDetail } from "@/features/concerts/ConcertDetail";
 import {
   readConcertCollections,
   readPublishedConcert,
-  readPublishedConcerts,
 } from "@/features/concerts/server";
-import { warmPublicImages } from "@/features/media/warm-public";
 
-export async function generateStaticParams() {
-  await warmPublicImages();
-  const concerts = await readPublishedConcerts();
-
-  // Cache Components needs one param to validate the route; it renders a 404.
-  if (!concerts.length) return [{ slug: "ingen-konsert" }];
-  return concerts.map(({ slug }) => ({ slug }));
+// Cache Components needs a sample path. Underscores are invalid in real
+// slugs, so the build can resolve this path without querying the stack.
+export function generateStaticParams() {
+  return [{ slug: "__placeholder__" }];
 }
 
 export async function generateMetadata({
@@ -24,7 +19,9 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const concert = await readPublishedConcert((await params).slug);
+  const { slug } = await params;
+  if (slug === "__placeholder__") notFound();
+  const concert = await readPublishedConcert(slug);
   if (!concert) return {};
 
   return {
@@ -39,7 +36,9 @@ export default async function ConcertPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const concert = await readPublishedConcert((await params).slug);
+  const { slug } = await params;
+  if (slug === "__placeholder__") notFound();
+  const concert = await readPublishedConcert(slug);
   if (!concert) notFound();
 
   const { archive } = await readConcertCollections();

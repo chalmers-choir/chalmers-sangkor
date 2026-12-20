@@ -62,7 +62,7 @@ try {
         return [line.slice(0, at), line.slice(at + 1)];
       }),
   );
-  // A stand-in Bookie feed and CSK Hub issuer; the build already reads it.
+  // Runtime services are deliberately absent during compilation.
   bookie = await startBookieStub(new URL(local.SITE_URL).origin);
   const env: NodeJS.ProcessEnv = {
     ...process.env,
@@ -90,7 +90,13 @@ try {
     ],
     env,
   );
-  await run(["bun", "run", "build"], env);
+  await run(["bun", "run", "build"], {
+    ...process.env,
+    NEXT_DIST_DIR: env.NEXT_DIST_DIR,
+    EXPOSE_TESTING_API: "1",
+    DATABASE_URL: "",
+    BOOKIE_URL: "",
+  });
   await startServer(env);
   await run(
     [
@@ -119,8 +125,7 @@ try {
     ],
     env,
   );
-  // Render the restored public pages while Next.js still has the in-memory
-  // invalidations from fixture cleanup. The generated HTML survives a restart.
+  // Exercise the restored pages and populate the container-local Bookie snapshot.
   await run(["bun", "run", "check:server"], env);
   // A cold instance while Bookie is down still shows the last Concerts.
   await fetch(`${bookie.origin}/__stub/feed`, {

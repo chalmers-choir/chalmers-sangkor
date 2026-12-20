@@ -1,0 +1,237 @@
+import assert from "node:assert/strict";
+import { $ } from "bun";
+
+import { originalFrontPage } from "../src/features/front-page/seed";
+import { defaultBanner } from "../src/features/banner/contract";
+import { newAnnouncement } from "../src/features/announcements/contract";
+
+const image = process.argv[2];
+assert(image, "Usage: bun scripts/test-release.ts <local image>");
+const digest = (
+  await $`docker image inspect --format {{.Id}} ${image}`.text()
+).trim();
+const network = "choir-release-" + crypto.randomUUID();
+const password = crypto.randomUUID();
+const containers: string[] = [];
+
+async function start(...args: string[]) {
+  const id = (
+    await $`docker run -d --network ${network} ${args}`.text()
+  ).trim();
+  containers.push(id);
+  return id;
+}
+
+async function waitFor(check: () => Promise<boolean>, id: string) {
+  for (let attempt = 0; attempt < 300; attempt++) {
+    if (await check()) return;
+    if (
+      attempt % 10 === 0 &&
+      (
+        await $`docker inspect --format {{.State.Running}} ${id}`.text()
+      ).trim() !== "true"
+    )
+      break;
+    await Bun.sleep(100);
+  }
+  await $`docker logs --tail 20 ${id}`;
+  throw new Error("Container did not become ready");
+}
+
+async function stack(db: string, name: string) {
+  const url = `DATABASE_URL=postgres://postgres:${password}@db/${name}`;
+  await $`docker exec ${db} createdb -U postgres ${name}`;
+  await $`docker run --rm --network ${network} -e ${url} ${digest} bun run db:migrate`.quiet();
+
+  const units = [
+    [
+      "banner:shared",
+      "banner",
+      { ...defaultBanner, enabled: true, text: "banner-" + name },
+    ],
+    [
+      "front-page:home",
+      "front-page",
+      {
+        ...originalFrontPage,
+        description: "home-" + name,
+        image: "/images/choir-outdoors.webp",
+      },
+    ],
+    [
+      "announcement:test",
+      "announcement",
+      {
+        ...newAnnouncement("news-" + name, "test-page"),
+        summary: "summary-" + name,
+        body: "Body",
+      },
+    ],
+  ] as const;
+  for (const [id, kind, content] of units) {
+    const data = JSON.stringify(content);
+    const sql = `INSERT INTO publication_unit (id,kind,working,current,paths,published_at)
+      VALUES ('${id}','${kind}',$json$${data}$json$,$json$${data}$json$,'[]',now())`;
+    await $`docker exec ${db} psql -U postgres -d ${name} -v ON_ERROR_STOP=1 -c ${sql}`.quiet();
+  }
+
+  const started = performance.now();
+  const app = await start(
+    "--memory=1g",
+    "--memory-swap=1g",
+    "-p",
+    "127.0.0.1::3000",
+    "-e",
+    url,
+    "-e",
+    "SITE_URL=http://release.test",
+    "-e",
+    "NEXT_PUBLIC_POSTHOG_KEY=key-" + name,
+    "-e",
+    "NEXT_PUBLIC_POSTHOG_HOST=https://analytics.example.test",
+    digest,
+  );
+  const origin =
+    "http://" + (await $`docker port ${app} 3000/tcp`.text()).trim();
+  await waitFor(
+    () =>
+      fetch(origin + "/api/health/")
+        .then((r) => r.ok)
+        .catch(() => false),
+    app,
+  );
+  const ready = performance.now() - started;
+  const peak = await $`docker exec ${app} cat /sys/fs/cgroup/memory.peak`
+    .quiet()
+    .nothrow();
+  const memory =
+    peak.exitCode === 0
+      ? (Number(peak.text()) / 1024 / 1024).toFixed() + " MiB"
+      : "unavailable";
+  console.log(`${name}: health ${ready.toFixed()} ms, startup peak ${memory}`);
+  assert.doesNotMatch(
+    await $`docker logs ${app}`.text(),
+    /Creating an optimized production build/,
+  );
+  return { origin, app };
+}
+
+async function verifyPublication(
+  { app, origin }: { app: string; origin: string },
+  other: string,
+) {
+  const email = "owner@example.test";
+  await $`docker exec ${app} bun scripts/owner.ts create ${email}`.quiet();
+  const output =
+    await $`docker exec ${app} bun scripts/owner.ts sign-in-code ${email}`.text();
+  const code = /Sign-in code: (\S+)/.exec(output)?.[1];
+  assert(code);
+  const headers = new Headers({
+    Origin: "http://release.test",
+    "Content-Type": "application/json",
+  });
+
+  async function post(path: string, body: unknown) {
+    const result = await fetch(origin + "/api/admin/" + path, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+    });
+    assert.equal(result.status, 200, path);
+    return result;
+  }
+  const login = await post("sign-in/", { code });
+  headers.set("Cookie", login.headers.getSetCookie()[0].split(";")[0]);
+  const slug = "release-check";
+  const created = await post("announcements/", { title: "First title", slug });
+  const path = "announcements/" + (await created.json()).id + "/";
+
+  async function edit(operation: string, title?: string) {
+    const state = await (
+      await fetch(origin + "/api/admin/" + path, { headers })
+    ).json();
+    const content = title
+      ? { ...state.working, title, body: "Published text" }
+      : undefined;
+    await post(path, { operation, expected: state.version, content });
+  }
+
+  async function verify(title?: string) {
+    const page = await fetch(origin + "/" + slug + "/");
+    assert.equal(page.status, title ? 200 : 404);
+    const home = await (await fetch(origin + "/")).text();
+    assert.equal(home.includes("/" + slug + "/"), !!title);
+    if (title) {
+      assert((await page.text()).includes("<title>" + title));
+      assert(home.includes(title));
+    }
+    assert.equal((await fetch(other + "/" + slug + "/")).status, 404);
+    assert(
+      !(await (await fetch(other + "/")).text()).includes("/" + slug + "/"),
+    );
+  }
+
+  await edit("save", "First title");
+  await verify();
+  await edit("publish");
+  await verify("First title");
+  await edit("save", "Second title");
+  await verify("First title");
+  await edit("publish");
+  await verify("Second title");
+  await edit("hide");
+  await verify();
+  console.log("Publication and cache isolation verified.");
+}
+
+await $`docker network create ${network}`.quiet();
+try {
+  const db = await start(
+    "--network-alias",
+    "db",
+    "-e",
+    "POSTGRES_PASSWORD=" + password,
+    "postgres:17-alpine",
+  );
+  await waitFor(
+    async () =>
+      (
+        await $`docker exec ${db} pg_isready -h 127.0.0.1 -U postgres`
+          .quiet()
+          .nothrow()
+      ).exitCode === 0,
+    db,
+  );
+  const a = await stack(db, "stage");
+  const b = await stack(db, "prod");
+  for (let visit = 0; visit < 2; visit++) {
+    for (const [origin, name, other] of [
+      [a.origin, "stage", "prod"],
+      [b.origin, "prod", "stage"],
+    ]) {
+      const startTime = performance.now();
+      const home = await (await fetch(origin + "/")).text();
+      console.log(
+        `${name}: homepage ${(performance.now() - startTime).toFixed()} ms`,
+      );
+      for (const prefix of ["banner", "home", "news", "key"]) {
+        assert(
+          home.includes(prefix + "-" + name),
+          prefix + " missing for " + name,
+        );
+        assert(!home.includes(prefix + "-" + other));
+      }
+      const page = await (await fetch(origin + "/test-page/")).text();
+      assert(page.includes("<title>news-" + name));
+      assert(
+        page.includes('name="description" content="summary-' + name + '"'),
+      );
+      assert(!page.includes("news-" + other));
+    }
+  }
+  await verifyPublication(a, b.origin);
+} finally {
+  for (const id of containers.reverse())
+    await $`docker rm -fv ${id}`.quiet().nothrow();
+  await $`docker network rm ${network}`.quiet();
+}

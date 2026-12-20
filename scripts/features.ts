@@ -13,11 +13,7 @@ const features = [
   ["Hub sign-in", "OIDC_ISSUER", "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET"],
   ["Concerts from Bookie", "BOOKIE_URL"],
   ["Concert revalidation", "REVALIDATION_TOKEN_ISSUER", "SITE_URL"],
-  [
-    "Analytics (build time)",
-    "NEXT_PUBLIC_POSTHOG_KEY",
-    "NEXT_PUBLIC_POSTHOG_HOST",
-  ],
+  ["Analytics", "NEXT_PUBLIC_POSTHOG_KEY", "NEXT_PUBLIC_POSTHOG_HOST"],
 ];
 
 function valid(name: string, value: string) {
