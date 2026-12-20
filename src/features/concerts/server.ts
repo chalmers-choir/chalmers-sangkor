@@ -65,6 +65,6 @@ export async function readConcertCollections() {
  * Marks every page that shows Concerts as stale. The next visit gets the old
  * page while the new one renders, so a Bookie outage never empties the site.
  */
-export function refreshConcerts() {
-  revalidateTag(bookieConcertsTag, "max");
+export function refreshConcerts(immediate = false) {
+  revalidateTag(bookieConcertsTag, immediate ? { expire: 0 } : "max");
 }
