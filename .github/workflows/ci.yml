@@ -40,3 +40,15 @@ jobs:
         with:
           name: browser-failure-traces
           path: test-results/
+
+  required:
+    needs: [release-image, check]
+    name: ${{ github.event_name == 'pull_request' && 'required' || 'non-PR summary' }}
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require every dependency to succeed
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: jq -e 'length > 0 and all(.[]; . == "success")' <<< "$RESULTS"
