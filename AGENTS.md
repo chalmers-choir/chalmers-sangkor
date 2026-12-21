@@ -32,6 +32,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
-## Changelog
+## Releases
 
-For user-visible changes, add a short English entry under Unreleased in [CHANGELOG.md](CHANGELOG.md). Flag access, migration and configuration changes. At release time, move those entries to a dated version and prepend Swedish owner notes in [WhatsNew.tsx](src/features/changelog/WhatsNew.tsx). Keep the latest published version first. Render only on the authenticated owner overview.
+Change only `VERSION` to declare a release. Review the PR preview before merging.
+Ordinary PRs need no release edits. See [releasing](https://github.com/chalmers-choir/.github/blob/main/docs/releasing.md)
+and [deployment policy](https://github.com/chalmers-choir/csk-infra/blob/main/docs/deployment-policy.md).

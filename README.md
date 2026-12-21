@@ -117,3 +117,11 @@ excluded. Ticket, recruitment and booking email link clicks are recorded as
 intent events; they do not confirm a purchase, application or sent email. Query
 strings are excluded from pageview URLs. Do Not Track is respected.
 Restart with updated settings to change analytics. Configure them separately for each deployment environment.
+
+## Releases
+
+Change only `VERSION` to declare a release. Review the PR preview before merging.
+Ordinary PRs need no release edits. See [releasing](https://github.com/chalmers-choir/.github/blob/main/docs/releasing.md)
+and [deployment policy](https://github.com/chalmers-choir/csk-infra/blob/main/docs/deployment-policy.md).
+
+[Archived technical history](docs/release-history.md)

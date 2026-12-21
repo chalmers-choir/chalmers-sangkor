@@ -34,7 +34,10 @@ ENV NODE_ENV=production \
 COPY --from=deps --chown=bun /app/node_modules ./node_modules
 COPY --chown=bun . .
 COPY --from=build --chown=bun /app/.next ./.next
+# Bind runtime reporting to this image even if Compose overrides APP_VERSION.
+RUN printf '%s\n' "$APP_VERSION" > /app/build-version.txt
 USER bun
+ENTRYPOINT ["sh", "-ec", "APP_VERSION=$(cat /app/build-version.txt); export APP_VERSION; exec \"$@\"", "release"]
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
   CMD ["bun", "-e", "const r = await fetch('http://127.0.0.1:3000/api/health/'); process.exit(r.ok ? 0 : 1)"]

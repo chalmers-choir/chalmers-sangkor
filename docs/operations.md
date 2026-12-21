@@ -107,12 +107,9 @@ a code to the owner over a channel you trust. It expires after 15 minutes.
 
 ### Release image
 
-Pushing a `vX.Y.Z` tag runs the checks and publishes
-`ghcr.io/<owner>/chalmers-sangkor`, tagged with the version and `sha-<commit>`
-([release workflow](../.github/workflows/release.yml)). It also drafts a GitHub
-pre-release with the changelog section and the image digest. Before tagging,
-move the Unreleased entries in [CHANGELOG.md](../CHANGELOG.md) into a section
-headed `## vX.Y.Z — YYYY-MM-DD`. Review the draft, then publish it.
+Change only `VERSION` to declare a release. Review the PR preview before merging.
+Ordinary PRs need no release edits. See [releasing](https://github.com/chalmers-choir/.github/blob/main/docs/releasing.md)
+and [deployment policy](https://github.com/chalmers-choir/csk-infra/blob/main/docs/deployment-policy.md).
 
 CI runs `next build` in [deploy/Dockerfile](../deploy/Dockerfile) without
 database, bucket or Bookie access. Promote the same digest through staging and
