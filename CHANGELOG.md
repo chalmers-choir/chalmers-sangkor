@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- After [shared dev setup](https://github.com/chalmers-choir/csk-infra/blob/main/docs/dev.md),
+  maintainers with write access can deploy a trusted PR from this repository by posting
+  a new `/deploy` comment or running **Deploy PR to shared dev** on main.
+
 Operators can check schema changes from migrations 0008 and 0009 with `bun cli.ts db status`.
 
 CI now builds the release image once. Containers load published content, Bookie and optional analytics settings at runtime. Run migrations before startup as usual. No new settings are required.
