@@ -1,0 +1,56 @@
+{
+  "version": "0.0.1",
+  "date": "2026-12-18",
+  "locales": {
+    "sv": {
+      "summary": "Redigera körsidor, publicera tillfälliga nyheter och håll startsidan aktuell.",
+      "changes": [
+        {
+          "title": "Startsida och sidor",
+          "description": "Redigera startsidan, presentationen av Chalmers Sångkör och delkörernas sidor. Lägg till rubriker, länkar, citat och bilder. Förhandsgranska innan du publicerar."
+        },
+        {
+          "title": "Aktuellt",
+          "description": "Skapa en tillfällig sida med egen adress och välj hur länge den ska synas under Aktuellt. Använd en tillfällig banner för korta meddelanden."
+        },
+        {
+          "title": "Bilder",
+          "description": "Återanvänd bilder från bildbiblioteket. Anpassa alternativtext och fotografens namn efter var bilden visas."
+        },
+        {
+          "title": "Rekrytering och kontakt",
+          "description": "Uppdatera nästa rekryteringsomgång, vanliga frågor och kontaktuppgifter. Växla till Lucia-varianten för kontaktuppgifterna från översikten."
+        },
+        {
+          "title": "Konserter",
+          "description": "Ändra konsertuppgifter och föreställningar i Bookie. Webbplatsen hämtar publicerade konserter därifrån och länkar vidare till biljettbokningen."
+        }
+      ]
+    },
+    "en": {
+      "summary": "Edit choir pages, publish announcements and keep the home page up to date.",
+      "changes": [
+        {
+          "title": "Home page and choir pages",
+          "description": "Edit the home page, choir introduction and subchoir pages. Add headings, links, quotes and images, then preview before publishing."
+        },
+        {
+          "title": "News",
+          "description": "Create an announcement with its own address and choose how long it appears under Aktuellt. Use a temporary banner for short messages."
+        },
+        {
+          "title": "Images",
+          "description": "Reuse images from the library and adjust alternative text and photographer credits for each use."
+        },
+        {
+          "title": "Recruitment and contacts",
+          "description": "Update recruitment, FAQs and contact details. Switch to Lucia contact details from the overview."
+        },
+        {
+          "title": "Concerts",
+          "description": "Edit concerts and performances in Bookie. The website lists published concerts and links to ticket booking."
+        }
+      ]
+    }
+  }
+}

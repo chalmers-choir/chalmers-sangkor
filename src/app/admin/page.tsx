@@ -5,6 +5,7 @@ import { ArrowUpRight, BarChart3, Link2 } from "lucide-react";
 import { PublicationError } from "@/lib/publication/store";
 import { AdminLink } from "@/components/admin/AdminLink";
 import { WhatsNew } from "@/features/changelog/WhatsNew";
+import { readReleases } from "@/features/changelog/releases";
 import { LuciaSwitch } from "@/features/contacts/LuciaSwitch";
 import { ownerContacts } from "@/features/contacts/server";
 import { hubOidcSettings } from "@/lib/auth/hub-oidc-settings";
@@ -31,7 +32,7 @@ export default async function AdminPage() {
       <p className="mt-2 text-[#697469]">
         Här får du en överblick över webbplatsen och dess kopplingar.
       </p>
-      <WhatsNew ownerId={owner.actorId} />
+      <WhatsNew current={readReleases()[0]} ownerId={owner.actorId} />
       <div className="mt-8 grid gap-5 lg:grid-cols-2">
         {contacts ? <LuciaSwitch initial={contacts} /> : <InitialSetup />}
         <section className="rounded-3xl border border-[#e0e3d9] bg-white p-6 sm:p-8">

@@ -125,3 +125,7 @@ Ordinary PRs need no release edits. See [releasing](https://github.com/chalmers-
 and [deployment policy](https://github.com/chalmers-choir/csk-infra/blob/main/docs/deployment-policy.md).
 
 [Archived technical history](docs/release-history.md)
+
+### Owner release notes
+
+Add `releases/v<version>.json` following the existing Swedish (`sv`) and English (`en`) examples. The owner overview shows the newest dated entry and remembers its version per owner in this browser. Opening the dialog or dismissing the summary marks it read. All entries appear at `/changelog/`. Adding notes does not publish a release.

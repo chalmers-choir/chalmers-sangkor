@@ -1,0 +1,24 @@
+{
+  "version": "0.0.7-beta.1",
+  "date": "2026-12-20",
+  "locales": {
+    "sv": {
+      "summary": "Du kan nu lägga in webbplatsens första innehåll från översikten.",
+      "changes": [
+        {
+          "title": "Kom igång",
+          "description": "Om kontaktuppgifterna saknas visas knappen Importera och publicera på översikten. Den lägger in webbplatsens ursprungliga bilder och publicerar det innehåll som saknas. Befintliga sidor och utkast bevaras. Bildlagring måste vara konfigurerad."
+        }
+      ]
+    },
+    "en": {
+      "summary": "You can now publish the initial website content from the overview.",
+      "changes": [
+        {
+          "title": "Getting started",
+          "description": "If contact details are missing, choose Importera och publicera on the overview. This imports the original images and publishes missing content while preserving existing pages and drafts. Image storage must be configured."
+        }
+      ]
+    }
+  }
+}
