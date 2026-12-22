@@ -1,4 +1,5 @@
 export function adminReturnPath(value: unknown) {
+  if (value === "/changelog/" || value === "/changelog/?lang=en") return value;
   if (typeof value !== "string" || !value.startsWith("/admin/"))
     return "/admin/";
   if (/[\p{Cc}\\]/u.test(value)) return "/admin/";

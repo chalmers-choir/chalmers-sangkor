@@ -4,7 +4,8 @@ import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
 // Privacy headers are independent of authorization, which stays beside each operation.
 export async function proxy(request: NextRequest) {
   if (
-    request.nextUrl.pathname.startsWith("/admin/") &&
+    (request.nextUrl.pathname === "/changelog/" ||
+      request.nextUrl.pathname.startsWith("/admin/")) &&
     !request.nextUrl.pathname.startsWith("/admin/login")
   ) {
     try {
@@ -29,5 +30,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/admin/:path*"],
+  matcher: ["/changelog", "/admin/:path*", "/api/admin/:path*"],
 };

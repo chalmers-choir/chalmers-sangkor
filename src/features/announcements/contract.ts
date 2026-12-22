@@ -22,6 +22,7 @@ export const reservedSlugs = [
   "_next",
   "admin",
   "api",
+  "changelog",
   "images",
   "konserter",
   "kontakta-oss",
