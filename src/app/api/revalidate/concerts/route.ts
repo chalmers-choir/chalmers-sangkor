@@ -1,7 +1,7 @@
 import { refreshConcerts } from "@/features/concerts/server";
 import { revalidationSettings } from "@/features/concerts/revalidation-settings";
 import { authorizeRevalidation } from "@/features/concerts/revalidation";
-import { describeError, log } from "@/lib/log";
+import { log } from "@/lib/log";
 
 const noStore = { "Cache-Control": "no-store" };
 
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
       settings,
     );
   } catch (error) {
-    log.error("auth.hub_keys_unavailable", describeError(error));
+    log.error("auth.hub_keys_unavailable", { err: error });
     return new Response(null, { status: 503, headers: noStore });
   }
   if (access === "unauthorized") {
