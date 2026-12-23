@@ -2,11 +2,16 @@ import { refreshConcerts } from "@/features/concerts/server";
 import { revalidationSettings } from "@/features/concerts/revalidation-settings";
 import { authorizeRevalidation } from "@/features/concerts/revalidation";
 import { log } from "@/lib/log";
+import { withRequestId } from "@/lib/request-id";
 
 const noStore = { "Cache-Control": "no-store" };
 
 /** Bookie calls this after an Organizer changes something the site shows. */
-export async function POST(request: Request) {
+export function POST(request: Request) {
+  return withRequestId(request, () => revalidate(request));
+}
+
+async function revalidate(request: Request) {
   const settings = revalidationSettings();
   if (!settings) {
     log.error("concerts.revalidation_not_configured");
@@ -40,6 +45,7 @@ export async function POST(request: Request) {
   }
 
   refreshConcerts();
+  log.info("concerts.revalidation_requested");
 
   return new Response(null, { status: 204, headers: noStore });
 }
