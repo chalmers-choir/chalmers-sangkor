@@ -11,7 +11,7 @@ import { mediaStore, uploadPathname } from "./store";
 import { presignUpload, privateStorage } from "./storage";
 
 export function library() {
-  return mediaStore(serverDatabase(), privateStorage);
+  return mediaStore(serverDatabase(), privateStorage, log);
 }
 
 export async function ownerImages(headers: Headers) {
@@ -20,8 +20,9 @@ export async function ownerImages(headers: Headers) {
 }
 
 export async function ownerMediaWrite(request: Request) {
-  await requireWebsiteOwner(request.headers);
+  const owner = await requireWebsiteOwner(request.headers);
   if (!isSameOrigin(request)) throw new AdminAccessError(403);
+  return owner;
 }
 
 export function mediaFailure(error: unknown) {
@@ -80,8 +81,13 @@ export async function deliverImage(
     headers.set("ETag", result.blob.etag);
     headers.set("Content-Type", result.contentType);
     headers.set("Content-Disposition", "inline");
-    if (result.statusCode !== 200 && result.statusCode !== 304)
+    if (result.statusCode !== 200 && result.statusCode !== 304) {
+      log.error("media.delivery_failed", {
+        imageId: id,
+        status: result.statusCode,
+      });
       return new Response(null, { status: 502, headers });
+    }
     if (!preview)
       headers.set(
         "Cache-Control",

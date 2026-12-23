@@ -1,3 +1,5 @@
+import { log } from "@/lib/log";
+
 import { PublicationError } from "./store";
 
 export type RefreshOutcome<State> =
@@ -22,7 +24,8 @@ export async function settlePublication<
 
   try {
     await store.refresh(id, invalidate);
-  } catch {
+  } catch (error) {
+    log.error("content.refresh_failed", { contentId: id, err: error });
     // The pending revision is durable. A concurrent refresh may already have cleared it.
   }
 
@@ -35,6 +38,7 @@ export async function settlePublication<
   } catch (error) {
     if (!commit && error instanceof PublicationError && error.status === 404)
       throw error;
+    log.error("content.status_unknown", { contentId: id, err: error });
     return { refreshStatus: "unknown" };
   }
 }

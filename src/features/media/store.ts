@@ -1,4 +1,5 @@
 import { and, eq, or, sql, type SQLWrapper } from "drizzle-orm";
+import type { log as serverLog } from "@/lib/log";
 import sharp from "sharp";
 import { choirs } from "@/content/site";
 import { media, mediaVersions, publicationUnits } from "@/db/schema";
@@ -83,7 +84,12 @@ export function uploadPathname(id: string) {
   return `uploads/${id}`;
 }
 
-export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
+/** `log` is passed in because Node.js, which runs the browser tests, can't load the logging package. */
+export function mediaStore(
+  db: PublicationDatabase,
+  storage: ImageStorage,
+  log: Pick<typeof serverLog, "warn" | "error"> = console,
+) {
   return {
     async prepare(
       input: {
@@ -273,8 +279,9 @@ export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
           .where(eq(mediaVersions.id, id));
       });
       if (storage.put && storage.del)
-        await storage.del(uploadPathname(id)).catch(() => {
-          /* A leftover upload is never served; the next cleanup can retry. */
+        await storage.del(uploadPathname(id)).catch((error: unknown) => {
+          // A leftover upload is never served; the next cleanup can retry.
+          log.warn("media.upload_not_deleted", { imageId: id, err: error });
         });
     },
     async list(): Promise<LibraryImage[]> {
@@ -378,8 +385,9 @@ export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
           if (!storage.del) throw new Error("Storage cleanup unavailable");
           await storage.del(row.pathname);
           cleanupComplete = true;
-        } catch {
-          /* Retain the server-owned key for an authorized retry. */
+        } catch (error) {
+          // Retain the server-owned key for an authorized retry.
+          log.error("media.not_deleted", { imageId: id, err: error });
         }
         await tx
           .update(mediaVersions)

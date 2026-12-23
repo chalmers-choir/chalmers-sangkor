@@ -1,6 +1,7 @@
 import type { ImageProps } from "next/image";
 import { Suspense } from "react";
 import { SoftImage } from "@/components/SoftImage";
+import { log } from "@/lib/log";
 import { cacheLife, cacheTag } from "next/cache";
 import sharp from "sharp";
 import { imageVersion } from "@/features/media/contract";
@@ -22,7 +23,8 @@ async function publishedPlaceholder(id: string) {
       .webp({ quality: 35 })
       .toBuffer();
     return `data:image/webp;base64,${image.toString("base64")}`;
-  } catch {
+  } catch (error) {
+    log.warn("media.placeholder_failed", { imageId: id, err: error });
     // A temporary storage failure must not take the whole page down.
     cacheLife({ stale: 0, revalidate: 30, expire: 60 });
     return undefined;

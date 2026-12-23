@@ -2,6 +2,8 @@ import { fetchWithRequestId } from "@chalmers-choir/logging";
 import { createRemoteJWKSet, customFetch, errors, jwtVerify } from "jose";
 import { z } from "zod";
 
+import { log } from "@/lib/log";
+
 export const revalidationScope = "api:website.revalidate";
 
 export type RevalidationSettings = {
@@ -54,7 +56,10 @@ export async function authorizeRevalidation(
   settings: RevalidationSettings,
 ): Promise<"allowed" | "unauthorized" | "forbidden"> {
   const token = authorization?.match(/^Bearer ([^\s]+)$/i)?.[1];
-  if (!token) return "unauthorized";
+  if (!token) {
+    log.warn("concerts.revalidation_refused", { reason: "missing_token" });
+    return "unauthorized";
+  }
 
   const issuer = withoutTrailingSlash(settings.issuer);
   const keys = await hubKeys(issuer);
@@ -67,10 +72,18 @@ export async function authorizeRevalidation(
     });
     scope = payload.scope;
   } catch (error) {
-    if (error instanceof errors.JOSEError) return "unauthorized";
+    if (error instanceof errors.JOSEError) {
+      log.warn("concerts.revalidation_refused", {
+        reason: "invalid_token",
+        err: error,
+      });
+      return "unauthorized";
+    }
     throw error;
   }
 
   const scopes = typeof scope === "string" ? scope.split(" ") : [];
-  return scopes.includes(revalidationScope) ? "allowed" : "forbidden";
+  if (scopes.includes(revalidationScope)) return "allowed";
+  log.warn("concerts.revalidation_refused", { reason: "missing_scope" });
+  return "forbidden";
 }

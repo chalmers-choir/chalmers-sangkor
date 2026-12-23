@@ -82,15 +82,21 @@ Every 5 minutes, the deployed site also checks its public address, the image sto
 
 The app logs one JSON object per line to standard output, in the [format all CSK apps share](https://github.com/chalmers-choir/.github/blob/main/docs/application-contract.md). Each request Next.js answers is logged as `request.completed` with its `route`, `status` and `durationMs`, except static files, resized images and health checks that succeed, and redirects to the sign-in page. A page visit can cause several, since Next.js also fetches the pages that visible links lead to. For problems, search for the `msg`:
 
-| `msg`                                                                          | What to do                                                                               |
-| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `concerts.bookie_unavailable`                                                  | Check Bookie. The site is showing its [saved copy](integrations.md#when-bookie-is-down). |
-| `concerts.bookie_not_configured`                                               | Set `BOOKIE_URL`                                                                         |
-| `concerts.snapshot_not_saved`, `…_not_read`                                    | Check that migration 0010 has run (`db status`)                                          |
-| `concerts.revalidation_not_configured`                                         | Set `REVALIDATION_TOKEN_ISSUER`                                                          |
-| `auth.hub_unavailable`, `auth.hub_sign_in_failed`, `auth.hub_keys_unavailable` | Check Hub, the issuer and the client's secret                                            |
-| `auth.sign_in_denied`                                                          | For `hub`, the user lacks the website role. For `code`, it was wrong, used or expired.   |
-| `media.operation_failed`                                                       | Check the bucket, its key and CORS                                                       |
+| `msg`                                       | What to do                                                                                             |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `concerts.bookie_unavailable`               | Check Bookie. The site is showing its [saved copy](integrations.md#when-bookie-is-down).               |
+| `concerts.bookie_not_configured`            | Set `BOOKIE_URL`                                                                                       |
+| `concerts.snapshot_not_saved`, `…_not_read` | Check that migration 0010 has run (`db status`)                                                        |
+| `concerts.revalidation_not_configured`      | Set `REVALIDATION_TOKEN_ISSUER`                                                                        |
+| `request.failed`                            | Read the error in the entry. `route` says where it happened                                            |
+| `auth.sign_in_failed`                       | Read `reason`. For `start_failed` and `exchange_failed`, check Hub, the issuer and the client's secret |
+| `auth.hub_keys_unavailable`                 | Check Hub                                                                                              |
+| `concerts.revalidation_refused`             | Read `reason`, then check the Hub settings in Bookie and here                                          |
+| `content.refresh_failed`                    | The change is saved, but public pages may show the old version. Refresh from the editor                |
+| `auth.sign_in_denied`                       | For `hub`, the user lacks the website role. For `code`, it was wrong, used or expired.                 |
+| `media.operation_failed`                    | Check the bucket, its key and CORS                                                                     |
+
+Sign-ins, and changes to pages and images, are logged with IDs only, such as `content.published` and `media.uploaded`.
 
 After a rollout, open the front page and check that images load.
 
