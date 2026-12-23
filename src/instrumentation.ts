@@ -6,6 +6,8 @@ export async function register() {
     return;
   const { startupReport } = await import("../scripts/features");
   const { log } = await import("./lib/log");
+  const { logRequests } = await import("./lib/request-log");
+  logRequests(log);
   log.info("app.started", {
     features: startupReport(process.env),
   });

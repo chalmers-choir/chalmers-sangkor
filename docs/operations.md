@@ -80,7 +80,7 @@ Only someone with access to the container can issue a code. The log records each
 
 Every 5 minutes, the deployed site also checks its public address, the image storage, Hub sign-in and Bookie and logs each result as `feature.checked`, with a `reason` when it failed. The [health page in Grafana](https://github.com/chalmers-choir/csk-infra/blob/main/docs/observability.md#dashboards) shows them for every app. These checks never affect `/api/health/`.
 
-The app logs one JSON object per line to standard output, in the [format all CSK apps share](https://github.com/chalmers-choir/.github/blob/main/docs/application-contract.md). Search for the `msg`:
+The app logs one JSON object per line to standard output, in the [format all CSK apps share](https://github.com/chalmers-choir/.github/blob/main/docs/application-contract.md). Each request Next.js answers is logged as `request.completed` with its `route`, `status` and `durationMs`, except static files, resized images and health checks that succeed, and redirects to the sign-in page. A page visit can cause several, since Next.js also fetches the pages that visible links lead to. For problems, search for the `msg`:
 
 | `msg`                                                                          | What to do                                                                               |
 | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
