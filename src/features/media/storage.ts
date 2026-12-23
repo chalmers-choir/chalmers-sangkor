@@ -7,7 +7,6 @@ import {
   S3ServiceException,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { CheckError } from "@chalmers-choir/maintenance/checks";
 
 // The site's private bucket on the CSK storage service (S3-compatible; csk-infra ADR 1).
 // This is the entire storage boundary; tests replace storage, never authorization.
@@ -42,16 +41,9 @@ function s3() {
 /** Rejects when the bucket can't be read with the site's key. */
 export async function checkStorage(abortSignal?: AbortSignal) {
   const { client, bucket } = s3();
-  try {
-    await client.send(
-      new ListObjectsV2Command({ Bucket: bucket, MaxKeys: 1 }),
-      { abortSignal },
-    );
-  } catch (error) {
-    // The name is S3's error code, such as NoSuchBucket.
-    if (error instanceof S3ServiceException) throw new CheckError(error.name);
-    throw error;
-  }
+  await client.send(new ListObjectsV2Command({ Bucket: bucket, MaxKeys: 1 }), {
+    abortSignal,
+  });
 }
 
 const status = (error: unknown) =>
