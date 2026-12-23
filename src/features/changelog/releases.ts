@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
+  getCurrentRelease,
   getReleaseHistory,
   validate,
   type Options,
@@ -34,14 +35,10 @@ function runningVersion() {
   return readFileSync(join(process.cwd(), "VERSION"), "utf8").trim();
 }
 
-/** Release notes up to the running version, newest first. */
-export function readReleases(
-  locale: Locale,
-  version = runningVersion(),
-  environment: Options["environment"] = currentEnvironment(),
-) {
+function readAnnouncements() {
   const directory = join(process.cwd(), "releases");
-  const releases = readdirSync(directory)
+
+  return readdirSync(directory)
     .filter((file) => file.endsWith(".json"))
     .map((file) =>
       validate(JSON.parse(readFileSync(join(directory, file), "utf8")), [
@@ -49,11 +46,19 @@ export function readReleases(
         "en",
       ]),
     );
+}
 
-  return getReleaseHistory(releases, {
-    version,
-    environment,
-    locale,
-    defaultLocale: "sv",
-  });
+/** The running version's release notes, and the history up to it, newest first. */
+export function readReleases(
+  locale: Locale,
+  version = runningVersion(),
+  environment: Options["environment"] = currentEnvironment(),
+) {
+  const releases = readAnnouncements();
+  const options = { version, environment, locale, defaultLocale: "sv" };
+
+  return {
+    current: getCurrentRelease(releases, options),
+    history: getReleaseHistory(releases, options),
+  };
 }
