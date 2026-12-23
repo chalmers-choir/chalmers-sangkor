@@ -6,7 +6,7 @@ How to configure, maintain and recover the website. Servers, deployment, secrets
 
 All settings are read when the container starts; restart it to change one. The same image runs in every environment. Each environment has its own database, bucket and `APP_ORIGIN`.
 
-The names follow the [application contract](https://github.com/chalmers-choir/.github/blob/main/docs/application-contract.md#configuration). `SITE_URL`, the former name of `APP_ORIGIN`, still works until every deployed stack is updated.
+The names follow the [application contract](https://github.com/chalmers-choir/.github/blob/main/docs/application-contract.md#configuration).
 
 | Setting                                                                | Required | Meaning                                                                    |
 | ---------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------- |
