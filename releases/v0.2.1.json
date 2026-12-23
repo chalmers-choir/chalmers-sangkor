@@ -1,0 +1,24 @@
+{
+  "version": "0.2.1",
+  "date": "2026-12-23",
+  "locales": {
+    "sv": {
+      "summary": "Bildbiblioteket förklarar nu varför en ny bild inte kan tas bort direkt.",
+      "changes": [
+        {
+          "title": "Ta bort nya bilder",
+          "description": "En bild som laddades upp för mindre än tio minuter sedan kan inte tas bort helt ännu. Nu ser du varför och från vilken tid du kan välja Slutför borttagningen."
+        }
+      ]
+    },
+    "en": {
+      "summary": "The image library now explains why a new image can’t be deleted right away.",
+      "changes": [
+        {
+          "title": "Deleting new images",
+          "description": "An image uploaded less than ten minutes ago can’t be fully deleted yet. You now see why, and from what time you can choose Slutför borttagningen."
+        }
+      ]
+    }
+  }
+}
