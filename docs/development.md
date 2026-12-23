@@ -36,20 +36,23 @@ bun run test
 
 `check` runs the type check, ESLint and Oxfmt. `test` runs every category below. Install a browser once with `bunx playwright install chromium`.
 
-| Command            | What it covers                                                                       | Needs Docker |
-| ------------------ | ------------------------------------------------------------------------------------ | ------------ |
-| `test:unit`        | Pure rules and component rendering (`tests/unit`)                                    | No           |
-| `test:lifecycle`   | The disposable database scripts                                                      | Yes          |
-| `test:integration` | Stores, images, owner commands and access checks against real PostgreSQL and storage | Yes          |
-| `test:smoke`       | A production build over HTTP: admin boundaries, every public page, Bookie outages    | Yes          |
-| `test:e2e`         | A production build in a browser, desktop and mobile (`tests/e2e`)                    | Yes          |
-| `test:server`      | The three above in one run, with one database and one build                          | Yes          |
+| Command            | What it covers                                                                                                                                | Needs Docker |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `test:unit`        | Pure rules and component rendering (`tests/unit`)                                                                                             | No           |
+| `test:lifecycle`   | The disposable database scripts                                                                                                               | Yes          |
+| `test:integration` | `test:lifecycle`, then stores, images, owner commands and access checks against real PostgreSQL and storage, and a production build over HTTP | Yes          |
+| `test:e2e`         | A production build in a browser, desktop and mobile (`tests/e2e`)                                                                             | Yes          |
+| `test:server`      | The last two in one run, with one database and one build                                                                                      | Yes          |
+
+To run a single stage, name it: `bun scripts/test-server.ts smoke`. The [shared CI](https://github.com/chalmers-choir/.github/blob/main/docs/continuous-integration.md) runs `check`, `test:unit`, `test:integration`, `test:e2e` and a build on every pull request, and again before a release.
 
 Each server stage makes its own database and removes it afterwards. The build goes to `.next-build`, so a running dev server keeps working. While you change only tests, skip the build with `bun run test:e2e --reuse-build`. Failed browser tests leave traces in `test-results/`.
 
-Two more checks run on their own:
+More checks run on their own:
 
 - `docker build -f deploy/Dockerfile -t choir-release-test .` and then `bun scripts/test-release.ts choir-release-test` run one image as two environments. CI does this on every pull request and before a release.
+- `bun run db:check` fails if the committed migrations are inconsistent. CI runs it.
+- `bun --env-file=.local/runtime.env run db:verify` checks that a database is migrated, and when concerts were last fetched from Bookie.
 - `bun run test:restore` rehearses a [database restore](operations.md#backup-and-restore), and `bun scripts/test-maintenance.ts` rehearses the maintenance menu on a fresh database. Run them when you change the schema or those commands.
 
 ### Writing tests
