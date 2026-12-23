@@ -1,0 +1,40 @@
+{
+  "version": "0.1.0",
+  "date": "2026-12-23",
+  "locales": {
+    "sv": {
+      "summary": "Konserterna visas även om Bookie ligger nere, och du ser vad som är nytt på webbplatsen.",
+      "changes": [
+        {
+          "title": "Konserter",
+          "description": "Om Bookie inte svarar visar webbplatsen de senast hämtade konserterna, även efter en omstart."
+        },
+        {
+          "title": "Nytt på webbplatsen",
+          "description": "Efter en uppdatering visar översikten en kort sammanfattning av vad som har ändrats. Du kan läsa den på svenska eller engelska."
+        },
+        {
+          "title": "Kom igång",
+          "description": "Om kontaktuppgifterna saknas visas knappen Importera och publicera på översikten. Den lägger in webbplatsens ursprungliga bilder och publicerar det innehåll som saknas. Befintliga sidor och utkast bevaras."
+        }
+      ]
+    },
+    "en": {
+      "summary": "Concerts stay visible when Bookie is down, and you can see what’s new on the website.",
+      "changes": [
+        {
+          "title": "Concerts",
+          "description": "If Bookie doesn’t respond, the website shows the most recently fetched concerts, even after a restart."
+        },
+        {
+          "title": "What’s new",
+          "description": "After an update, the overview shows a short summary of what has changed. You can read it in Swedish or English."
+        },
+        {
+          "title": "Getting started",
+          "description": "If contact details are missing, choose Importera och publicera on the overview. This imports the original images and publishes missing content while preserving existing pages and drafts."
+        }
+      ]
+    }
+  }
+}
