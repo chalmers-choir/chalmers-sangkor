@@ -27,7 +27,7 @@ export async function announcementAction(
 }
 
 export async function reloadAnnouncement(id: string) {
-  return ownerAnnouncement(await headers(), id);
+  return adminAction(async () => ownerAnnouncement(await headers(), id));
 }
 
 export async function createAnnouncementAction(input: {

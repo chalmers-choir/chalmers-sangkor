@@ -1,34 +1,13 @@
 import { expect, test } from "bun:test";
-import { readFile } from "node:fs/promises";
 
-import { createDatabase } from "../../src/db/client";
 import { imageAddress } from "../../src/features/media/contract";
-import { privateStorage } from "../../src/features/media/storage";
-import { mediaStore } from "../../src/features/media/store";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
+import { contentActions } from "../support/content-actions";
+import { libraryImage } from "../support/library-image";
 import { signInOwner } from "./owner-session";
 
 const base = process.env.SITE_URL!;
-
-async function libraryImage(alt: string, credit: string) {
-  const connection = createDatabase(process.env.DATABASE_URL!);
-  try {
-    const library = mediaStore(connection.db, privateStorage);
-    const bytes = await readFile("scripts/media-import/christmas-concert.webp");
-    const prepared = await library.prepare({
-      alt,
-      credit,
-      contentType: "image/webp",
-      size: bytes.length,
-    });
-    await privateStorage.put(prepared.pathname, bytes, "image/webp");
-    await library.complete(prepared.id, prepared.pathname);
-    return imageAddress(prepared.id);
-  } finally {
-    await connection.close();
-  }
-}
 
 function text(words: string) {
   return { type: "paragraph", content: [{ type: "text", text: words }] };
@@ -40,21 +19,16 @@ async function html(path: string) {
 }
 
 test("an Announcement stays private until published, then lives at its own address and on the front page", async () => {
-  expect((await fetch(`${base}/api/admin/announcements/`)).status).toBe(401);
-
   const cookie = await signInOwner();
-  const headers = {
-    "Content-Type": "application/json",
-    Origin: base,
-    Cookie: cookie,
-  };
+  const owner = contentActions({ base, cookie });
   const create = (title: string, slug: string) =>
-    fetch(`${base}/api/admin/announcements/`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ title, slug }),
-    });
+    owner.createAnnouncement({ title, slug });
 
+  const denied = await contentActions({ base }).createAnnouncement({
+    title: "Utan inloggning",
+    slug: "utan-inloggning",
+  });
+  expect(denied.status).toBe(307);
   expect((await create("Konserter", "konserter")).status).toBe(422);
   const slug = `jubileum-${Date.now()}`;
   const created = await create("Jubileumsfest", slug);
@@ -62,20 +36,17 @@ test("an Announcement stays private until published, then lives at its own addre
   const { id } = await created.json();
   expect((await create("Samma adress", slug)).status).toBe(422);
 
-  const path = `${base}/api/admin/announcements/${id}/`;
-  const read = async () => (await fetch(path, { headers })).json();
+  const read = async () => (await owner.read(`announcements/${id}`)).json();
   const act = (operation: string, expected: number, content?: unknown) =>
-    fetch(path, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ operation, expected, content }),
-    });
+    owner.write(`announcements/${id}`, { operation, expected, content });
 
   let state = await read();
   expect((await act("publish", state.version)).status).toBe(422);
   expect((await html(`/${slug}/`)).status).toBe(404);
 
-  const photo = await libraryImage("Sångare på jubileet", "Jubileumsfotograf");
+  const photo = imageAddress(
+    await libraryImage("Sångare på jubileet", "Jubileumsfotograf"),
+  );
   const body = {
     type: "doc",
     content: [
@@ -117,13 +88,9 @@ test("an Announcement stays private until published, then lives at its own addre
   expect((await html("/")).body).not.toContain(`href="/${slug}/"`);
   expect((await html(`/${slug}/`)).status).toBe(200);
 
-  const removed = await fetch(path, {
-    method: "DELETE",
-    headers,
-    body: JSON.stringify({ expected: (await read()).version }),
-  });
+  const removed = await owner.deleteAnnouncement(id, (await read()).version);
   expect(removed.status).toBe(200);
   expect((await html(`/${slug}/`)).status).toBe(404);
-  expect((await fetch(path, { headers })).status).toBe(404);
+  expect((await owner.read(`announcements/${id}`)).status).toBe(404);
   expect((await fetch(base + photo)).status).toBe(404);
 });

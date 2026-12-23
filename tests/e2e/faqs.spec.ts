@@ -1,13 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { adminNavigationLink } from "./admin-navigation";
-import { signIn } from "./sign-in";
+import { ownerContent, signIn } from "./sign-in";
 test("owner edits, orders, previews, publishes FAQs", async ({
   page,
 }, info) => {
   await page.goto("/admin/login/");
   await signIn(page);
   await (await adminNavigationLink(page, "Vanliga frågor")).click();
-  const baseline = await (await page.request.get("/api/admin/faqs/")).json();
+  const owner = await ownerContent(page);
+  const baseline = await (await owner.read("faqs")).json();
   const question = `Fråga ${info.project.name} ${Date.now()}?`;
   await page.getByRole("button", { name: "Lägg till fråga" }).click();
   const added = page.locator(".faq-editor-card").last();

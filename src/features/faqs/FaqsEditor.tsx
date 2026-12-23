@@ -16,12 +16,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { rehearsalFaqId, type Faq } from "@/features/faqs/contract";
 import type { ownerFaqs } from "@/features/faqs/server";
 
-import { faqsAction } from "./actions";
+import { faqsAction, reloadFaqs } from "./actions";
 
 type State = Awaited<ReturnType<typeof ownerFaqs>>;
 
 export function FaqsEditor({ initial }: { initial: State }) {
-  const editor = usePublicationEditor(initial, "/api/admin/faqs/", faqsAction);
+  const editor = usePublicationEditor(initial, reloadFaqs, faqsAction);
   const { draft, setDraft, pending } = editor;
   const [openIds, setOpenIds] = useState<string[]>([]);
 

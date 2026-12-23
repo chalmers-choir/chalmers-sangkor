@@ -12,5 +12,7 @@ export async function bannerAction(request: PublicationRequest) {
 }
 
 export async function reloadBanner() {
-  return ownerBanner(await headers(), { initialize: false });
+  return adminAction(async () =>
+    ownerBanner(await headers(), { initialize: false }),
+  );
 }

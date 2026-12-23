@@ -3,11 +3,24 @@ import { expect, test } from "bun:test";
 import { readReleases } from "@/features/changelog/releases";
 import { announcementSlug } from "@/features/announcements/contract";
 
-test("owner history includes bilingual releases in reverse date order", () => {
-  const releases = readReleases();
-  expect(releases.length).toBeGreaterThan(0);
-  const dates = releases.map((entry) => entry.date);
-  expect(dates).toEqual([...dates].sort().reverse());
+const versions = (...args: Parameters<typeof readReleases>) =>
+  readReleases(...args).map((release) => release.version);
+
+test("release history is bilingual and newest first", () => {
+  expect(versions("sv", "0.0.6", "production")).toEqual(["0.0.3", "0.0.1"]);
+
+  const [english] = readReleases("en", "0.0.6", "production");
+  const [swedish] = readReleases("sv", "0.0.6", "production");
+  expect(english.locale).toBe("en");
+  expect(english.summary).not.toBe(swedish.summary);
+});
+
+test("a release candidate shows only where it runs, never in production", () => {
+  const candidate = "0.0.7-beta.1";
+
+  expect(versions("sv", candidate, "staging")[0]).toBe(candidate);
+  expect(versions("sv", candidate, "production")).not.toContain(candidate);
+  expect(versions("sv", "0.0.7", "staging")).not.toContain(candidate);
 });
 
 test("announcements cannot take the changelog address", () => {

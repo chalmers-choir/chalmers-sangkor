@@ -8,23 +8,31 @@ import {
 } from "../src/db/schema";
 import { cliIssuer, issueSignInCode } from "../src/lib/auth/credentials";
 
-const usage = "Usage: bun run owner create|sign-in-code|revoke-sessions email";
+const usage =
+  "Usage: bun run owner create|sign-in-code|revoke-sessions email, or bun run owner revoke-all-sessions";
 const [action, rawEmail, ...extra] = process.argv.slice(2);
 try {
+  const everyone = action === "revoke-all-sessions";
   if (
-    !["create", "sign-in-code", "revoke-sessions"].includes(action) ||
-    !rawEmail ||
-    extra.length
+    !everyone &&
+    (!["create", "sign-in-code", "revoke-sessions"].includes(action) ||
+      !rawEmail)
   )
     throw new Error(usage);
-  const email = rawEmail.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+  if (extra.length || (everyone && rawEmail)) throw new Error(usage);
+  const email = everyone ? "" : rawEmail.trim().toLowerCase();
+  if (!everyone && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
     throw new Error("A valid owner email is required.");
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required.");
   const { db, close } = createDatabase(process.env.DATABASE_URL);
   try {
     const message = await db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(739861201)`);
+      if (everyone) {
+        await tx.delete(adminSession);
+        await tx.delete(adminSignInCode);
+        return "All admin sessions and sign-in codes revoked.";
+      }
       const [owner] = await tx
         .select({
           id: adminActor.id,

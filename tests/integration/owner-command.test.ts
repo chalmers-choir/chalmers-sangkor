@@ -2,6 +2,10 @@ import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 import { expect, test } from "bun:test";
 
+import { createDatabase } from "../../src/db/client";
+import { adminActor, adminSession } from "../../src/db/schema";
+import { startSession } from "../../src/lib/auth/credentials";
+
 async function owner(...args: string[]) {
   const child = Bun.spawn(["bun", "scripts/owner.ts", ...args], {
     stdout: "pipe",
@@ -35,10 +39,33 @@ test("setup refuses a second owner, and codes and revocation refuse an unrelated
   }
 });
 
+test("every administrator can be signed out at once, including those from Hub", async () => {
+  const { db, close } = createDatabase(process.env.DATABASE_URL!);
+  try {
+    const [actor] = await db
+      .insert(adminActor)
+      .values({
+        providerIssuer: "https://hub.example.test/api/auth",
+        providerSubject: crypto.randomUUID(),
+        displayName: "Hub admin",
+      })
+      .returning({ id: adminActor.id });
+    await startSession(db, actor.id, { hubAuthorized: true });
+
+    const { status, output } = await owner("revoke-all-sessions");
+    expect(status, output).toBe(0);
+    expect(await db.select().from(adminSession)).toEqual([]);
+  } finally {
+    await close();
+  }
+});
+
 test("the command rejects unknown actions and extra arguments", async () => {
   for (const args of [
     ["reset-password", "owner@example.test"],
     ["sign-in-code", "owner@example.test", "--password-stdin"],
+    ["revoke-all-sessions", "owner@example.test"],
+    ["revoke-sessions"],
   ]) {
     const { status, output } = await owner(...args);
     expect(status).toBe(1);

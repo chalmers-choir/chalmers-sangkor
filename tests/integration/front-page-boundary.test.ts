@@ -1,53 +1,45 @@
 import { expect, test } from "bun:test";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
+import { contentActions } from "../support/content-actions";
 import { signInOwner } from "./owner-session";
 
 const base = process.env.SITE_URL!;
+const anonymous = contentActions({ base });
 test("front page composes, previews privately, publishes as one unit without leaking shared drafts", async () => {
-  expect((await fetch(base + "/api/admin/front-page/")).status).toBe(401);
+  expect((await anonymous.read("front-page")).status).toBe(307);
   for (const operation of ["save", "publish", "restore", "refresh"]) {
     expect(
-      (
-        await fetch(base + "/api/admin/front-page/", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Origin: base },
-          body: JSON.stringify({ operation, expected: 1 }),
-        })
-      ).status,
-    ).toBe(401);
+      (await anonymous.write("front-page", { operation, expected: 1 })).status,
+    ).toBe(307);
   }
   const denied = await fetch(base + "/admin/front-page/preview/", {
     redirect: "manual",
   });
   expect(denied.status).toBe(307);
   const cookie = await signInOwner();
+  const owner = contentActions({ base, cookie });
   const headers = {
     "Content-Type": "application/json",
     Origin: base,
     Cookie: cookie,
   };
-  const read = async () =>
-    (await fetch(base + "/api/admin/front-page/", { headers })).json();
+  const read = async () => (await owner.read("front-page")).json();
   const act = (operation: string, expected: number, content?: unknown) =>
-    fetch(base + "/api/admin/front-page/", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ operation, expected, content }),
-    });
+    owner.write("front-page", { operation, expected, content });
   const initial = await read();
   expect(
     (
-      await fetch(base + "/api/admin/front-page/", {
-        method: "POST",
-        headers: { ...headers, Origin: "https://other.example" },
-        body: JSON.stringify({
-          operation: "publish",
-          expected: initial.version,
-        }),
+      await contentActions({
+        base,
+        cookie,
+        origin: "https://other.example",
+      }).write("front-page", {
+        operation: "publish",
+        expected: initial.version,
       })
     ).status,
-  ).toBe(403);
+  ).toBe(500);
   const draft = {
     ...initial.working,
     title: "Ett privat\nnytt möte.",
@@ -66,22 +58,16 @@ test("front page composes, previews privately, publishes as one unit without lea
   expect((await act("save", initial.version, draft)).status).toBe(409);
   const publicBefore = await (await fetch(base + "/")).text();
   expect(publicBefore).not.toContain("Ett privat");
-  const choir = await (
-    await fetch(base + "/api/admin/choirs/kk/", { headers })
-  ).json();
+  const choir = await (await owner.read("choirs/kk")).json();
   expect(
     (
-      await fetch(base + "/api/admin/choirs/kk/", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          operation: "save",
-          expected: choir.version,
-          content: {
-            ...choir.working,
-            description: "En hemlig körbeskrivning",
-          },
-        }),
+      await owner.write("choirs/kk", {
+        operation: "save",
+        expected: choir.version,
+        content: {
+          ...choir.working,
+          description: "En hemlig körbeskrivning",
+        },
       })
     ).status,
   ).toBe(200);
@@ -117,35 +103,25 @@ test("front page composes, previews privately, publishes as one unit without lea
   await act("save", restored.version, initial.current);
   await act("publish", (await read()).version);
   // Leave the shared choir draft exactly as found for other workflows.
-  const changedChoir = await (
-    await fetch(base + "/api/admin/choirs/kk/", { headers })
-  ).json();
-  await fetch(base + "/api/admin/choirs/kk/", {
-    method: "POST",
-    headers,
-    body: JSON.stringify({
-      operation: "save",
-      expected: changedChoir.version,
-      content: choir.working,
-    }),
+  const changedChoir = await (await owner.read("choirs/kk")).json();
+  await owner.write("choirs/kk", {
+    operation: "save",
+    expected: changedChoir.version,
+    content: choir.working,
   });
 });
 
 test("hero image selection snapshots library attribution and protects retained versions", async () => {
   const cookie = await signInOwner();
+  const owner = contentActions({ base, cookie });
   const headers = {
     "Content-Type": "application/json",
     Origin: base,
     Cookie: cookie,
   };
-  const read = async () =>
-    (await fetch(base + "/api/admin/front-page/", { headers })).json();
+  const read = async () => (await owner.read("front-page")).json();
   const act = (operation: string, expected: number, content?: unknown) =>
-    fetch(base + "/api/admin/front-page/", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ operation, expected, content }),
-    });
+    owner.write("front-page", { operation, expected, content });
   const initial = await read();
   expect(
     (

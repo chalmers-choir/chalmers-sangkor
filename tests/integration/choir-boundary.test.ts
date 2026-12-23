@@ -1,30 +1,22 @@
 import { expect, test } from "bun:test";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
+import { contentActions } from "../support/content-actions";
 import { signInOwner } from "./owner-session";
 
 const base = process.env.SITE_URL!;
+const anonymous = contentActions({ base });
 test("subchoirs keep drafts private and publish independently", async () => {
-  expect((await fetch(base + "/api/admin/choirs/kk/")).status).toBe(401);
+  expect((await anonymous.read("choirs/kk")).status).toBe(307);
   const cookie = await signInOwner();
-  const headers = {
-    "Content-Type": "application/json",
-    Origin: base,
-    Cookie: cookie,
-  };
-  const read = async (id: string) =>
-    (await fetch(`${base}/api/admin/choirs/${id}/`, { headers })).json();
+  const owner = contentActions({ base, cookie });
+  const read = async (id: string) => (await owner.read(`choirs/${id}`)).json();
   const act = async (
     id: string,
     operation: string,
     expected: number,
     content?: unknown,
-  ) =>
-    fetch(`${base}/api/admin/choirs/${id}/`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ operation, expected, content }),
-    });
+  ) => owner.write(`choirs/${id}`, { operation, expected, content });
   const kk = await read("kk"),
     mk = await read("mk");
   const rehearsalDay = `Provrepetition ${Date.now()}`;

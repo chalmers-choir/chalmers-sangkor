@@ -127,3 +127,11 @@ export const mediaVersions = pgTable("media_version", {
     .notNull()
     .defaultNow(),
 });
+
+// Derived from Bookie, which owns Concerts: the last feed that validated, per
+// Bookie origin. Read only while Bookie cannot be reached.
+export const bookieFeedSnapshots = pgTable("bookie_feed_snapshot", {
+  origin: text("origin").primaryKey(),
+  concerts: jsonb("concerts").notNull(),
+  syncedAt: timestamp("synced_at", { withTimezone: true }).notNull(),
+});

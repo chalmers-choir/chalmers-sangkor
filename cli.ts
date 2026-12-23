@@ -22,7 +22,7 @@ const commands = [
   {
     group: "Database",
     id: "db status",
-    label: "Check migration markers (0008–0009)",
+    label: "Check migration markers (0008–0010)",
   },
   {
     group: "Maintenance",
@@ -47,6 +47,12 @@ const commands = [
     id: "owner revoke-sessions",
     label: "Revoke sessions and codes",
     effect: "Sign the owner out on all devices and revoke unused codes",
+  },
+  {
+    group: "Owner",
+    id: "owner revoke-all-sessions",
+    label: "Revoke everyone's sessions",
+    effect: "Sign out every administrator, including those from CSK Hub",
   },
 ];
 type Command = (typeof commands)[number];
@@ -83,7 +89,7 @@ async function run(cmd: Command, email?: string) {
     }
     const owner = cmd.group === "Owner";
     const args = owner
-      ? ["scripts/owner.ts", cmd.id.split(" ")[1], email!]
+      ? ["scripts/owner.ts", cmd.id.split(" ")[1], ...(email ? [email] : [])]
       : [cmd.id === "db seed" ? "scripts/seed.ts" : "scripts/check-db.ts"];
     const child = Bun.spawn([process.execPath, ...args], {
       stdout: "inherit",
@@ -115,7 +121,10 @@ process.exitCode = await maintenance(
   target(),
   commands.map((cmd) => ({
     ...cmd,
-    argument: cmd.group === "Owner" ? ownerEmail : undefined,
+    argument:
+      cmd.group === "Owner" && cmd.id !== "owner revoke-all-sessions"
+        ? ownerEmail
+        : undefined,
     run: (email?: string) => run(cmd, email),
   })),
 );

@@ -1,6 +1,11 @@
 import { afterAll, expect, test } from "bun:test";
 
-import { page, restoreFeed, revalidate } from "../support/bookie-site";
+import {
+  hubToken,
+  page,
+  restoreFeed,
+  revalidate,
+} from "../support/bookie-site";
 
 // scripts/test-server.ts takes Bookie down and restarts the server before this
 // file runs: a cold instance that has never read the feed in this process.
@@ -8,7 +13,7 @@ import { page, restoreFeed, revalidate } from "../support/bookie-site";
 afterAll(restoreFeed, 90_000);
 
 test("a cold instance keeps the last Concerts while Bookie is down, even after a revalidation call", async () => {
-  expect(await revalidate()).toBe(204);
+  expect(await revalidate(await hubToken())).toBe(204);
 
   for (let visit = 0; visit < 3; visit++) {
     const ticketed = await page("/konserter/julkonsert-2026/");

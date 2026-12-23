@@ -4,6 +4,7 @@ import { $ } from "bun";
 import { originalFrontPage } from "../src/features/front-page/seed";
 import { defaultBanner } from "../src/features/banner/contract";
 import { newAnnouncement } from "../src/features/announcements/contract";
+import { contentActions } from "../tests/support/content-actions";
 
 const image = process.argv[2];
 assert(image, "Usage: bun scripts/test-release.ts <local image>");
@@ -136,34 +137,38 @@ async function verifyPublication(
     await $`docker exec ${app} bun scripts/owner.ts sign-in-code ${email}`.text();
   const code = /Sign-in code: (\S+)/.exec(output)?.[1];
   assert(code);
-  const headers = new Headers({
-    Origin: "http://release.test",
-    "Content-Type": "application/json",
+  const base = "http://release.test";
+  const login = await fetch(origin + "/api/admin/sign-in/", {
+    method: "POST",
+    headers: { Origin: base, "Content-Type": "application/json" },
+    body: JSON.stringify({ code }),
   });
-
-  async function post(path: string, body: unknown) {
-    const result = await fetch(origin + "/api/admin/" + path, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(body),
-    });
-    assert.equal(result.status, 200, path);
-    return result;
-  }
-  const login = await post("sign-in/", { code });
-  headers.set("Cookie", login.headers.getSetCookie()[0].split(";")[0]);
+  assert.equal(login.status, 200);
+  const owner = contentActions({
+    base: origin,
+    cookie: login.headers.getSetCookie()[0].split(";")[0],
+    manifest:
+      await $`docker exec ${app} cat .next/server/server-reference-manifest.json`.text(),
+  });
   const slug = "release-check";
-  const created = await post("announcements/", { title: "First title", slug });
-  const path = "announcements/" + (await created.json()).id + "/";
+  const created = await owner.createAnnouncement({
+    title: "First title",
+    slug,
+  });
+  assert.equal(created.status, 200);
+  const unit = `announcements/${(await created.json()).id}` as const;
 
   async function edit(operation: string, title?: string) {
-    const state = await (
-      await fetch(origin + "/api/admin/" + path, { headers })
-    ).json();
+    const state = await (await owner.read(unit)).json();
     const content = title
       ? { ...state.working, title, body: "Published text" }
       : undefined;
-    await post(path, { operation, expected: state.version, content });
+    const result = await owner.write(unit, {
+      operation,
+      expected: state.version,
+      content,
+    });
+    assert.equal(result.status, 200, operation);
   }
 
   async function verify(title?: string) {

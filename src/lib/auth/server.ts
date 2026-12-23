@@ -7,6 +7,7 @@ import {
   adminSignInCode,
   websiteAdministrator,
 } from "@/db/schema";
+import { log } from "@/lib/log";
 import {
   credentialDigest,
   isSessionToken,
@@ -102,7 +103,7 @@ export async function signInWithCode(input: string) {
   const code = normalizeSignInCode(input);
   if (!code) return null;
   const db = serverDatabase();
-  return db.transaction(async (tx) => {
+  const session = await db.transaction(async (tx) => {
     const [consumed] = await tx
       .delete(adminSignInCode)
       .where(
@@ -112,8 +113,15 @@ export async function signInWithCode(input: string) {
         ),
       )
       .returning({ actorId: adminSignInCode.actorId });
-    return consumed ? startSession(tx, consumed.actorId) : null;
+    if (!consumed) return null;
+    const started = await startSession(tx, consumed.actorId);
+    return { ...started, actorId: consumed.actorId };
   });
+
+  if (session)
+    log.audit("auth.signed_in", { method: "code", actorId: session.actorId });
+  else log.audit("auth.sign_in_denied", { method: "code" });
+  return session;
 }
 
 export async function signOut(headers: Headers) {

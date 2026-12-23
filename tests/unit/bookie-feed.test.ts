@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test";
 
-import { parseBookieFeed } from "../../src/features/concerts/feed";
+import {
+  bookieOrigin,
+  parseBookieFeed,
+} from "../../src/features/concerts/feed";
 import {
   bookieFeed,
   freeConcert,
@@ -94,4 +97,12 @@ test("a Free-entry Concert never carries a booking link, currency or prices", ()
     parseBookieFeed([{ ...free, prices: ticketed.prices }]),
   ).toThrow();
   expect(() => parseBookieFeed([{ ...ticketed, currency: null }])).toThrow();
+});
+
+test("a missing or malformed Bookie address is a settings error, not an outage", () => {
+  expect(bookieOrigin("https://bookie.example/path")).toBe(
+    "https://bookie.example",
+  );
+  for (const value of [undefined, "", "bookie.example", "ftp://bookie.example"])
+    expect(bookieOrigin(value)).toBeNull();
 });

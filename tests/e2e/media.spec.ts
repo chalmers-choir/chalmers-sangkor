@@ -3,28 +3,20 @@ import { readFile } from "node:fs/promises";
 import { createDatabase } from "../../src/db/client";
 import { mediaVersions } from "../../src/db/schema";
 import { eq } from "drizzle-orm";
+import { libraryImage } from "../support/library-image";
 import { adminNavigationLink } from "./admin-navigation";
-import { signIn } from "./sign-in";
+import { ownerContent, signIn } from "./sign-in";
 
 test("owner edits library metadata and selects an image for a contact", async ({
   page,
   browser,
 }, info) => {
+  const imageId = await libraryImage("Privat uppladdningsprov", "");
   await page.goto("/admin/login/");
   await signIn(page);
   await (await adminNavigationLink(page, "Bilder")).click();
-  const library = await (await page.request.get("/api/admin/media/")).json();
-  const selected = library.find(
-    (image: { id: string; alt: string }) =>
-      image.alt === "Privat uppladdningsprov" ||
-      image.alt.startsWith("Privat körbild"),
-  );
-  expect(
-    selected,
-    "an uploaded fixture is imported before browser tests",
-  ).toBeTruthy();
   const description = `Privat körbild ${info.project.name}`;
-  const row = page.locator(`[data-image-id="${selected.id}"]`);
+  const row = page.locator(`[data-image-id="${imageId}"]`);
   await row.getByRole("button", { name: /Redigera/ }).click();
   const card = page.getByRole("dialog", { name: "Redigera bild" });
   await card.getByLabel("Bildbeskrivning", { exact: true }).fill(description);
@@ -45,15 +37,15 @@ test("owner edits library metadata and selects an image for a contact", async ({
     baseURL: process.env.SITE_URL,
   });
   try {
-    expect(
-      (await anonymous.request.get(`/media/${selected.id}/`)).status(),
-    ).toBe(404);
+    expect((await anonymous.request.get(`/media/${imageId}/`)).status()).toBe(
+      404,
+    );
     await page.goto("/admin/contacts/");
     await page.getByRole("button", { name: "Redigera Bokning" }).click();
     const dialog = page.getByRole("dialog");
     const select = dialog.getByLabel("Bild ur bildbanken (valfritt)");
     await expect(select).toBeVisible();
-    await select.selectOption(`/media/${selected.id}/`);
+    await select.selectOption(`/media/${imageId}/`);
     await expect(dialog.locator(".image-select-preview")).toHaveJSProperty(
       "naturalWidth",
       1024,
@@ -76,7 +68,8 @@ test("owner chooses replacement deliberately, sees usage protection and confirms
   await page.goto("/admin/login/");
   await signIn(page);
   await (await adminNavigationLink(page, "Bilder")).click();
-  const before = await (await page.request.get("/api/admin/choirs/kk/")).json();
+  const owner = await ownerContent(page);
+  const before = await (await owner.read("choirs/kk")).json();
   const originalId = before.current.image.split("/")[2];
   const protectedRow = page.locator(`[data-image-id="${originalId}"]`);
   await protectedRow.getByRole("button", { name: /Redigera/ }).click();
@@ -159,10 +152,9 @@ test("owner chooses replacement deliberately, sees usage protection and confirms
   await expect(page.getByRole("status")).toContainText(
     "Publiceringen är sparad",
   );
-  expect(
-    (await (await page.request.get("/api/admin/choirs/kk/")).json()).current
-      .image,
-  ).toBe(`/media/${prepared.id}/`);
+  expect((await (await owner.read("choirs/kk")).json()).current.image).toBe(
+    `/media/${prepared.id}/`,
+  );
   // Publish the original image again to release the replacement.
   await page
     .getByLabel("Bild", { exact: true })

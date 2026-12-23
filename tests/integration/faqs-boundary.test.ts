@@ -1,25 +1,23 @@
 import { expect, test } from "bun:test";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
+import { contentActions } from "../support/content-actions";
 import { signInOwner } from "./owner-session";
 
 const base = process.env.SITE_URL!;
+const anonymous = contentActions({ base });
 test("FAQ drafts are private, ordered, reimportable and independently published", async () => {
-  expect((await fetch(base + "/api/admin/faqs/")).status).toBe(401);
+  expect((await anonymous.read("faqs")).status).toBe(307);
   const cookie = await signInOwner();
+  const owner = contentActions({ base, cookie });
   const headers = {
     "Content-Type": "application/json",
     Origin: base,
     Cookie: cookie,
   };
-  const read = async () =>
-    (await fetch(base + "/api/admin/faqs/", { headers })).json();
+  const read = async () => (await owner.read("faqs")).json();
   const act = async (operation: string, expected: number, content?: unknown) =>
-    fetch(base + "/api/admin/faqs/", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ operation, expected, content }),
-    });
+    owner.write("faqs", { operation, expected, content });
   const initial = await read();
   const draft = [...initial.working].reverse();
   draft[0] = { ...draft[0], question: "En ny privat fråga?" };
@@ -31,14 +29,9 @@ test("FAQ drafts are private, ordered, reimportable and independently published"
     await fetch(base + "/admin/faqs/preview/", { headers })
   ).text();
   expect(preview).toContain("En ny privat fråga?");
-  const choirUrl = base + "/api/admin/choirs/kk/";
-  const choir = await (await fetch(choirUrl, { headers })).json();
+  const choir = await (await owner.read("choirs/kk")).json();
   const choirAct = (operation: string, expected: number, content?: unknown) =>
-    fetch(choirUrl, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ operation, expected, content }),
-    });
+    owner.write("choirs/kk", { operation, expected, content });
   expect(
     (
       await choirAct("save", choir.version, {
@@ -50,7 +43,7 @@ test("FAQ drafts are private, ordered, reimportable and independently published"
   expect(
     await (await fetch(base + "/admin/faqs/preview/", { headers })).text(),
   ).not.toContain("Lördagar");
-  const choirDraft = await (await fetch(choirUrl, { headers })).json();
+  const choirDraft = await (await owner.read("choirs/kk")).json();
   expect((await choirAct("publish", choirDraft.version)).status).toBe(200);
   expect(await (await fetch(base + "/sok-till-koren/")).text()).toContain(
     "Lördagar",
@@ -58,7 +51,7 @@ test("FAQ drafts are private, ordered, reimportable and independently published"
   expect(
     await (await fetch(base + "/admin/faqs/preview/", { headers })).text(),
   ).toContain("Lördagar");
-  const choirPublished = await (await fetch(choirUrl, { headers })).json();
+  const choirPublished = await (await owner.read("choirs/kk")).json();
   expect((await choirAct("restore", choirPublished.version)).status).toBe(422);
   const saved = await read();
   const seed = Bun.spawn(["bun", "scripts/seed.ts"], {

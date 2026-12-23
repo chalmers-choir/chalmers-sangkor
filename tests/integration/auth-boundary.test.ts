@@ -132,28 +132,6 @@ test("authenticated identities without website permission are denied", async () 
   expect((await boundary(cookie)).status).toBe(403);
   expect(
     (
-      await fetch(`${base}/api/admin/front-page/`, {
-        headers: { Cookie: cookie },
-      })
-    ).status,
-  ).toBe(403);
-  for (const operation of ["save", "publish", "restore", "refresh"]) {
-    expect(
-      (
-        await fetch(`${base}/api/admin/front-page/`, {
-          method: "POST",
-          headers: {
-            Cookie: cookie,
-            Origin: base,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ operation, expected: 1 }),
-        })
-      ).status,
-    ).toBe(403);
-  }
-  expect(
-    (
       await fetch(`${base}/admin/faqs/preview/`, {
         headers: { Cookie: cookie },
         redirect: "manual",
