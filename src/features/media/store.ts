@@ -1,5 +1,5 @@
 import { and, eq, or, sql, type SQLWrapper } from "drizzle-orm";
-import { log } from "@/lib/log";
+import type { log as serverLog } from "@/lib/log";
 import sharp from "sharp";
 import { choirs } from "@/content/site";
 import { media, mediaVersions, publicationUnits } from "@/db/schema";
@@ -84,7 +84,12 @@ export function uploadPathname(id: string) {
   return `uploads/${id}`;
 }
 
-export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
+/** `log` is passed in because Node.js, which runs the browser tests, can't load the logging package. */
+export function mediaStore(
+  db: PublicationDatabase,
+  storage: ImageStorage,
+  log: Pick<typeof serverLog, "warn" | "error"> = console,
+) {
   return {
     async prepare(
       input: {

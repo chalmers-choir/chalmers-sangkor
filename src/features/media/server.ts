@@ -11,7 +11,7 @@ import { mediaStore, uploadPathname } from "./store";
 import { presignUpload, privateStorage } from "./storage";
 
 export function library() {
-  return mediaStore(serverDatabase(), privateStorage);
+  return mediaStore(serverDatabase(), privateStorage, log);
 }
 
 export async function ownerImages(headers: Headers) {
