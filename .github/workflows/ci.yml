@@ -1,44 +1,31 @@
-name: Check website
-
+name: CI
 on:
   pull_request:
   # Release calls this workflow for main pushes. PR checks run independently.
   workflow_call:
-
 permissions:
   contents: read
-
-concurrency:
-  group: checks-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: true
-
 jobs:
+  ci:
+    uses: chalmers-choir/.github/.github/workflows/app-ci.yml@357a3f814cd34f954bd2f01cb9cd3ff06305474b # unreleased
+    with:
+      integration: true
+      e2e: true
+
+  # Builds the image once and runs it as two environments.
   release-image:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: release-image-${{ github.event.pull_request.number || github.sha }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.5
+          bun-version-file: package.json
       - run: bun install --frozen-lockfile
       - run: docker build -f deploy/Dockerfile -t choir-release-test .
       - run: bun scripts/test-release.ts choir-release-test
-
-  check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.5
-      - run: bun install --frozen-lockfile
-      - run: bun run check
-      - run: bun run test:unit
-      - run: bunx playwright install --with-deps chromium
-      - run: bun run test:lifecycle
-      - run: bun run test:server
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: browser-failure-traces
-          path: test-results/
