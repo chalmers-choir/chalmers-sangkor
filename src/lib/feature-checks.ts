@@ -9,7 +9,6 @@ import { sql } from "drizzle-orm";
 import { serverDatabase } from "@/db/server";
 import { bookieOrigin } from "@/features/concerts/feed";
 import { checkStorage } from "@/features/media/storage";
-import { readAppOrigin } from "@/lib/app-origin";
 
 // Next.js may otherwise answer from its own cache.
 const init: RequestInit = { cache: "no-store" };
@@ -31,7 +30,7 @@ async function storageAnswers(signal: AbortSignal) {
 export function createFeatureChecks(
   env: Record<string, string | undefined>,
 ): Check[] {
-  const origin = readAppOrigin(env);
+  const origin = env.APP_ORIGIN;
   const bookie = bookieOrigin(env.BOOKIE_URL);
   const hub = env.OIDC_CLIENT_ID && env.OIDC_CLIENT_SECRET && env.OIDC_ISSUER;
   return [

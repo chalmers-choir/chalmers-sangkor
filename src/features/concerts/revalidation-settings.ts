@@ -1,6 +1,5 @@
 import "server-only";
 
-import { readAppOrigin } from "@/lib/app-origin";
 import type { RevalidationSettings } from "./revalidation";
 
 function isLoopback(url: URL) {
@@ -13,7 +12,7 @@ function isLoopback(url: URL) {
  */
 export function revalidationSettings(): RevalidationSettings | null {
   const issuer = URL.parse(process.env.REVALIDATION_TOKEN_ISSUER ?? "");
-  const site = URL.parse(readAppOrigin() ?? "");
+  const site = URL.parse(process.env.APP_ORIGIN ?? "");
   if (!issuer || !site) return null;
 
   // Plain http is only for a Hub on this machine, as in tests.

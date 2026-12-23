@@ -1,5 +1,3 @@
-import { readAppOrigin } from "../src/lib/app-origin";
-
 type Settings = Record<string, string | undefined>;
 
 const features = [
@@ -54,8 +52,7 @@ function valid(name: string, value: string) {
 }
 
 /** Configuration only. Do not include values or exceptions from URL parsing. */
-export function featureReport(settings: Settings) {
-  const env: Settings = { ...settings, APP_ORIGIN: readAppOrigin(settings) };
+export function featureReport(env: Settings) {
   return features
     .map(([label, ...keys]) => {
       const missing = keys.filter((key) => !env[key]);
@@ -71,11 +68,7 @@ export function featureReport(settings: Settings) {
 }
 
 /** The feature report by line. Throws when the site cannot run with these settings. */
-export function startupReport(settings: Settings) {
-  const env: Settings = {
-    ...settings,
-    APP_ORIGIN: readAppOrigin(settings),
-  };
+export function startupReport(env: Settings) {
   const required = [
     "DATABASE_URL",
     "APP_ORIGIN",
