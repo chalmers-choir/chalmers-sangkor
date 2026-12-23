@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 
 import { featureReport, startupReport } from "../../scripts/features";
 import { target } from "../../scripts/maintenance";
+import { readAppOrigin } from "../../src/lib/app-origin";
 
 test("feature diagnostics name missing and invalid settings without exposing values", () => {
   const report = featureReport({
@@ -27,7 +28,7 @@ test("Hub and revalidation are independently configured", () => {
   });
   expect(report).toContain("✓ Hub sign-in");
   expect(report).toContain("✗ Concert revalidation");
-  expect(report).toContain("missing REVALIDATION_TOKEN_ISSUER, SITE_URL");
+  expect(report).toContain("missing REVALIDATION_TOKEN_ISSUER, APP_ORIGIN");
 });
 
 test("the target label distinguishes production, staging and unknown hosts", () => {
@@ -60,7 +61,7 @@ function simpleMenu(input: string) {
     env: {
       ...process.env,
       DATABASE_URL: "invalid",
-      SITE_URL: "http://localhost",
+      APP_ORIGIN: "http://localhost",
     },
     timeout: 5000,
   });
@@ -94,7 +95,7 @@ test("closing simple input at confirmation exits safely", () => {
 test("startup requires storage and rejects malformed optional settings", () => {
   const env = {
     DATABASE_URL: "postgres://localhost/site",
-    SITE_URL: "https://site.example",
+    APP_ORIGIN: "https://site.example",
     S3_ENDPOINT: "https://s3.example",
     S3_BUCKET: "site",
     S3_ACCESS_KEY_ID: "id",
@@ -115,4 +116,16 @@ test("migration status is discoverable and fails closed without a database", () 
   });
   expect(result.exitCode).toBe(1);
   expect(result.stderr.toString()).toContain("DATABASE_URL is missing");
+});
+
+test("the site's origin under its former name still works", () => {
+  const former = { SITE_URL: "https://former.example" };
+  expect(readAppOrigin(former)).toBe("https://former.example");
+  expect(readAppOrigin({ ...former, APP_ORIGIN: "" })).toBe(
+    "https://former.example",
+  );
+  expect(readAppOrigin({ ...former, APP_ORIGIN: "https://site.example" })).toBe(
+    "https://site.example",
+  );
+  expect(featureReport(former)).toContain("✓ Public site");
 });

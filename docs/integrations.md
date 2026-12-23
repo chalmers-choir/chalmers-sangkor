@@ -7,7 +7,7 @@ The website depends on two other CSK apps. It signs owners in through **CSK Hub*
 Hub decides who may edit the website: active Hub Admins and current members of Webmästeriet. The website keeps no list of its own.
 
 1. Create a client in Hub under **Admin → OIDC clients**, one per environment. Turn on sign-in, **Basic profile** and **Website access control**.
-2. Register the callback `<SITE_URL>/api/admin/oidc/callback/`, with the final slash.
+2. Register the callback `<APP_ORIGIN>/api/admin/oidc/callback/`, with the final slash.
 3. Set `OIDC_ISSUER` (the exact `issuer` Hub shows, ending in `/api/auth`), `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`.
 
 At sign-in, Hub's UserInfo must contain `"admin"` in the claim `https://chalmerssangkor.se/claims/website-roles`. Without it, sign-in is denied. Unknown roles are ignored.
@@ -31,7 +31,7 @@ The feed is validated against `src/features/concerts/feed.ts`, cached, and fetch
 
 When an Organizer changes something, Bookie calls `POST /api/revalidate/concerts`. The next visit starts a refresh, and the change shows from the visit after.
 
-The call needs a Hub access token from Bookie's own client (client-credentials grant) with the scope `api:website.revalidate` and this site's `SITE_URL` origin as audience. In Hub, give Bookie's client that scope. In Bookie, set `CHOIR_WEBSITE_URL` to exactly the `SITE_URL` origin.
+The call needs a Hub access token from Bookie's own client (client-credentials grant) with the scope `api:website.revalidate` and this site's `APP_ORIGIN` origin as audience. In Hub, give Bookie's client that scope. In Bookie, set `CHOIR_WEBSITE_URL` to exactly the `APP_ORIGIN` origin.
 
 | Answer | Meaning                                                                   |
 | ------ | ------------------------------------------------------------------------- |

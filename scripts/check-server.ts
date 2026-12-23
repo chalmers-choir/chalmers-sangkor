@@ -1,6 +1,6 @@
 import { publicPaths } from "../src/content/site";
 
-const base = process.env.SITE_URL ?? "http://127.0.0.1:3012";
+const base = process.env.APP_ORIGIN ?? "http://127.0.0.1:3012";
 const errors: string[] = [];
 const pages = publicPaths;
 const checked = new Set<string>();

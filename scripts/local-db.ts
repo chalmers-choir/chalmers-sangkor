@@ -217,7 +217,7 @@ try {
       });
       await writeFile(
         join(root, "runtime.env"),
-        `CHOIR_DISPOSABLE_DATABASE=true\nDATABASE_URL=postgres://choir:${password}@127.0.0.1:${databasePort}/choir\nCHOIR_DEV_SIGN_IN=true\nSITE_URL=http://127.0.0.1:${appPort}\nPORT=${appPort}\n` +
+        `CHOIR_DISPOSABLE_DATABASE=true\nDATABASE_URL=postgres://choir:${password}@127.0.0.1:${databasePort}/choir\nCHOIR_DEV_SIGN_IN=true\nAPP_ORIGIN=http://127.0.0.1:${appPort}\nPORT=${appPort}\n` +
           (await startStorage(
             storageContainer,
             token,

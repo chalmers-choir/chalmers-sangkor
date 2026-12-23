@@ -49,7 +49,7 @@ test("login works without JavaScript and never puts the code in the URL", async 
 }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto(process.env.SITE_URL + "/admin/login/");
+  await page.goto(process.env.APP_ORIGIN + "/admin/login/");
   const submits: { url: string; method: string }[] = [];
   page.on("request", (request) => {
     if (request.isNavigationRequest())
@@ -61,7 +61,7 @@ test("login works without JavaScript and never puts the code in the URL", async 
   await expect(page).toHaveURL(/\/admin\/$/);
   expect(
     (
-      await context.request.get(process.env.SITE_URL + "/api/admin/session/")
+      await context.request.get(process.env.APP_ORIGIN + "/api/admin/session/")
     ).status(),
   ).toBe(200);
   expect(submits[0].method).toBe("POST");

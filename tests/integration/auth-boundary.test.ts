@@ -9,7 +9,7 @@ import {
   signInOwner,
 } from "./owner-session";
 
-const base = process.env.SITE_URL!;
+const base = process.env.APP_ORIGIN!;
 test("anonymous callers cannot read the owner administration boundary", async () => {
   const response = await fetch(`${base}/api/admin/session/`, {
     redirect: "manual",

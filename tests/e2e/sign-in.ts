@@ -21,7 +21,7 @@ export async function signIn(page: Page) {
 
 /** The editors' Server Actions with the page's session, for setup and checks. */
 export async function ownerContent(page: Page) {
-  const base = process.env.SITE_URL!;
+  const base = process.env.APP_ORIGIN!;
   const cookies = await page.context().cookies(base);
 
   return contentActions({

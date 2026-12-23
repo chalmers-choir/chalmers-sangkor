@@ -16,7 +16,7 @@ bun run local:media seed
 bun run local:media dev
 ```
 
-`local:up` starts a disposable PostgreSQL and image store and prints the site's port; the full address is `SITE_URL` in `.local/runtime.env`. Open it, go to `/admin/` and choose **Logga in som ägare** under **Utvecklingsinloggning**. No credentials are needed. `bun run local:down` removes everything again.
+`local:up` starts a disposable PostgreSQL and image store and prints the site's port; the full address is `APP_ORIGIN` in `.local/runtime.env`. Open it, go to `/admin/` and choose **Logga in som ägare** under **Utvecklingsinloggning**. No credentials are needed. `bun run local:down` removes everything again.
 
 Then read [Architecture](docs/architecture.md): it gives you the map of the code and follows one publish from click to page.
 

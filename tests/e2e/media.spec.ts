@@ -34,7 +34,7 @@ test("owner edits library metadata and selects an image for a contact", async ({
     fullPage: true,
   });
   const anonymous = await browser.newContext({
-    baseURL: process.env.SITE_URL,
+    baseURL: process.env.APP_ORIGIN,
   });
   try {
     expect((await anonymous.request.get(`/media/${imageId}/`)).status()).toBe(
@@ -95,7 +95,7 @@ test("owner chooses replacement deliberately, sees usage protection and confirms
   const bytes = await readFile("scripts/media-import/christmas-concert.webp");
   const prepared = await (
     await page.request.post("/api/admin/media/", {
-      headers: { Origin: process.env.SITE_URL! },
+      headers: { Origin: process.env.APP_ORIGIN! },
       data: {
         operation: "prepare",
         replaces,
@@ -117,7 +117,7 @@ test("owner chooses replacement deliberately, sees usage protection and confirms
   expect(
     (
       await page.request.post("/api/admin/media/", {
-        headers: { Origin: process.env.SITE_URL! },
+        headers: { Origin: process.env.APP_ORIGIN! },
         data: { operation: "recover", id: prepared.id },
       })
     ).status(),
@@ -211,7 +211,7 @@ test("a newly uploaded image explains why its deletion must wait", async ({
   const bytes = await readFile("scripts/media-import/christmas-concert.webp");
   const write = async (data: object) => {
     const response = await page.request.post("/api/admin/media/", {
-      headers: { Origin: process.env.SITE_URL! },
+      headers: { Origin: process.env.APP_ORIGIN! },
       data,
     });
     expect(response.status()).toBe(200);

@@ -1,7 +1,9 @@
 import { targetLabel } from "@chalmers-choir/maintenance";
 import { readFile } from "node:fs/promises";
 
-export function target(site = process.env.SITE_URL) {
+import { readAppOrigin } from "../src/lib/app-origin";
+
+export function target(site = readAppOrigin()) {
   return targetLabel(
     site,
     ["chalmerssangkor.se", "www.chalmerssangkor.se"],
