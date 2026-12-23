@@ -29,6 +29,8 @@ export type LibraryImage = {
   fileVersion?: number;
   usage?: ImageUsage[];
   deletionPending?: boolean;
+  /** Set while a pending deletion waits for the image's upload link to expire. */
+  removableAt?: string;
   id: string;
   mediaId: string;
   alt: string;

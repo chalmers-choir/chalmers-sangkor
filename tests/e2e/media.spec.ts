@@ -200,3 +200,77 @@ test("owner chooses replacement deliberately, sees usage protection and confirms
     ),
   ).toBe(false);
 });
+
+test("a newly uploaded image explains why its deletion must wait", async ({
+  page,
+}, info) => {
+  await page.clock.install();
+  await page.goto("/admin/login/");
+  await signIn(page);
+  await expect(await adminNavigationLink(page, "Bilder")).toBeVisible();
+  const bytes = await readFile("scripts/media-import/christmas-concert.webp");
+  const write = async (data: object) => {
+    const response = await page.request.post("/api/admin/media/", {
+      headers: { Origin: process.env.SITE_URL! },
+      data,
+    });
+    expect(response.status()).toBe(200);
+    return response.json();
+  };
+  const prepared = await write({
+    operation: "prepare",
+    alt: `Nyss uppladdad ${info.project.name}`,
+    credit: "",
+    contentType: "image/webp",
+    size: bytes.length,
+  });
+  await page.request.put(prepared.uploadUrl, {
+    headers: { "Content-Type": "image/webp" },
+    data: bytes,
+  });
+  await write({ operation: "recover", id: prepared.id });
+
+  await page.goto("/admin/images/");
+  const edit = page
+    .locator(`[data-image-id="${prepared.id}"]`)
+    .getByRole("button", { name: /Redigera/ });
+  const card = page.getByRole("dialog", { name: "Redigera bild" });
+  const reason = card.getByText("Bilden laddades upp nyligen", {
+    exact: false,
+  });
+  const finish = card.getByRole("button", { name: "Slutför borttagningen" });
+  await edit.click();
+  await card.getByRole("button", { name: "Ta bort oanvänd version" }).click();
+  await card
+    .getByRole("button", { name: "Ja, ta bort versionen permanent" })
+    .click();
+  await expect(reason).toContainText(/Slutför borttagningen kl\. \d\d:\d\d\./);
+  await expect(finish).toBeDisabled();
+  await page.screenshot({
+    path: `.local/screenshots/${info.project.name}-image-removal-wait.png`,
+  });
+
+  // The reason is still there when the owner comes back.
+  await page.reload();
+  await edit.click();
+  await expect(reason).toBeVisible();
+  await expect(finish).toBeDisabled();
+
+  // The upload link expires while the dialog is open.
+  const database = createDatabase(process.env.DATABASE_URL!);
+  try {
+    await database.db
+      .update(mediaVersions)
+      .set({ expiresAt: new Date("2000-01-01") })
+      .where(eq(mediaVersions.id, prepared.id));
+  } finally {
+    await database.close();
+  }
+  await page.clock.fastForward("11:00");
+  await expect(reason).toHaveCount(0);
+  await finish.click();
+  await expect(card).toHaveCount(0);
+  await expect(page.getByRole("status")).toContainText(
+    "Bildversionen och dess lagrade original är borttagna",
+  );
+});

@@ -89,7 +89,7 @@ Originals live in a private bucket and reach visitors only through the app. Thes
 - **Placements keep their own text.** Alt text and credit are copied from the library when an image is selected. Editing the library later does not rewrite them.
 - **Uploads are untrusted.** The browser uploads to a temporary key with a short-lived signed URL. The server then decodes the whole image and copies exactly those bytes to the version's own key. The signed URL can never touch a published image.
 
-Two consequences are easy to miss. Cleanup of a deleted image waits until its upload URL has expired, and the owner completes it with **Försök slutföra borttagningen**; there is no background worker. A small database record of each deleted version stays forever, so version numbers are not reused and a late upload cannot bring the image back.
+Two consequences are easy to miss. Cleanup of a deleted image waits until its upload URL has expired, and the owner completes it with **Slutför borttagningen** once the time shown in the dialog has passed; there is no background worker. A small database record of each deleted version stays forever, so version numbers are not reused and a late upload cannot bring the image back.
 
 `media/store.ts` owns these rules, and `tests/integration/media*.test.ts` checks them.
 

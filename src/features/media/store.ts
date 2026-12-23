@@ -279,7 +279,7 @@ export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
     },
     async list(): Promise<LibraryImage[]> {
       const rows = await db
-        .select(exposed)
+        .select({ ...exposed, expiresAt: mediaVersions.expiresAt })
         .from(mediaVersions)
         .where(
           or(
@@ -292,8 +292,11 @@ export function mediaStore(db: PublicationDatabase, storage: ImageStorage) {
         )
         .orderBy(mediaVersions.createdAt);
       return Promise.all(
-        rows.map(async (row) => ({
+        rows.map(async ({ expiresAt, ...row }) => ({
           ...row,
+          ...(row.deletionPending && expiresAt.getTime() > Date.now()
+            ? { removableAt: expiresAt.toISOString() }
+            : {}),
           usage: await imageUsage(db, row.id),
         })),
       );
