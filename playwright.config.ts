@@ -9,7 +9,8 @@ export default defineConfig({
   reporter: process.env.CI ? "github" : "list",
   use: {
     baseURL: process.env.APP_ORIGIN ?? "http://127.0.0.1:3012",
-    trace: "retain-on-failure",
+    // Filming every test for the film strip takes long. Snapshots show the page too.
+    trace: { mode: "retain-on-failure", screenshots: false },
     launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
       : {},

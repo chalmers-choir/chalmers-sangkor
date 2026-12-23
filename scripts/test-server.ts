@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -19,11 +19,8 @@ function selected(stage: Stage) {
   return !named.length || named.includes(stage);
 }
 
-const directory = await mkdtemp(join(tmpdir(), "choir-server-test-"));
 const script = join(process.cwd(), "scripts/local-db.ts");
-
-let server: ReturnType<typeof Bun.spawn> | undefined;
-let bookie: Awaited<ReturnType<typeof startBookieStub>> | undefined;
+const buildDirectory = ".next-build";
 
 async function run(args: string[], env = process.env) {
   const child = Bun.spawn(args, {
@@ -36,40 +33,107 @@ async function run(args: string[], env = process.env) {
     throw new Error(`Check failed: ${args.slice(0, 3).join(" ")}`);
 }
 
-async function startServer(env: NodeJS.ProcessEnv) {
-  server = Bun.spawn(
-    [
-      "node",
-      "node_modules/next/dist/bin/next",
-      "start",
-      "--hostname",
-      "127.0.0.1",
-    ],
-    {
-      env,
-      stdout: "inherit",
-      stderr: "inherit",
-    },
-  );
-  let ready = false;
-  for (let attempt = 0; attempt < 80; attempt++) {
-    if (server.exitCode !== null)
-      throw new Error("Production server exited before readiness.");
-    try {
-      if ((await fetch(env.APP_ORIGIN!)).ok) {
-        ready = true;
-        break;
-      }
-    } catch {}
-    await Bun.sleep(250);
-  }
-  if (!ready) throw new Error("Production server did not become ready.");
-}
+/**
+ * A database, storage and Bookie stub of its own, and the server that uses them. A server writes its
+ * cache beside the pages it serves, so every site also gets a copy of the build.
+ */
+async function openSite(name: string) {
+  const distDirectory = `${buildDirectory}-${name}`;
+  const directory = await mkdtemp(join(tmpdir(), "choir-server-test-"));
+  let server: ReturnType<typeof Bun.spawn> | undefined;
+  let bookie: Awaited<ReturnType<typeof startBookieStub>> | undefined;
 
-async function restartServer(env: NodeJS.ProcessEnv) {
-  server!.kill("SIGTERM");
-  await server!.exited;
-  await startServer(env);
+  async function stop() {
+    server?.kill("SIGTERM");
+    await server?.exited;
+  }
+
+  async function close() {
+    await stop();
+    bookie?.stop();
+    await run(["bun", script, "down", directory]);
+    await rm(directory, { recursive: true, force: true });
+    await rm(distDirectory, { recursive: true, force: true });
+  }
+
+  try {
+    await run(["bun", script, "up", directory]);
+    const local = Object.fromEntries(
+      (await readFile(join(directory, "runtime.env"), "utf8"))
+        .trim()
+        .split("\n")
+        .map((line) => {
+          const at = line.indexOf("=");
+          return [line.slice(0, at), line.slice(at + 1)];
+        }),
+    );
+    bookie = await startBookieStub(new URL(local.APP_ORIGIN).origin);
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      ...local,
+      EXPOSE_TESTING_API: "1",
+      NEXT_DIST_DIR: distDirectory,
+      OIDC_ISSUER: "https://hub.example.test/api/auth",
+      OIDC_CLIENT_ID: "disposable-test-client",
+      OIDC_CLIENT_SECRET: "disposable-test-secret",
+      BOOKIE_URL: bookie.origin,
+      REVALIDATION_TOKEN_ISSUER: bookie.issuer,
+    };
+    await run(["bun", "run", "db:migrate"], env);
+    await run(["bun", "run", "db:migrate"], env);
+    await run(["bun", "scripts/seed.ts"], env);
+    await run(["bun", "scripts/seed.ts"], env);
+
+    async function start() {
+      server = Bun.spawn(
+        [
+          "node",
+          "node_modules/next/dist/bin/next",
+          "start",
+          "--hostname",
+          "127.0.0.1",
+        ],
+        { env, stdout: "inherit", stderr: "inherit" },
+      );
+      for (let attempt = 0; attempt < 80; attempt++) {
+        if (server.exitCode !== null)
+          throw new Error("Production server exited before readiness.");
+        try {
+          if ((await fetch(env.APP_ORIGIN!)).ok) return;
+        } catch {}
+        await Bun.sleep(250);
+      }
+      throw new Error("Production server did not become ready.");
+    }
+
+    return {
+      env,
+      bookieOrigin: bookie.origin,
+      async install(built: Promise<void>) {
+        await built;
+        await rm(distDirectory, { recursive: true, force: true });
+        await cp(buildDirectory, distDirectory, { recursive: true });
+      },
+      start,
+      stop,
+      async restart() {
+        await stop();
+        await start();
+      },
+      close,
+    };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+type Site = Awaited<ReturnType<typeof openSite>>;
+
+function createOwner(site: Site) {
+  return run(
+    ["bun", "scripts/owner.ts", "create", "owner@example.test"],
+    site.env,
+  );
 }
 
 function testFiles(
@@ -98,10 +162,10 @@ async function integration(env: NodeJS.ProcessEnv) {
 }
 
 /** The production build has no database, storage or Bookie, as in deploy/Dockerfile. */
-async function build(env: NodeJS.ProcessEnv) {
+async function build() {
   await run(["bun", "run", "build"], {
     ...process.env,
-    NEXT_DIST_DIR: env.NEXT_DIST_DIR,
+    NEXT_DIST_DIR: buildDirectory,
     EXPOSE_TESTING_API: "1",
     DATABASE_URL: "",
     BOOKIE_URL: "",
@@ -109,12 +173,14 @@ async function build(env: NodeJS.ProcessEnv) {
 }
 
 /** The production server over HTTP: boundaries, public pages and a Bookie outage. */
-async function smoke(env: NodeJS.ProcessEnv, bookieOrigin: string) {
+async function smoke(site: Site) {
+  const { env, bookieOrigin } = site;
+  await site.start();
   await testFiles(
     ["choir-boundary", "faqs-boundary", "front-page-boundary"],
     env,
   );
-  await restartServer(env);
+  await site.restart();
   await testFiles(
     [
       "auth-boundary",
@@ -135,90 +201,88 @@ async function smoke(env: NodeJS.ProcessEnv, bookieOrigin: string) {
     method: "PUT",
     body: JSON.stringify({ down: true }),
   });
-  server!.kill("SIGTERM");
-  await server!.exited;
+  await site.stop();
   await rm(join(env.NEXT_DIST_DIR!, "cache"), { recursive: true, force: true });
-  await startServer(env);
+  await site.start();
   await testFiles(["bookie-outage"], env);
 
   // Restart the same application/database and verify the public pages again.
-  await restartServer(env);
+  await site.restart();
   await run(["bun", "run", "check:server"], env);
 }
 
-/** Playwright journeys on desktop and mobile. */
-async function e2e(env: NodeJS.ProcessEnv) {
-  // Recovery tests publish altered fixtures. Run them after both regular projects.
+/** One project's Playwright journeys. */
+async function journeys(site: Site, project: string) {
+  // Recovery tests publish altered fixtures. Run them after the regular ones.
   const recoverySpec = "publication-recovery\\.spec\\.ts";
-  for (const filter of ["--grep-invert", "--grep"]) {
-    for (const project of ["desktop", "mobile"]) {
-      await restartServer(env);
-      await run(
-        [
-          "node",
-          "node_modules/@playwright/test/cli.js",
-          "test",
-          "--max-failures=1",
-          `--project=${project}`,
-          filter,
-          recoverySpec,
-        ],
-        { ...env, TEST_EXTERNAL_SERVER: "1" },
-      );
-    }
+  for (const [part, filter] of [
+    ["regular", "--grep-invert"],
+    ["recovery", "--grep"],
+  ]) {
+    await site.restart();
+    await run(
+      [
+        "node",
+        "node_modules/@playwright/test/cli.js",
+        "test",
+        "--max-failures=1",
+        `--project=${project}`,
+        // Playwright empties this directory when it starts.
+        `--output=test-results/${project}-${part}`,
+        filter,
+        recoverySpec,
+      ],
+      { ...site.env, TEST_EXTERNAL_SERVER: "1" },
+    );
   }
 }
 
-try {
-  await run(["bun", script, "up", directory]);
-  const local = Object.fromEntries(
-    (await readFile(join(directory, "runtime.env"), "utf8"))
-      .trim()
-      .split("\n")
-      .map((line) => {
-        const at = line.indexOf("=");
-        return [line.slice(0, at), line.slice(at + 1)];
-      }),
+/** Desktop and mobile side by side. They change the content, so each has a site of its own. */
+async function e2e(built: Promise<void>) {
+  const projects = ["desktop", "mobile"];
+  const results = await Promise.allSettled(
+    projects.map(async (project) => {
+      const site = await openSite(project);
+      try {
+        await createOwner(site);
+        await site.install(built);
+        await journeys(site, project);
+      } finally {
+        await site.close();
+      }
+    }),
   );
-  // Runtime services are deliberately absent during compilation.
-  bookie = await startBookieStub(new URL(local.APP_ORIGIN).origin);
-  const env: NodeJS.ProcessEnv = {
-    ...process.env,
-    ...local,
-    EXPOSE_TESTING_API: "1",
-    NEXT_DIST_DIR: ".next-build",
-    OIDC_ISSUER: "https://hub.example.test/api/auth",
-    OIDC_CLIENT_ID: "disposable-test-client",
-    OIDC_CLIENT_SECRET: "disposable-test-secret",
-    BOOKIE_URL: bookie.origin,
-    REVALIDATION_TOKEN_ISSUER: bookie.issuer,
-  };
-  await run(["bun", "run", "db:migrate"], env);
-  await run(["bun", "run", "db:migrate"], env);
-  await run(["bun", "scripts/seed.ts"], env);
-  await run(["bun", "scripts/seed.ts"], env);
+  const failures = results.flatMap((result, at) =>
+    result.status === "rejected" ? [`${projects[at]}: ${result.reason}`] : [],
+  );
+  if (failures.length)
+    throw new Error(`Browser tests failed.\n${failures.join("\n")}`);
+}
 
-  if (selected("integration")) await integration(env);
-  else
-    await run(["bun", "scripts/owner.ts", "create", "owner@example.test"], env);
+try {
+  const needsBuild = selected("smoke") || selected("e2e");
+  // Compiles while the databases start and the integration tests run.
+  const built = needsBuild && !reuseBuild ? build() : Promise.resolve();
+  // Whoever awaits the build reports its failure.
+  built.catch(() => {});
 
-  if (selected("smoke") || selected("e2e")) {
-    if (!reuseBuild) await build(env);
-    await startServer(env);
+  if (selected("integration") || selected("smoke")) {
+    const site = await openSite("integration");
+    try {
+      if (selected("integration")) await integration(site.env);
+      else await createOwner(site);
+      if (selected("smoke")) {
+        await site.install(built);
+        await smoke(site);
+      }
+    } finally {
+      await site.close();
+    }
   }
-  if (selected("smoke")) await smoke(env, bookie.origin);
-  if (selected("e2e")) await e2e(env);
+  if (selected("e2e")) await e2e(built);
 } catch (error) {
   console.error(
     error instanceof Error ? error.message : "Server checks failed.",
   );
   process.exitCode = 1;
-} finally {
-  if (server) {
-    server.kill("SIGTERM");
-    await server.exited;
-  }
-  bookie?.stop();
-  await run(["bun", script, "down", directory]);
-  await rm(directory, { recursive: true, force: true });
 }

@@ -42,11 +42,11 @@ bun run test
 | `test:lifecycle`   | The disposable database scripts                                                                                                               | Yes          |
 | `test:integration` | `test:lifecycle`, then stores, images, owner commands and access checks against real PostgreSQL and storage, and a production build over HTTP | Yes          |
 | `test:e2e`         | A production build in a browser, desktop and mobile (`tests/e2e`)                                                                             | Yes          |
-| `test:server`      | The last two in one run, with one database and one build                                                                                      | Yes          |
+| `test:server`      | The last two in one run, with one build                                                                                                       | Yes          |
 
 To run a single stage, name it: `bun scripts/test-server.ts smoke`. The [shared CI](https://github.com/chalmers-choir/.github/blob/main/docs/continuous-integration.md) runs `check`, `test:unit`, `test:integration`, `test:e2e` and a build on every pull request, and again before a release.
 
-Each server stage makes its own database and removes it afterwards. The build goes to `.next-build`, so a running dev server keeps working. While you change only tests, skip the build with `bun run test:e2e --reuse-build`. Failed browser tests leave traces in `test-results/`.
+Desktop and mobile run side by side. Each has its own database and storage, removed afterwards, and its own copy of the build. The build goes to `.next-build`, so a running dev server keeps working. While you change only tests, skip the build with `bun run test:e2e --reuse-build`. Failed browser tests leave traces in `test-results/`.
 
 More checks run on their own:
 

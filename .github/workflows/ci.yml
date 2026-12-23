@@ -27,5 +27,8 @@ jobs:
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
-      - run: docker build -f deploy/Dockerfile -t choir-release-test .
+      # Compressing the layers would take about 20 seconds, and this image is never pushed.
+      - run: >-
+          docker build -f deploy/Dockerfile
+          --output type=image,name=choir-release-test,compression=uncompressed,unpack=true .
       - run: bun scripts/test-release.ts choir-release-test
