@@ -32,7 +32,7 @@ bun cli.ts owner create you@example.com --yes
 bun cli.ts owner sign-in-code you@example.com --yes
 ```
 
-Sign in at `/admin/` and choose **Importera och publicera** on the overview. It imports the initial texts and photos and keeps anything already edited. `bun cli.ts db seed --yes` does the same from the console; clear the cache afterwards.
+Sign in at `/admin/` and choose **Importera och publicera** on the overview. It imports the initial texts and photos and keeps anything already edited. `bun cli.ts db seed --yes` does the same from the console; clear the cache afterwards. Shared dev runs the same import as `bun run db:seed:demo`, the name every app uses there.
 
 ## Maintenance menu
 

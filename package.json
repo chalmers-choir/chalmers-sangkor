@@ -16,6 +16,7 @@
     "db:check": "drizzle-kit check",
     "db:verify": "bun scripts/check-db.ts",
     "db:seed": "bun scripts/seed.ts",
+    "db:seed:demo": "bun run db:seed",
     "db:studio": "drizzle-kit studio",
     "local:up": "bun scripts/local-db.ts up",
     "local:down": "bun scripts/local-db.ts down",
