@@ -2,7 +2,6 @@ import { expect, test } from "bun:test";
 
 import { featureReport, startupReport } from "../../scripts/features";
 import { target } from "../../scripts/maintenance";
-import { readAppOrigin } from "../../src/lib/app-origin";
 
 test("feature diagnostics name missing and invalid settings without exposing values", () => {
   const report = featureReport({
@@ -116,16 +115,4 @@ test("migration status is discoverable and fails closed without a database", () 
   });
   expect(result.exitCode).toBe(1);
   expect(result.stderr.toString()).toContain("DATABASE_URL is missing");
-});
-
-test("the site's origin under its former name still works", () => {
-  const former = { SITE_URL: "https://former.example" };
-  expect(readAppOrigin(former)).toBe("https://former.example");
-  expect(readAppOrigin({ ...former, APP_ORIGIN: "" })).toBe(
-    "https://former.example",
-  );
-  expect(readAppOrigin({ ...former, APP_ORIGIN: "https://site.example" })).toBe(
-    "https://site.example",
-  );
-  expect(featureReport(former)).toContain("✓ Public site");
 });
