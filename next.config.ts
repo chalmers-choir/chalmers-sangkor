@@ -17,6 +17,7 @@ const nextConfig: NextConfig = {
   // Published as TypeScript source.
   transpilePackages: [
     "@chalmers-choir/logging",
+    "@chalmers-choir/maintenance",
     "@chalmers-choir/release-notes",
   ],
   outputFileTracingExcludes: {

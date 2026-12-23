@@ -1,6 +1,7 @@
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
   S3ServiceException,
@@ -35,6 +36,14 @@ function s3() {
   });
   connection = { client, bucket: S3_BUCKET };
   return connection;
+}
+
+/** Rejects when the bucket can't be read with the site's key. */
+export async function checkStorage(abortSignal?: AbortSignal) {
+  const { client, bucket } = s3();
+  await client.send(new ListObjectsV2Command({ Bucket: bucket, MaxKeys: 1 }), {
+    abortSignal,
+  });
 }
 
 const status = (error: unknown) =>
