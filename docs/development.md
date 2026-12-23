@@ -49,7 +49,7 @@ Each server stage makes its own database and removes it afterwards. The build go
 
 Two more checks run on their own:
 
-- `docker build -f deploy/Dockerfile -t choir-release-test .` and then `bun scripts/test-release.ts choir-release-test` run one image as two environments. CI does this on every push.
+- `docker build -f deploy/Dockerfile -t choir-release-test .` and then `bun scripts/test-release.ts choir-release-test` run one image as two environments. CI does this on every pull request and before a release.
 - `bun run test:restore` rehearses a [database restore](operations.md#backup-and-restore), and `bun scripts/test-maintenance.ts` rehearses the maintenance menu on a fresh database. Run them when you change the schema or those commands.
 
 ### Writing tests
