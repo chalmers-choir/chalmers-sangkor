@@ -1,10 +1,6 @@
 import "server-only";
 
-import {
-  AdminAccessError,
-  isSameOrigin,
-  requireWebsiteOwner,
-} from "@/lib/auth/server";
+import { AdminAccessError } from "@/lib/auth/server";
 import { PublicationError } from "@/lib/publication/store";
 
 /** Returns the message and status of an error the owner may see, or null. */
@@ -36,24 +32,16 @@ export function adminRoute<Args extends unknown[]>(
   };
 }
 
-/** Reads the JSON body of an owner write after checking the session and origin. */
-export async function readOwnerPost(request: Request): Promise<unknown> {
-  await requireWebsiteOwner(request.headers);
-  if (!isSameOrigin(request)) throw new AdminAccessError(403);
-
-  return request.json();
-}
-
-/** Runs a Server Action, returning owner-facing errors as `{ error }`. */
+/** Runs a Server Action, returning owner-facing errors as `{ error, status }`. */
 export async function adminAction<Result>(
   run: () => Promise<Result>,
-): Promise<Result | { error: string }> {
+): Promise<Result | { error: string; status: number }> {
   try {
     return await run();
   } catch (error) {
     const known = ownerFacingError(error);
     if (!known) throw error;
 
-    return { error: known.message };
+    return { error: known.message, status: known.status };
   }
 }

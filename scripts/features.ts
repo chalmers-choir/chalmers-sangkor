@@ -67,6 +67,7 @@ export function featureReport(env: Settings) {
     .join("\n");
 }
 
+/** The feature report by line. Throws when the site cannot run with these settings. */
 export function startupReport(env: Settings) {
   const required = [
     "DATABASE_URL",
@@ -84,5 +85,5 @@ export function startupReport(env: Settings) {
     throw new Error(
       "Check settings: " + [...new Set([...missing, ...invalid])].join(", "),
     );
-  return `Chalmers Sångkör ${env.APP_VERSION ?? "dev"} — features\n${featureReport(env)}`;
+  return featureReport(env).split("\n");
 }

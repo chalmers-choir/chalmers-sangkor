@@ -4,6 +4,7 @@ import * as oidc from "openid-client";
 
 import { adminActor } from "@/db/schema";
 import { serverDatabase } from "@/db/server";
+import { describeError, log } from "@/lib/log";
 
 import { adminReturnPath } from "./admin-return-path";
 import { isSessionToken, startSession } from "./credentials";
@@ -85,8 +86,8 @@ export async function beginHubSignIn(destination: unknown) {
       authorization.href,
       [verifier, state, nonce, destination].join("."),
     );
-  } catch {
-    console.error("Could not start CSK Hub sign-in.");
+  } catch (error) {
+    log.error("auth.hub_unavailable", describeError(error));
     return redirect(loginProblem("failed", returnTo));
   }
 }
@@ -129,8 +130,10 @@ export async function finishHubSignIn(request: NextRequest) {
       tokens.access_token,
       claims.sub,
     );
-    if (!hubGrantsWebsiteAdmin(profile))
+    if (!hubGrantsWebsiteAdmin(profile)) {
+      log.audit("auth.sign_in_denied", { method: "hub" });
       return redirect(loginProblem("denied", returnTo), "");
+    }
 
     const displayName =
       typeof profile.name === "string" && profile.name.trim()
@@ -149,8 +152,10 @@ export async function finishHubSignIn(request: NextRequest) {
           set: { displayName },
         })
         .returning({ id: adminActor.id });
-      return startSession(tx, actor.id, { hubAuthorized: true });
+      const started = await startSession(tx, actor.id, { hubAuthorized: true });
+      return { ...started, actorId: actor.id };
     });
+    log.audit("auth.signed_in", { method: "hub", actorId: session.actorId });
 
     const response = redirect(returnTo, "");
     response.headers.append(
@@ -158,8 +163,8 @@ export async function finishHubSignIn(request: NextRequest) {
       sessionCookie(session.token, session.expiresAt),
     );
     return response;
-  } catch {
-    console.error("Could not complete CSK Hub sign-in.");
+  } catch (error) {
+    log.error("auth.hub_sign_in_failed", describeError(error));
     return redirect(loginProblem("failed", returnTo), "");
   }
 }

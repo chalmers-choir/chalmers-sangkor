@@ -15,6 +15,7 @@ import { privateStorage } from "../../src/features/media/storage";
 import { mediaStore, uploadPathname } from "../../src/features/media/store";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
+import { contentActions } from "../support/content-actions";
 import { signInOwner } from "./owner-session";
 
 const base = process.env.SITE_URL!;
@@ -333,23 +334,20 @@ test("owner deliberately creates a library version; deletion queues until upload
 type Draft<T> = { id: string; version: number; working: T; current: T | null };
 type OwnerLibrary = ReturnType<typeof mediaStore>;
 
-async function readDraft<T>(path: string, cookie: string): Promise<Draft<T>> {
-  const response = await fetch(base + path, { headers: { Cookie: cookie } });
+type Unit = "front-page" | "contacts" | "choirs/kk";
+
+async function readDraft<T>(unit: Unit, cookie: string): Promise<Draft<T>> {
+  const response = await contentActions({ base, cookie }).read(unit);
   expect(response.status).toBe(200);
   return response.json();
 }
 
-function saveDraft<T>(
-  path: string,
-  draft: Draft<T>,
-  content: T,
-  cookie: string,
-) {
-  return post(
-    path,
-    { operation: "save", id: draft.id, expected: draft.version, content },
-    cookie,
-  );
+function saveDraft<T>(unit: Unit, draft: Draft<T>, content: T, cookie: string) {
+  return contentActions({ base, cookie }).write(unit, {
+    operation: "save",
+    expected: draft.version,
+    content,
+  });
 }
 
 async function fixtureImage(
@@ -378,14 +376,14 @@ test("all four image save paths capture library attribution and keep it on uncha
     const image = await fixtureImage(library, label.alt, label.credit);
     const address = imageAddress(image.id);
     async function select<T>(
-      path: string,
+      unit: Unit,
       working: (draft: T) => T,
       attribution: (draft: T) => (string | undefined)[],
       expected: string[],
     ) {
-      const initial = await readDraft<T>(path, cookie);
+      const initial = await readDraft<T>(unit, cookie);
       const first = await saveDraft(
-        path,
+        unit,
         initial,
         working(initial.working),
         cookie,
@@ -396,7 +394,7 @@ test("all four image save paths capture library attribution and keep it on uncha
       expect(saved.current).toEqual(initial.current);
       return async () => {
         const second = await saveDraft(
-          path,
+          unit,
           saved,
           working(saved.working),
           cookie,
@@ -406,15 +404,15 @@ test("all four image save paths capture library attribution and keep it on uncha
         expect(attribution(resaved.working)).toEqual(expected);
         expect(resaved.current).toEqual(initial.current);
         expect(
-          (await saveDraft(path, saved, working(saved.working), cookie)).status,
+          (await saveDraft(unit, saved, working(saved.working), cookie)).status,
         ).toBe(409);
         expect(
-          (await saveDraft(path, resaved, initial.working, cookie)).status,
+          (await saveDraft(unit, resaved, initial.working, cookie)).status,
         ).toBe(200);
       };
     }
     const checkFrontPage = await select<FrontPageContent>(
-      "/api/admin/front-page/",
+      "front-page",
       (draft) => ({
         ...draft,
         image: address,
@@ -425,7 +423,7 @@ test("all four image save paths capture library attribution and keep it on uncha
       [label.alt, label.credit],
     );
     const checkChoir = await select<ChoirContent>(
-      "/api/admin/choirs/kk/",
+      "choirs/kk",
       (draft) => ({
         ...draft,
         image: address,
@@ -444,7 +442,7 @@ test("all four image save paths capture library attribution and keep it on uncha
       [label.alt, label.credit, label.alt, label.credit],
     );
     const checkContacts = await select<ContactsPageContent>(
-      "/api/admin/contacts/",
+      "contacts",
       (draft) => ({
         ...draft,
         contacts: draft.contacts.map((contact) => ({
@@ -477,8 +475,8 @@ test("conductor-only placements retain images and grant delivery only when publi
   const cookie = await login();
   const connection = createDatabase(process.env.DATABASE_URL!);
   const library = mediaStore(connection.db, privateStorage);
-  const path = "/api/admin/choirs/kk/";
-  const read = () => readDraft<ChoirContent>(path, cookie);
+  const unit = "choirs/kk";
+  const read = () => readDraft<ChoirContent>(unit, cookie);
 
   try {
     const conductor = await fixtureImage(
@@ -499,13 +497,13 @@ test("conductor-only placements retain images and grant delivery only when publi
       conductorImage: imageAddress(randomUUID()),
     };
     const stale = await saveDraft(
-      path,
+      unit,
       { ...before, version: before.version + 1 },
       invalid,
       cookie,
     );
     expect(stale.status).toBe(409);
-    const rejected = await saveDraft(path, before, invalid, cookie);
+    const rejected = await saveDraft(unit, before, invalid, cookie);
     expect(rejected.status).toBe(422);
     expect((await rejected.json()).error).toBe(
       "Välj en bild på dirigenten ur bildbiblioteket.",
@@ -515,7 +513,7 @@ test("conductor-only placements retain images and grant delivery only when publi
     expect(
       (
         await saveDraft(
-          path,
+          unit,
           before,
           { ...before.working, conductorImage },
           cookie,
@@ -552,7 +550,10 @@ test("conductor-only placements retain images and grant delivery only when publi
     expect((await remove()).status).toBe(409);
 
     const publish = (expected: number) =>
-      post(path, { operation: "publish", expected }, cookie);
+      contentActions({ base, cookie }).write(unit, {
+        operation: "publish",
+        expected,
+      });
     expect((await publish(selected.version)).status).toBe(200);
     expect((await fetch(base + conductorImage)).status).toBe(200);
     expect(await (await fetch(base + "/om-oss/kammarkoren/")).text()).toContain(
@@ -568,7 +569,7 @@ test("conductor-only placements retain images and grant delivery only when publi
     expect(
       (
         await saveDraft(
-          path,
+          unit,
           published,
           { ...published.working, conductorImage: "" },
           cookie,

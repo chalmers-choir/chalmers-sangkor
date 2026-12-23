@@ -100,8 +100,8 @@ test("startup requires storage and rejects malformed optional settings", () => {
     S3_ACCESS_KEY_ID: "id",
     S3_SECRET_ACCESS_KEY: "private",
   };
-  expect(startupReport(env)).toContain("✗ Concerts from Bookie");
-  expect(startupReport(env)).not.toContain("private");
+  expect(startupReport(env).join("\n")).toContain("✗ Concerts from Bookie");
+  expect(startupReport(env).join("\n")).not.toContain("private");
   expect(() => startupReport({ ...env, S3_BUCKET: "" })).toThrow("S3_BUCKET");
   expect(() =>
     startupReport({ ...env, OIDC_ISSUER: "http://hub.example" }),

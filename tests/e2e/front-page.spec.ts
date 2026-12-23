@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./sign-in";
+import { ownerContent, signIn } from "./sign-in";
 test("owner composes the fixed-hero homepage, previews, publishes", async ({
   page,
 }, info) => {
@@ -8,26 +8,20 @@ test("owner composes the fixed-hero homepage, previews, publishes", async ({
   await expect(page).toHaveURL(/\/admin\/$/);
   await page.goto("/admin/front-page/");
   await expect(page).toHaveURL(/\/admin\/front-page\/$/);
-  const before = await (
-    await page.request.get("/api/admin/front-page/")
-  ).json();
+  const owner = await ownerContent(page);
+  const before = await (await owner.read("front-page")).json();
   // Start each project with the published composition, then exercise actual UI movement.
   expect(
     (
-      await page.request.post("/api/admin/front-page/", {
-        headers: { Origin: new URL(page.url()).origin },
-        data: {
-          operation: "save",
-          expected: before.version,
-          content: before.current,
-        },
+      await owner.write("front-page", {
+        operation: "save",
+        expected: before.version,
+        content: before.current,
       })
-    ).ok(),
+    ).ok,
   ).toBe(true);
   await page.reload();
-  const initial = await (
-    await page.request.get("/api/admin/front-page/")
-  ).json();
+  const initial = await (await owner.read("front-page")).json();
   const title = `Röster ${info.project.name}\nför oss\nsamman.`;
   await page.getByRole("button", { name: "Redigera rubrik" }).click();
   await page
@@ -153,29 +147,23 @@ test("owner composes the fixed-hero homepage, previews, publishes", async ({
     page.getByRole("button", { name: "Återställ föregående publicering" }),
   ).toHaveCount(0);
   await publicPage.close();
-  const current = await (
-    await page.request.get("/api/admin/front-page/")
-  ).json();
-  const headers = { Origin: new URL(page.url()).origin };
+  const current = await (await owner.read("front-page")).json();
   expect(
     (
-      await page.request.post("/api/admin/front-page/", {
-        headers,
-        data: {
-          operation: "save",
-          expected: current.version,
-          content: initial.current,
-        },
+      await owner.write("front-page", {
+        operation: "save",
+        expected: current.version,
+        content: initial.current,
       })
-    ).ok(),
+    ).ok,
   ).toBe(true);
-  const saved = await (await page.request.get("/api/admin/front-page/")).json();
+  const saved = await (await owner.read("front-page")).json();
   expect(
     (
-      await page.request.post("/api/admin/front-page/", {
-        headers,
-        data: { operation: "publish", expected: saved.version },
+      await owner.write("front-page", {
+        operation: "publish",
+        expected: saved.version,
       })
-    ).ok(),
+    ).ok,
   ).toBe(true);
 });

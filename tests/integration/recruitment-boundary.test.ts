@@ -1,21 +1,17 @@
 import { expect, test } from "bun:test";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
+import { contentActions } from "../support/content-actions";
 import { signInOwner } from "./owner-session";
 
 const base = process.env.SITE_URL!;
+const anonymous = contentActions({ base });
 test("recruitment boundaries protect drafts and publish one joint round", async () => {
-  expect((await fetch(base + "/api/admin/recruitment/")).status).toBe(401);
+  expect((await anonymous.read("recruitment")).status).toBe(307);
   for (const operation of ["save", "publish", "restore", "refresh"]) {
     expect(
-      (
-        await fetch(base + "/api/admin/recruitment/", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Origin: base },
-          body: JSON.stringify({ operation, expected: 1 }),
-        })
-      ).status,
-    ).toBe(401);
+      (await anonymous.write("recruitment", { operation, expected: 1 })).status,
+    ).toBe(307);
   }
   const preview = await fetch(base + "/admin/recruitment/preview/", {
     redirect: "manual",
@@ -23,27 +19,20 @@ test("recruitment boundaries protect drafts and publish one joint round", async 
   expect(preview.status).toBe(307);
   expect(preview.headers.get("x-robots-tag")).toContain("noindex");
   const cookie = await signInOwner();
+  const owner = contentActions({ base, cookie });
   const headers = {
     "Content-Type": "application/json",
     Origin: base,
     Cookie: cookie,
   };
-  const read = async () =>
-    (await fetch(base + "/api/admin/recruitment/", { headers })).json();
+  const read = async () => (await owner.read("recruitment")).json();
   const action = async (
     operation: string,
     expected: number,
     content?: unknown,
-  ) =>
-    fetch(base + "/api/admin/recruitment/", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ operation, expected, content }),
-    });
+  ) => owner.write("recruitment", { operation, expected, content });
   const initial = await read();
-  const faqsBefore = await (
-    await fetch(base + "/api/admin/faqs/", { headers })
-  ).json();
+  const faqsBefore = await (await owner.read("faqs")).json();
   expect(
     (
       await action("save", initial.version, {
@@ -91,9 +80,7 @@ test("recruitment boundaries protect drafts and publish one joint round", async 
   });
   expect(await draftPreview.text()).toContain("Vårterminen 2027");
   expect((await action("publish", (await read()).version)).status).toBe(200);
-  expect(
-    await (await fetch(base + "/api/admin/faqs/", { headers })).json(),
-  ).toEqual(faqsBefore);
+  expect(await (await owner.read("faqs")).json()).toEqual(faqsBefore);
   for (const path of ["/", "/om-oss/", "/sok-till-koren/"]) {
     const html = await (await fetch(base + path)).text();
     expect(html).toContain("Vårterminen 2027");

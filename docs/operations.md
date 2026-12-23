@@ -1,219 +1,103 @@
-# Operations and recovery
+# Operations
 
-Hosted verification was deferred on 4 November 2026. Local checks do not establish
-launch readiness. No production deployment, domain switch or hosted restore has
-been performed.
+How to configure, maintain and recover the website. Servers, deployment, secrets, PostgreSQL and storage are run from [csk-infra](https://github.com/chalmers-choir/csk-infra/blob/main/docs/README.md), which also holds this site's [stack](https://github.com/chalmers-choir/csk-infra/blob/main/base/chalmers-sangkor/compose.yml).
 
-## Environments and deployment
+## Configuration
 
-Keep local, preview and production in separate databases, private buckets
-and site URLs. Preview must use isolated test content and an
-HTTPS `SITE_URL` matching its deployment. Store credentials in the host's
-secret manager, never in Git, logs or browser variables. Restrict access to each
-store, database and deployment environment. Confirm the runtime role has the
-read/write permissions required by the application and the migration role can
-apply the reviewed DDL; validate grants in the target environment.
+All settings are read when the container starts; restart it to change one. The same image runs in every environment. Each environment has its own database, bucket and `SITE_URL`.
 
-For Neon use a pooled connection for the server runtime and a separate direct
-administrative connection for migrations. Drizzle reads **`DATABASE_URL`** for
-both; inject the administrative URL as `DATABASE_URL` only into the protected
-migration process, and inject the pooled URL into the application. Do not pass
-connection strings on command lines or print them. The disposable local setup
-uses the same variable with its own local connection.
+| Setting                                                                | Required | Meaning                                                                    |
+| ---------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                         | Yes      | PostgreSQL, with a role that can read and write rows                       |
+| `SITE_URL`                                                             | Yes      | The site's public HTTPS origin                                             |
+| `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Yes      | The private image bucket. `S3_REGION` defaults to `garage`                 |
+| `ENVIRONMENT`                                                          | No       | `production`, `staging` and so on. Marks logs and hides release candidates |
+| `OIDC_*`, `BOOKIE_URL`, `REVALIDATION_TOKEN_ISSUER`                    | No       | [CSK Hub and Bookie](integrations.md)                                      |
+| `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`                  | No       | [Analytics](#analytics)                                                    |
 
-1. Back up the target database and matching private originals; record the
-   revision and recovery point. Review migrations and establish rollback plans.
-2. Apply reviewed migrations with the administrative connection before rolling
-   out compatible server code. Builds read published content from the database
-   (and read every published image from storage) but never migrate, seed or create an owner. A rollback of application code does not
-   reverse migrations or publications; restore to an isolated database first
-   and assess data loss and schema compatibility before any recovery cutover.
-3. On a first setup only, explicitly run `db:seed` with the target database and
-   storage settings in a protected operator environment. It imports initial
-   content and originals, preserving existing edited publication units; it is
-   not a normal build or deploy step. Then create the first owner using the
-   documented CLI, selecting the target environment deliberately.
-   Alternatively, create the owner first and use **Importera och publicera** on the admin overview after deployment. This option appears when shared contacts are missing. It requires the same storage settings and skips the CLI’s legacy choir description repair.
-4. Deploy the server with its runtime secrets; check login, owner permissions,
-   public pages and publications. Complete the deferred real preview checklist
-   in [private-media.md](private-media.md) before launch.
+The site refuses to start if a required setting is missing or any setting is malformed, and names it.
 
-### CSK Hub sign-in
+**Database.** Migrations run before the site starts, as a one-shot container from the same image with `bun run db:migrate` and a `DATABASE_URL` whose role owns the schema. The site itself never migrates or seeds.
 
-Create a client under **OIDC clients** in CSK Hub Admin. Register the exact
-`SITE_URL` origin followed by `/api/admin/oidc/callback/`, including the final
-slash. For `SITE_URL=https://chalmerssangkor.se`, register
-`https://chalmerssangkor.se/api/admin/oidc/callback/`. Use separate clients for
-production and preview, each with its own callback.
+**Storage.** The key should reach only this bucket. The bucket must be private, and its CORS must allow exactly the `SITE_URL` origin, because owners' browsers upload straight to it.
 
-Set `OIDC_ISSUER` to the exact HTTPS `issuer` from the discovery metadata shown
-in Hub, typically the Hub origin followed by `/api/auth`. Set `OIDC_CLIENT_ID`
-and `OIDC_CLIENT_SECRET` from the client registration.
+## First setup
 
-On the website client in Hub Admin → OIDC clients, turn on sign-in, Basic
-profile and Website access control. The website requests only `openid profile`.
-Hub then includes `https://chalmerssangkor.se/claims/website-roles` in UserInfo,
-a list of role strings. Website Admin access requires `"admin"` in that list,
-which Hub grants to active Hub Admins and current Webmästeriet members. Users
-with no website role get no claim and are denied. Other role strings are
-ignored.
-
-Deploy the reworked Hub first and enable Website access control on the client.
-Apply the website database migration before deploying the website code. Access
-is checked at sign-in and lasts for the website session, up to eight hours. Hub
-sessions created before this change require a fresh sign-in.
-
-### Concerts from Bookie
-
-Concerts come from Bookie ([ADR 0001](adr/0001-concerts-come-from-bookie.md)).
-Set these on the website:
-
-| Variable                    | Meaning                                                                                                                                                                        |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `BOOKIE_URL`                | Bookie's public origin, currently `https://csk-bookie.vercel.app`. The site reads `BOOKIE_URL/api/website/concerts`. Restart with the new value to update the image allowlist. |
-| `REVALIDATION_TOKEN_ISSUER` | CSK Hub's exact `issuer` from its discovery metadata, the same value as `OIDC_ISSUER`. Hub's signing keys are found through its discovery document.                            |
-
-Without `BOOKIE_URL` the site shows no Concerts. Bookie's
-image URLs must use the same origin as `BOOKIE_URL` (Bookie's `BOOKIE_ORIGIN`).
-
-The feed is cached under the `bookie-concerts` tag and refreshed hourly. Bookie
-calls `POST /api/revalidate/concerts` after an Organizer changes something the
-site shows, which marks every page that shows Concerts stale: `/`,
-`/konserter/`, every Concert page and the sitemap. The next visit to each gets
-the old page while the new one renders, so the change shows from the visit
-after. The call must carry a CSK Hub access token issued to Bookie with
-the client-credentials grant: issuer `REVALIDATION_TOKEN_ISSUER`, audience this
-site's `SITE_URL` origin, unexpired, and the `api:website.revalidate` scope. The
-website verifies it against Hub's published keys without calling Hub for each
-request. Missing, expired or foreign tokens get 401; a token without the scope
-gets 403. Without `REVALIDATION_TOKEN_ISSUER` the endpoint answers 503.
-
-On Bookie, set `CHOIR_WEBSITE_URL` to this site's `SITE_URL` origin, exactly,
-and grant Bookie's Hub client the `api:website.revalidate` scope
-(liamcco/csk-hub#15).
-
-The app keeps the last validated Bookie feed in `.next/bookie.json`. During an
-outage it retries with a short cache lifetime and uses that snapshot, including
-after restarting the same container. A replacement container has no snapshot
-and shows no Concerts until Bookie responds.
-
-### CLI sign-in fallback
-
-Owner creation and sign-in codes must be issued by an authorized operator in a
-protected environment connected to the intended database. `owner create`
-refuses a second owner; `owner sign-in-code` and `owner revoke-sessions` need the
-exact existing owner email and never grant an unknown identity permission. Pass
-a code to the owner over a channel you trust. It expires after 15 minutes.
-
-### Release image
-
-Change only `VERSION` to declare a release. Review the PR preview before merging.
-Ordinary PRs need no release edits. See [releasing](https://github.com/chalmers-choir/.github/blob/main/docs/releasing.md)
-and [deployment policy](https://github.com/chalmers-choir/csk-infra/blob/main/docs/deployment-policy.md).
-
-CI runs `next build` in [deploy/Dockerfile](../deploy/Dockerfile) without
-database, bucket or Bookie access. Promote the same digest through staging and
-production. Configure each container with its own runtime settings, including
-`BOOKIE_URL` and optional `NEXT_PUBLIC_POSTHOG_*`. [Startup](../deploy/start.sh)
-rotates the maintenance credential and starts the compiled server on port 3000.
-The health check allows 30 seconds of startup grace. `/api/health/` reports the
-release version and returns 200 once the database answers. It does not verify
-the schema, published images or external services.
-
-Public pages load published data on demand. The first visit warms tagged caches
-for that container. Check the homepage and images after rollout.
-
-To test a local release, run `docker build -f deploy/Dockerfile -t choir-release-test .`
-and `bun scripts/test-release.ts choir-release-test`. The CI check starts two
-containers from that image with independent disposable PostgreSQL databases,
-checks publication isolation and reports startup time and peak memory.
-
-Run migrations first, as a one-shot container from the same image with the
-administrative URL: `bun run db:migrate`. For a first setup, `bun scripts/seed.ts` runs in the same
-image (step 3 above).
-
-## Backup and isolated restore drill
-
-A PostgreSQL custom-format `pg_dump` is a consistent database snapshot. It
-contains sensitive content and session digests: encrypt it, restrict
-access, set retention, and test recovery. It does **not** contain the images.
-Back up the bucket too: on the CSK storage service that is the storage stack's
-`garage_meta` and `garage_data` volumes (csk-infra `runbooks/storage.md`). It must hold
-every required original under its immutable object key, including versions referenced by drafts, visible or hidden current
-publications. Coordinate the database
-snapshot and object backup with a write freeze or another verified consistent
-recovery point; record the snapshot time and key inventory. Prevent deletion of
-those originals for the backup retention period. Restore the matching originals
-under the same keys into an isolated private store before exercising media. Do
-not assume a provider retention or point-in-time capability without confirming
-it for the chosen account. Loss of matching bytes cannot be repaired by a DB dump.
-
-The following local drill uses two **new** disposable databases. It never targets
-an existing database. The dump and fixture contain test data only. Run
-from the repository with Docker running; retain the source's fixture token until
-cleanup. The target must be empty: never restore over an existing database.
+After the first deployment, open a console in the app container and create the owner:
 
 ```sh
-src=$(mktemp -d /tmp/choir-source.XXXXXX)
-dst=$(mktemp -d /tmp/choir-restore.XXXXXX)
-backup=$(mktemp /tmp/choir-backup.XXXXXX)
-bun scripts/local-db.ts up "$src"
-bun scripts/local-db.ts up "$dst"
-bun --env-file="$src/runtime.env" run db:migrate
-bun run local:media seed "$src"
-bun --env-file="$src/runtime.env" run owner create owner@example.test
-source_container=$(bun -e 'console.log(JSON.parse(await Bun.file(process.argv[1]).text()).container)' "$src/state.json")
-target_container=$(bun -e 'console.log(JSON.parse(await Bun.file(process.argv[1]).text()).container)' "$dst/state.json")
-fixture_token=$(bun -e 'console.log(JSON.parse(await Bun.file(process.argv[1]).text()).token)' "$src/state.json")
-docker exec "$source_container" pg_dump -U choir -d choir -Fc --no-owner --no-privileges > "$backup"
-docker exec -i "$target_container" pg_restore -U choir -d choir --exit-on-error --no-owner --no-privileges < "$backup"
-bun --env-file="$dst/runtime.env" run db:check
-docker exec "$source_container" pg_dump -U choir -d choir --no-owner --no-privileges | sed '/^\\restrict /d; /^\\unrestrict /d' > "$src/compare.sql"
-docker exec "$target_container" pg_dump -U choir -d choir --no-owner --no-privileges | sed '/^\\restrict /d; /^\\unrestrict /d' > "$dst/compare.sql"
-cmp "$src/compare.sql" "$dst/compare.sql"
-bun --env-file="$dst/runtime.env" run owner sign-in-code owner@example.test
+bun cli.ts owner create you@example.com --yes
+bun cli.ts owner sign-in-code you@example.com --yes
 ```
 
-The comparison removes only PostgreSQL's random `\restrict` and `\unrestrict`
-lines. It covers schema, publications, owner permission and
-media-reference rows; it does not verify object bytes or browser delivery. Check
-those separately with the matching private originals, login and public/owner media
-requests in an isolated environment. The local drill has been exercised with
-PostgreSQL 18, including identical normalized dumps and owner sign-in code issuance;
-this is not a hosted restore test.
+Sign in at `/admin/` and choose **Importera och publicera** on the overview. It imports the initial texts and photos and keeps anything already edited. `bun cli.ts db seed --yes` does the same from the console; clear the cache afterwards.
 
-After stopping any drill server, remove only its owned resources and sensitive
-artifacts (the token identifies the fixture created by the source):
+## Maintenance menu
 
-```sh
-bun scripts/local-db.ts down "$src"
-bun scripts/local-db.ts down "$dst"
-rm -rf "${TMPDIR:-/tmp}/choir-media-$fixture_token"
-rm -f "$backup" "$src/compare.sql" "$dst/compare.sql"
-rmdir "$src" "$dst"
-```
+Run `bun cli.ts` in the app container for a menu, or `bun cli.ts --simple` if the console cannot redraw it. Check the environment it shows before you confirm a change.
 
-For real recovery, use provider-supported backup/export tooling and an empty,
-isolated target with compatible PostgreSQL tooling; do not copy the local Docker
-credentials or restore blindly over production. Verify schema, content, owner
-access and private/public media with the corresponding originals before an
-explicitly planned cutover. Preserve the old system until recovery is accepted.
+| Command                                        | Purpose                                                                |
+| ---------------------------------------------- | ---------------------------------------------------------------------- |
+| `bun cli.ts features`                          | Show missing and invalid settings                                      |
+| `bun cli.ts health`                            | Check the running server and its database connection                   |
+| `bun cli.ts db check`                          | Check table access and show when Concerts were last fetched            |
+| `bun cli.ts db status`                         | Check that recent migrations have been applied                         |
+| `bun cli.ts db migration-help`                 | Explain how migrations run                                             |
+| `bun cli.ts db seed --yes`                     | Import missing initial content                                         |
+| `bun cli.ts cache clear --yes`                 | Rebuild public pages and Concerts on the next visit, without a restart |
+| `bun cli.ts owner create EMAIL --yes`          | Create the local owner, once                                           |
+| `bun cli.ts owner sign-in-code EMAIL --yes`    | Show a single-use sign-in code                                         |
+| `bun cli.ts owner revoke-sessions EMAIL --yes` | Sign out the local owner and cancel their codes                        |
+| `bun cli.ts owner revoke-all-sessions --yes`   | Sign out everyone, including Hub users, and cancel all codes           |
 
-## Build trace inspection
+`cache clear` affects one container and leaves browser and CDN caches alone.
 
-After a fresh `bun run build`, inspect the route `.nft.json` manifests under
-`.next/server/app` (or `.next-build/server/app` for `test:server`). The media
-routes should trace `@aws-sdk/client-s3`, `sharp`, and the platform's native
-sharp module and libvips; search all route manifests for `scripts/media-import/`
-and `tests/`, which should be absent. This checks the local build's trace; the
-release image is built on Linux in CI.
+## Emergency owner access
 
-For example, inspect the media route and check all route manifests with:
+Owners normally sign in through [CSK Hub](integrations.md#sign-in-with-csk-hub). Use a sign-in code only when Hub is unavailable, or before it is connected.
 
-```sh
-rg 'node_modules/(@aws-sdk/client-s3|sharp|@img/sharp)' '.next/server/app/media/[id]/route.js.nft.json'
-rg 'scripts/media-import/|tests/' .next/server/app --glob '*.nft.json'
-```
+1. Run `owner sign-in-code` with the local owner's email in a private console. If there is no local owner yet, run `owner create` first; the site can only have one.
+2. Send the code over a channel you trust. It works once, within 15 minutes, and gives an eight-hour session with full editing rights.
+3. When Hub is back, run `owner revoke-sessions`.
 
-The second command should print nothing. Inspect the native module and libvips
-entries as well as the package names; a local trace is platform-specific.
+Only someone with access to the container can issue a code. The log records each sign-in with its method, so `auth.signed_in` with `"method":"code"` should always match a known emergency.
+
+### Revoke sessions
+
+`owner revoke-all-sessions` takes effect on the next request. Everyone who still has access signs in again. Use it when someone must lose access at once, after removing their role in Hub, or when a session may have leaked.
+
+## Troubleshooting
+
+`GET /api/health/` answers 200 with the version once the database responds, and 503 before. It does not check the schema, images, Hub or Bookie.
+
+The app logs one JSON object per line to standard output and error. Search for the `event`:
+
+| Event                                                                          | What to do                                                                               |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `concerts.bookie_unavailable`                                                  | Check Bookie. The site is showing its [saved copy](integrations.md#when-bookie-is-down). |
+| `concerts.bookie_not_configured`                                               | Set `BOOKIE_URL`                                                                         |
+| `concerts.snapshot_not_saved`, `…_not_read`                                    | Check that migration 0010 has run (`db status`)                                          |
+| `concerts.revalidation_not_configured`                                         | Set `REVALIDATION_TOKEN_ISSUER`                                                          |
+| `auth.hub_unavailable`, `auth.hub_sign_in_failed`, `auth.hub_keys_unavailable` | Check Hub, the issuer and the client's secret                                            |
+| `auth.sign_in_denied`                                                          | For `hub`, the user lacks the website role. For `code`, it was wrong, used or expired.   |
+| `media.operation_failed`                                                       | Check the bucket, its key and CORS                                                       |
+
+After a rollout, open the front page and check that images load.
+
+## Backup and restore
+
+Backups of the [database](https://github.com/chalmers-choir/csk-infra/blob/main/docs/postgres.md) and [storage](https://github.com/chalmers-choir/csk-infra/blob/main/docs/storage.md) belong to csk-infra. This site adds three requirements:
+
+- **Back up both together.** The database holds references to images, and the bucket holds the images under fixed keys. Neither can be rebuilt from the other. Avoid edits between the two backups.
+- **Restore into an empty database**, with the images under the same keys, and check sign-in, public pages and images before switching over. Never restore over a live database.
+- **Treat a dump as sensitive.** It contains unpublished content and session digests. Run `owner revoke-all-sessions` after a restore, since old sessions come back with it.
+
+Going back to an older image does not undo migrations or publications.
+
+`bun run test:restore` rehearses a dump and restore between two disposable local databases and compares them. It covers the database only.
+
+## Analytics
+
+PostHog is optional. Set the project token and the ingestion host for the project's region, and turn on **Settings → Project → Web analytics → Enable cookieless tracking** in PostHog.
+
+Public page views are counted without browser storage, without query strings, and not at all with Do Not Track. The admin area, automatic click capture and session replay are excluded. Clicks on ticket, recruitment and booking email links are recorded as intent; they do not prove a purchase, application or email.

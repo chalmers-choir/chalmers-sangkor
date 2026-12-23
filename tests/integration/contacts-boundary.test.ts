@@ -2,33 +2,29 @@ import { expect, test } from "bun:test";
 import type { ContactsPageContent } from "../../src/features/contacts/contract";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
+import { contentActions } from "../support/content-actions";
 import { signInOwner } from "./owner-session";
 
 const base = process.env.SITE_URL!;
+const anonymous = contentActions({ base });
 test("contacts protect drafts, reject conflicts and preserve other units", async () => {
-  expect((await fetch(base + "/api/admin/contacts/")).status).toBe(401);
+  expect((await anonymous.read("contacts")).status).toBe(307);
   expect(
     (await fetch(base + "/admin/contacts/preview/", { redirect: "manual" }))
       .status,
   ).toBe(307);
   const cookie = await signInOwner();
+  const owner = contentActions({ base, cookie });
   const headers = {
     "Content-Type": "application/json",
     Origin: base,
     Cookie: cookie,
   };
-  const read = async () =>
-    (await fetch(base + "/api/admin/contacts/", { headers })).json();
+  const read = async () => (await owner.read("contacts")).json();
   const action = (operation: string, expected: number, content?: unknown) =>
-    fetch(base + "/api/admin/contacts/", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ operation, expected, content }),
-    });
+    owner.write("contacts", { operation, expected, content });
   const initial = await read();
-  const recruitment = await (
-    await fetch(base + "/api/admin/recruitment/", { headers })
-  ).json();
+  const recruitment = await (await owner.read("recruitment")).json();
   expect(
     (await action("save", initial.version + 1, initial.working)).status,
   ).toBe(409);
@@ -90,9 +86,7 @@ test("contacts protect drafts, reject conflicts and preserve other units", async
     await (await fetch(base + "/admin/contacts/preview/", { headers })).text(),
   ).toContain(name);
   expect((await action("publish", saved.version)).status).toBe(200);
-  expect(
-    await (await fetch(base + "/api/admin/recruitment/", { headers })).json(),
-  ).toEqual(recruitment);
+  expect(await (await owner.read("recruitment")).json()).toEqual(recruitment);
   const publicHtml = await (await fetch(base + "/kontakta-oss/")).text();
   expect(publicHtml).toContain(name);
   expect(publicHtml).toContain(`/media/${image.id}/`);

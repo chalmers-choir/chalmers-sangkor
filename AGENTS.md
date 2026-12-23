@@ -10,21 +10,17 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Project guides
 
-- Read `GLOSSARY.md` and `docs/agents/domain.md` before exploring domain behavior.
-- Read `docs/codebase-architecture.md` for where code lives and how a request flows.
-- Follow `docs/code-style.md` when writing code.
+The human guides are the only description of this project. Start from the table in `README.md`; do not add parallel documentation for agents.
 
-## Agent skills
+- Read `docs/architecture.md` before changing code, and follow the code style in `docs/development.md`.
+- Use the terms in `GLOSSARY.md` in code, tests, issues and proposals.
+- Check `docs/adr/` before proposing to change how something works. If a proposal conflicts with a decision, cite it and explain why to reopen it.
+- Update the guide that covers what you change. Track unfinished work in GitHub Issues, not in the guides.
 
-### Issue tracker
+## Issues
 
-Issues and specs live in GitHub Issues. Read `docs/agents/issue-tracker.md` when working with tickets.
-
-### Triage labels
-
-Read `docs/agents/triage-labels.md` when triaging an issue.
-
-<!-- BEGIN:nextjs-agent-upgrade -->
+- Read `docs/agents/issue-tracker.md` when working with tickets.
+- Read `docs/agents/triage-labels.md` when triaging an issue.
 
 ## Next.js upgrade reminders
 
@@ -34,6 +30,4 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Releases
 
-Change only `VERSION` to declare a release. Review the PR preview before merging.
-Ordinary PRs need no release edits. See [releasing](https://github.com/chalmers-choir/.github/blob/main/docs/releasing.md)
-and [deployment policy](https://github.com/chalmers-choir/csk-infra/blob/main/docs/deployment-policy.md).
+Ordinary PRs need no release edits. See [releases](docs/development.md#releases).

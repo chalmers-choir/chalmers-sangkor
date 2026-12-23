@@ -1,32 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signIn as completeLogin } from "./sign-in";
+import { ownerContent, signIn as completeLogin } from "./sign-in";
 
 async function signIn(page: Page) {
   await page.goto("/admin/login/");
   await completeLogin(page);
   await expect(page).toHaveURL(/\/admin\/$/);
-}
-
-async function read(page: Page, endpoint: string) {
-  const response = await page.request.get(endpoint);
-  expect(response.ok()).toBe(true);
-  return response.json();
-}
-
-async function act(
-  page: Page,
-  endpoint: string,
-  operation: string,
-  expected: number,
-  content?: unknown,
-  id?: string,
-) {
-  const response = await page.request.post(endpoint, {
-    headers: { Origin: new URL(page.url()).origin },
-    data: { operation, expected, content, id },
-  });
-  expect(response.ok()).toBe(true);
-  return (await response.json()).state;
 }
 
 // Fault-inject the result at the browser seam after the real Server Action commits.
@@ -62,16 +40,21 @@ test("FAQ recovery reloads without losing local edits when the saved draft is un
   page,
 }) => {
   await signIn(page);
-  const endpoint = "/api/admin/faqs/";
-  const initial = await read(page, endpoint);
-  await act(page, endpoint, "save", initial.version, [
-    ...initial.working,
-    {
-      id: crypto.randomUUID(),
-      question: "Hur fungerar omladdning?",
-      answer: "Sparat svar.",
-    },
-  ]);
+  const owner = await ownerContent(page);
+  const initial = await (await owner.read("faqs")).json();
+  const saved = await owner.write("faqs", {
+    operation: "save",
+    expected: initial.version,
+    content: [
+      ...initial.working,
+      {
+        id: crypto.randomUUID(),
+        question: "Hur fungerar omladdning?",
+        answer: "Sparat svar.",
+      },
+    ],
+  });
+  expect(saved.ok).toBe(true);
   await page.goto("/admin/faqs/");
   const savedMessage =
     "Publiceringen är sparad. Uppdateringens status är okänd.";
@@ -90,11 +73,13 @@ test("FAQ recovery reloads without losing local edits when the saved draft is un
   await expect(save).toBeDisabled();
 
   const reload = page.getByRole("button", { name: "Läs in senaste versionen" });
-  await page.route(
-    /\/api\/admin\/faqs\/$/,
-    (route) => route.fulfill({ status: 503 }),
-    { times: 1 },
-  );
+  let failures = 0;
+  await page.route(/\/admin\/faqs\/$/, (route) => {
+    if (failures || !route.request().headers()["next-action"])
+      return route.fallback();
+    failures++;
+    return route.fulfill({ status: 503 });
+  });
   await reload.click();
   await expect(page.getByText(/Dina ändringar finns kvar här/)).toBeVisible();
   await expect(answer).toHaveValue("Mina lokala ändringar.");
@@ -102,9 +87,8 @@ test("FAQ recovery reloads without losing local edits when the saved draft is un
   await expect(reload).toHaveCount(0);
   await expect(answer).toHaveValue("Mina lokala ändringar.");
   await expect(save).toBeEnabled();
-  expect((await read(page, endpoint)).current.at(-1).question).toBe(
-    "Hur fungerar omladdning?",
-  );
+  const published = await (await owner.read("faqs")).json();
+  expect(published.current.at(-1).question).toBe("Hur fungerar omladdning?");
 });
 
 test("the remaining editors report publication and reload with local edits intact", async ({

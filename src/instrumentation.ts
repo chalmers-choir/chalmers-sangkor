@@ -5,5 +5,9 @@ export async function register() {
   )
     return;
   const { startupReport } = await import("../scripts/features");
-  console.log(startupReport(process.env));
+  const { log } = await import("./lib/log");
+  log.info("app.started", {
+    version: process.env.APP_VERSION ?? "dev",
+    features: startupReport(process.env),
+  });
 }

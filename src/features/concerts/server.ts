@@ -1,66 +1,65 @@
 import "server-only";
 
-import { readFile, rename, writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 
-import { parseBookieFeed, type Concert } from "./feed";
+import { serverDatabase } from "@/db/server";
+import { describeError, log } from "@/lib/log";
+
+import { bookieOrigin, parseBookieFeed, type Concert } from "./feed";
 import { concertCollections } from "./presentation";
+import { readFeedSnapshot, saveFeedSnapshot } from "./snapshot";
 
 /** Invalidated by Bookie's revalidation call. */
 const bookieConcertsTag = "bookie-concerts";
 
-// Rendered pages no longer persist across restarts. Keep the last validated
-// feed in this container only, and never reuse it for a different Bookie.
-const snapshot = join(
-  process.cwd(),
-  process.env.NEXT_DIST_DIR ?? ".next",
-  "bookie.json",
-);
-
-async function previousConcerts(): Promise<Concert[]> {
-  try {
-    const saved = JSON.parse(await readFile(snapshot, "utf8"));
-    if (saved.origin === process.env.BOOKIE_URL)
-      return parseBookieFeed(saved.concerts);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT")
-      console.error("Could not read cached Concerts.", error);
-  }
-  return [];
-}
-
-async function fetchBookieConcerts() {
-  const bookieUrl = process.env.BOOKIE_URL;
-  if (!bookieUrl) return [];
-
-  const response = await fetch(new URL("/api/website/concerts", bookieUrl), {
+async function fetchBookieConcerts(origin: string) {
+  const response = await fetch(new URL("/api/website/concerts", origin), {
     signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) throw new Error(`Bookie answered ${response.status}.`);
 
   const concerts = parseBookieFeed(await response.json());
-  const temp = snapshot + "." + crypto.randomUUID();
   try {
-    await writeFile(temp, JSON.stringify({ origin: bookieUrl, concerts }));
-    await rename(temp, snapshot);
+    await saveFeedSnapshot(serverDatabase(), origin, concerts);
   } catch (error) {
-    console.error("Could not save cached Concerts.", error);
+    log.error("concerts.snapshot_not_saved", describeError(error));
   }
   return concerts;
+}
+
+/** The last-known-good Concerts, at any age: old Concerts beat an empty site. */
+async function previousConcerts(origin: string): Promise<Concert[]> {
+  try {
+    const snapshot = await readFeedSnapshot(serverDatabase(), origin);
+    log.warn("concerts.serving_snapshot", {
+      syncedAt: snapshot?.syncedAt ?? null,
+    });
+    return snapshot?.concerts ?? [];
+  } catch (error) {
+    log.error("concerts.snapshot_not_read", describeError(error));
+    return [];
+  }
 }
 
 async function readBookieFeed() {
   "use cache";
   cacheTag(bookieConcertsTag);
 
+  const origin = bookieOrigin(process.env.BOOKIE_URL);
+  if (!origin) {
+    // A settings mistake, not an outage: a snapshot would hide it.
+    log.error("concerts.bookie_not_configured");
+    cacheLife("hours");
+    return { concerts: [], ...concertCollections([]) };
+  }
+
   let concerts: Concert[];
   try {
-    concerts = await fetchBookieConcerts();
+    concerts = await fetchBookieConcerts(origin);
     cacheLife({ stale: 300, revalidate: 3600, expire: 365 * 24 * 3600 });
   } catch (error) {
-    console.error("Could not read Concerts from Bookie.", error);
-    concerts = await previousConcerts();
+    log.error("concerts.bookie_unavailable", describeError(error));
+    concerts = await previousConcerts(origin);
     cacheLife("minutes");
   }
 

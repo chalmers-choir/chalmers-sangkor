@@ -24,6 +24,10 @@ export default async function AdminPage() {
     throw error;
   });
 
+  const [sv] = readReleases("sv");
+  const [en] = readReleases("en");
+  const newestRelease = sv && en ? { sv, en } : undefined;
+
   return (
     <section className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
       <h1 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
@@ -32,7 +36,7 @@ export default async function AdminPage() {
       <p className="mt-2 text-[#697469]">
         Här får du en överblick över webbplatsen och dess kopplingar.
       </p>
-      <WhatsNew current={readReleases()[0]} ownerId={owner.actorId} />
+      <WhatsNew current={newestRelease} ownerId={owner.actorId} />
       <div className="mt-8 grid gap-5 lg:grid-cols-2">
         {contacts ? <LuciaSwitch initial={contacts} /> : <InitialSetup />}
         <section className="rounded-3xl border border-[#e0e3d9] bg-white p-6 sm:p-8">

@@ -23,7 +23,8 @@ export type RichMark =
   | { type: "link"; attrs: { href: string } };
 
 export type RichInline =
-  { type: "text"; text: string; marks?: RichMark[] } | { type: "hardBreak" };
+  | { type: "text"; text: string; marks?: RichMark[] }
+  | { type: "hardBreak" };
 
 export type RichImageAttributes = {
   src: string;

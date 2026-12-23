@@ -3,6 +3,7 @@ import { afterAll, expect, test } from "bun:test";
 import { bookieFeed, ticketedConcert } from "../support/bookie-fixtures";
 import {
   bookie,
+  hubToken,
   page,
   pageShowing,
   restoreFeed,
@@ -53,16 +54,24 @@ test("the front page, Concert list, Concert pages and sitemap render from Bookie
   }
 });
 
-test("an unauthenticated revalidation call refreshes the Concerts", async () => {
+test("only a Hub token for this site with the revalidation scope refreshes the Concerts", async () => {
   const renamed = {
     ...ticketedConcert(bookie),
     slug: "nyarskonsert",
     title: "Nyårskonsert från Bookie",
   };
   await setFeed([...bookieFeed(bookie), renamed]);
+  const past = Math.floor(Date.now() / 1000) - 60;
+
+  expect(await revalidate()).toBe(401);
+  expect(await revalidate(await hubToken({ exp: past }))).toBe(401);
+  expect(
+    await revalidate(await hubToken({ aud: "https://other.example" })),
+  ).toBe(401);
+  expect(await revalidate(await hubToken({ scope: "api:other" }))).toBe(403);
   expect((await page("/konserter/")).html).not.toContain(renamed.title);
 
-  expect(await revalidate()).toBe(204);
+  expect(await revalidate(await hubToken())).toBe(204);
 
   expect((await pageShowing("/", renamed.title)).html).toContain(renamed.title);
   expect((await pageShowing("/konserter/", renamed.title)).html).toContain(
@@ -75,7 +84,7 @@ test("an unauthenticated revalidation call refreshes the Concerts", async () => 
 
 test("when Bookie is down the last known Concerts stay on the site", async () => {
   await setFeed({ down: true });
-  expect(await revalidate()).toBe(204);
+  expect(await revalidate(await hubToken())).toBe(204);
 
   const ticketed = await page("/konserter/julkonsert-2026/");
   expect(ticketed.status).toBe(200);
@@ -83,6 +92,6 @@ test("when Bookie is down the last known Concerts stay on the site", async () =>
   expect((await page("/konserter/")).html).toContain("Vårkonsert i Domkyrkan");
 
   await setFeed([{ ...ticketedConcert(bookie), slug: "Not A Slug" }]);
-  expect(await revalidate()).toBe(204);
+  expect(await revalidate(await hubToken())).toBe(204);
   expect((await page("/")).html).toContain("Julkonsert med Chalmers Sångkör");
 });

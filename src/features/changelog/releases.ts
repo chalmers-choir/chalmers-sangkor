@@ -1,35 +1,59 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { z } from "zod";
 
-const text = z.string().trim().min(1);
-const notes = z.object({
-  summary: text,
-  changes: z.array(z.object({ title: text, description: text })).min(1),
-});
-const release = z.object({
-  version: text,
-  date: z.iso.date(),
-  locales: z.object({ sv: notes, en: notes }),
-});
+import {
+  getReleaseHistory,
+  validate,
+  type Options,
+} from "@chalmers-choir/release-notes";
 
-export type Release = z.infer<typeof release>;
+export type Locale = "sv" | "en";
+export type Release = ReturnType<typeof getReleaseHistory>[number];
 
-export function readReleases() {
+const environments = [
+  "production",
+  "staging",
+  "preview",
+  "development",
+  "test",
+] as const satisfies Options["environment"][];
+
+/** Release candidates stay hidden unless the environment is known to show them. */
+function currentEnvironment() {
+  return (
+    environments.find((name) => name === process.env.ENVIRONMENT) ??
+    "production"
+  );
+}
+
+/** The image's version, or the checkout's when it was not built as a release. */
+function runningVersion() {
+  const version = process.env.APP_VERSION ?? "";
+  if (/^\d+\.\d+\.\d+/.test(version)) return version;
+
+  return readFileSync(join(process.cwd(), "VERSION"), "utf8").trim();
+}
+
+/** Release notes up to the running version, newest first. */
+export function readReleases(
+  locale: Locale,
+  version = runningVersion(),
+  environment: Options["environment"] = currentEnvironment(),
+) {
   const directory = join(process.cwd(), "releases");
-  return readdirSync(directory)
+  const releases = readdirSync(directory)
     .filter((file) => file.endsWith(".json"))
-    .map((file) => {
-      const entry = release.parse(
-        JSON.parse(readFileSync(join(directory, file), "utf8")),
-      );
-      if (file !== `v${entry.version}.json`)
-        throw new Error(`Release version mismatch in ${file}`);
-      return entry;
-    })
-    .sort(
-      (a, b) =>
-        b.date.localeCompare(a.date) ||
-        b.version.localeCompare(a.version, "en", { numeric: true }),
+    .map((file) =>
+      validate(JSON.parse(readFileSync(join(directory, file), "utf8")), [
+        "sv",
+        "en",
+      ]),
     );
+
+  return getReleaseHistory(releases, {
+    version,
+    environment,
+    locale,
+    defaultLocale: "sv",
+  });
 }

@@ -1,4 +1,6 @@
-# Design direction
+# Design
+
+## Visual direction
 
 Chalmers Sångkör is a living student choir with a shared black identity and three
 distinct voices. Black `#000000`, white `#FFFFFF`, cool white `#F5F6F8`,
@@ -32,3 +34,19 @@ contrast. Preserve existing public URLs and external booking/application paths.
 
 React Bits BlurText and Motion animate the hero once. Reduced-motion users get
 a static heading; CSS and noscript fallbacks keep all text readable.
+
+The public site keeps its styles in `src/app/styles/`. The admin area uses shadcn components and Tailwind classes instead; see [Development](development.md#ui).
+
+## Navigation and motion
+
+| Navigation                                               | Treatment                                         |
+| -------------------------------------------------------- | ------------------------------------------------- |
+| Header, footer and home links, browser history           | Immediate content swap                            |
+| Concert overview to a Concert, choir card to its history | Small forward slide; the shared photograph morphs |
+| Choir detail breadcrumb back to the overview             | The same, in reverse                              |
+
+- Each page owns a `PageTransition` around its content. The layout has none, so the header stays still and the footer stays out of the animation.
+- A photograph morphs only on links tagged as deeper or return navigation, and its name must be unique to one choir or Concert.
+- Transitions start at once and never block clicks. Reduced motion turns them off, and browsers without view transitions navigate normally.
+- `NavigationPrefetch` prepares the public pages in the background, except on Save-Data and 2G connections. Admin links prefetch only from within the admin area.
+- The page background behind the site is black, and header and footer pad for safe areas, so mobile browser chrome and overscroll continue the black identity.

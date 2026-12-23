@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { type RecruitmentContent } from "@/features/recruitment/contract";
 import type { ownerRecruitment } from "@/features/recruitment/server";
 
-import { recruitmentAction } from "./actions";
+import { recruitmentAction, reloadRecruitment } from "./actions";
 
 type State = Awaited<ReturnType<typeof ownerRecruitment>>;
 
@@ -36,7 +36,7 @@ const statusFields = {
 export function RecruitmentEditor({ initial }: { initial: State }) {
   const editor = usePublicationEditor(
     initial,
-    "/api/admin/recruitment/",
+    reloadRecruitment,
     recruitmentAction,
   );
   const { draft, setDraft, pending } = editor;

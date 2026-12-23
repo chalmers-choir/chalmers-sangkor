@@ -22,7 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { imageAddress, type LibraryImage } from "@/features/media/contract";
 import { ImageSelect } from "@/features/media/ImageSelect";
 
-import { frontPageAction } from "./actions";
+import { frontPageAction, reloadFrontPage } from "./actions";
 import { sectionLabels, type FrontPageContent } from "./contract";
 import type { ownerFrontPage } from "./server";
 import {
@@ -52,7 +52,7 @@ export function FrontPageEditor({
 }) {
   const editor = usePublicationEditor(
     initial,
-    "/api/admin/front-page/",
+    reloadFrontPage,
     frontPageAction,
   );
   const [mobile, setMobile] = useState(false);

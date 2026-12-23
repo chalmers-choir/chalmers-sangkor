@@ -14,7 +14,7 @@ import type { ownerContacts } from "@/features/contacts/server";
 import { imageAddress, type LibraryImage } from "@/features/media/contract";
 import { ImageSelect } from "@/features/media/ImageSelect";
 
-import { contactsAction } from "./actions";
+import { contactsAction, reloadContacts } from "./actions";
 
 type State = Awaited<ReturnType<typeof ownerContacts>>;
 
@@ -103,11 +103,7 @@ export function ContactsEditor({
   initial: State;
   images: LibraryImage[];
 }) {
-  const editor = usePublicationEditor(
-    initial,
-    "/api/admin/contacts/",
-    contactsAction,
-  );
+  const editor = usePublicationEditor(initial, reloadContacts, contactsAction);
   const { draft, setDraft, pending, recovery } = editor;
 
   return (

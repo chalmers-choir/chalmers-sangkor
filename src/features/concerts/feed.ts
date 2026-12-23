@@ -76,3 +76,9 @@ const feedSchema = z.array(concertSchema);
 export function parseBookieFeed(json: unknown): Concert[] {
   return feedSchema.parse(json);
 }
+
+/** Bookie's origin from `BOOKIE_URL`, or null when it is missing or not a web address. */
+export function bookieOrigin(value: string | undefined) {
+  const url = URL.parse(value ?? "");
+  return url && /^https?:$/.test(url.protocol) ? url.origin : null;
+}

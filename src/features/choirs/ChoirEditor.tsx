@@ -14,7 +14,7 @@ import type { ownerChoir } from "@/features/choirs/server";
 import type { LibraryImage } from "@/features/media/contract";
 import { ImageSelect } from "@/features/media/ImageSelect";
 
-import { choirAction } from "./actions";
+import { choirAction, reloadChoir } from "./actions";
 
 type State = Awaited<ReturnType<typeof ownerChoir>>;
 
@@ -33,7 +33,7 @@ export function ChoirEditor({
 }) {
   const editor = usePublicationEditor(
     initial,
-    `/api/admin/choirs/${encodeURIComponent(id)}/`,
+    () => reloadChoir(id),
     (request) => choirAction(id, request),
     "Kunde inte spara. Läs in senaste versionen och försök igen.",
   );

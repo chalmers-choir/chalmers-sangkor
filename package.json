@@ -9,8 +9,8 @@
     "check": "bun run typecheck && bun run lint && bun run format:check",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:check": "bun scripts/check-db.ts",
@@ -22,10 +22,15 @@
     "local:media": "bun scripts/local-media.ts",
     "owner": "bun scripts/owner.ts",
     "media:placeholders": "bun scripts/generate-static-placeholders.ts",
+    "test": "bun run test:unit && bun run test:lifecycle && bun run test:server",
     "test:unit": "bun test tests/unit",
     "test:lifecycle": "bun test tests/integration/local-db.test.ts",
     "test:server": "bun scripts/test-server.ts",
-    "test:e2e": "node node_modules/@playwright/test/cli.js test",
+    "test:integration": "bun scripts/test-server.ts integration",
+    "test:smoke": "bun scripts/test-server.ts smoke",
+    "test:e2e": "bun scripts/test-server.ts e2e",
+    "playwright": "node node_modules/@playwright/test/cli.js test",
+    "test:restore": "bun scripts/test-restore.ts",
     "check:server": "bun scripts/check-server.ts"
   },
   "dependencies": {
@@ -33,6 +38,7 @@
     "@aws-sdk/s3-request-presigner": "^3.1193.0",
     "@base-ui/react": "^1.9.0",
     "@chalmers-choir/maintenance": "0.1.0",
+    "@chalmers-choir/release-notes": "0.1.1",
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
     "@fontsource-variable/dm-sans": "^5.3.0",
     "@tiptap/core": "3.35.2",
@@ -72,11 +78,11 @@
     "drizzle-kit": "^0.31.11",
     "eslint": "^9",
     "eslint-config-next": "16.5.0",
-    "prettier": "^3.9.10",
+    "oxfmt": "0.79.0",
     "tailwindcss": "^4",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
-  "packageManager": "bun@1.4.3",
+  "packageManager": "bun@1.4.5",
   "ignoreScripts": [
     "sharp",
     "unrs-resolver"
@@ -87,6 +93,6 @@
   ],
   "engines": {
     "node": ">=22.14.0",
-    "bun": ">=1.4.3"
+    "bun": ">=1.4.5"
   }
 }

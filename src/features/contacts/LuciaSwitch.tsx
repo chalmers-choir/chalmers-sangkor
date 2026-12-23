@@ -9,17 +9,13 @@ import { SwitchField } from "@/components/admin/SwitchField";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
-import { contactsAction } from "./actions";
+import { contactsAction, reloadContacts } from "./actions";
 import type { ownerContacts } from "./server";
 
 type State = Awaited<ReturnType<typeof ownerContacts>>;
 
 export function LuciaSwitch({ initial }: { initial: State }) {
-  const editor = usePublicationEditor(
-    initial,
-    "/api/admin/contacts/",
-    contactsAction,
-  );
+  const editor = usePublicationEditor(initial, reloadContacts, contactsAction);
   const {
     draft,
     setDraft,

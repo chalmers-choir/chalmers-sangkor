@@ -12,7 +12,7 @@ export async function aboutAction(request: PublicationRequest) {
 }
 
 export async function reloadAbout() {
-  return ownerAbout(await headers());
+  return adminAction(async () => ownerAbout(await headers()));
 }
 
 export async function recoverMissingAbout() {

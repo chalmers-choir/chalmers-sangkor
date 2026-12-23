@@ -132,28 +132,6 @@ test("authenticated identities without website permission are denied", async () 
   expect((await boundary(cookie)).status).toBe(403);
   expect(
     (
-      await fetch(`${base}/api/admin/front-page/`, {
-        headers: { Cookie: cookie },
-      })
-    ).status,
-  ).toBe(403);
-  for (const operation of ["save", "publish", "restore", "refresh"]) {
-    expect(
-      (
-        await fetch(`${base}/api/admin/front-page/`, {
-          method: "POST",
-          headers: {
-            Cookie: cookie,
-            Origin: base,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ operation, expected: 1 }),
-        })
-      ).status,
-    ).toBe(403);
-  }
-  expect(
-    (
       await fetch(`${base}/admin/faqs/preview/`, {
         headers: { Cookie: cookie },
         redirect: "manual",
@@ -285,4 +263,19 @@ test("admin is private, unindexed and absent from public sitemap/navigation/pref
   );
   const publicHtml = await (await fetch(base)).text();
   expect(publicHtml).not.toContain('href="/admin');
+});
+
+test("owners read the release notes in both languages, others are sent to sign in", async () => {
+  const visit = async (path: string, cookie = "") =>
+    fetch(base + path, { headers: { Cookie: cookie }, redirect: "manual" });
+  expect((await visit("/changelog/")).status).toBe(307);
+
+  const cookie = await signInOwner();
+  const swedish = await (await visit("/changelog/", cookie)).text();
+  expect(swedish).toContain("Bilderna lagras nu hos körens egen");
+  const english = await (await visit("/changelog/?lang=en", cookie)).text();
+  expect(english).toContain("Images now use the choir’s own storage service.");
+  expect(await (await visit("/admin/", cookie)).text()).toContain(
+    "Nytt på webbplatsen",
+  );
 });

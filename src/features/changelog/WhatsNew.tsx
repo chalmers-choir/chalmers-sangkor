@@ -14,11 +14,14 @@ import {
 } from "@/components/ui/dialog";
 
 import { ReleaseNotes } from "./ReleaseNotes";
-import type { Release } from "./releases";
+import type { Locale, Release } from "./releases";
 
-function hasRead(key: string, current: Release) {
+/** The newest release in each language the dialog can switch to. */
+type Current = Record<Locale, Release>;
+
+function hasRead(key: string, version: string) {
   try {
-    return localStorage.getItem(key) === current.version;
+    return localStorage.getItem(key) === version;
   } catch {
     return false;
   }
@@ -32,11 +35,15 @@ export function WhatsNew({
   current,
 }: {
   ownerId: string;
-  current?: Release;
+  current?: Current;
 }) {
   if (!current) return null;
   return (
-    <ReleaseDialog key={current.version} ownerId={ownerId} current={current} />
+    <ReleaseDialog
+      key={current.sv.version}
+      ownerId={ownerId}
+      current={current}
+    />
   );
 }
 
@@ -45,13 +52,14 @@ function ReleaseDialog({
   current,
 }: {
   ownerId: string;
-  current: Release;
+  current: Current;
 }) {
-  const [locale, setLocale] = useState<"sv" | "en">("sv");
+  const [locale, setLocale] = useState<Locale>("sv");
+  const { version } = current.sv;
   const key = `website:news:${ownerId}`;
   const previouslyRead = useSyncExternalStore(
     subscribe,
-    () => hasRead(key, current),
+    () => hasRead(key, version),
     () => true,
   );
   const [dismissed, setDismissed] = useState(false);
@@ -59,7 +67,7 @@ function ReleaseDialog({
   const dismiss = () => {
     setDismissed(true);
     try {
-      localStorage.setItem(key, current.version);
+      localStorage.setItem(key, version);
     } catch {
       /* Keep the summary dismissed until the page closes. */
     }
@@ -84,11 +92,11 @@ function ReleaseDialog({
                 <span className="sr-only">Oläst</span>
               </span>
             )}
-            Nytt på webbplatsen · v{current.version}
+            Nytt på webbplatsen · v{version}
           </DialogTrigger>
           {!seen && (
             <>
-              <p className="my-2">{current.locales.sv.summary}</p>
+              <p className="my-2">{current.sv.summary}</p>
               <Button
                 type="button"
                 variant="ghost"
@@ -114,7 +122,7 @@ function ReleaseDialog({
               {locale === "sv" ? "Nytt på webbplatsen" : "What’s new"}
             </DialogTitle>
           </DialogHeader>
-          <ReleaseNotes release={current} locale={locale} />
+          <ReleaseNotes release={current[locale]} />
           <div className="flex justify-between items-center">
             <AdminLink
               className="underline underline-offset-4"

@@ -10,11 +10,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 
 type Recovery =
-  { kind: "reload"; message: string; failed?: boolean } | { kind: "conflict" };
+  | { kind: "reload"; message: string; failed?: boolean }
+  | { kind: "conflict" };
+
+/** Reads the saved publication again, usually a `reload…` Server Action. */
+type PublicationSource<State> = () => Promise<State | { error: string }>;
 
 export function usePublicationRecovery<State extends { working: unknown }>(
   initial: State,
-  source: string | (() => Promise<State>),
+  source: PublicationSource<NoInfer<State>>,
 ) {
   const [editor, setEditor] = useState<{
     state: State;
@@ -47,8 +51,8 @@ export function usePublicationRecovery<State extends { working: unknown }>(
     const recovery = editor.recovery;
     start(async () => {
       try {
-        const state =
-          typeof source === "string" ? await readState(source) : await source();
+        const state = await source();
+        if ("error" in state) throw new Error(state.error);
         setEditor((current) => {
           const baseline = JSON.stringify(current.state.working);
           const local = JSON.stringify(current.draft);
@@ -70,12 +74,6 @@ export function usePublicationRecovery<State extends { working: unknown }>(
         }));
       }
     });
-  }
-
-  async function readState(endpoint: string): Promise<State> {
-    const response = await fetch(endpoint, { cache: "no-store" });
-    if (!response.ok) throw new Error("Publication reload failed.");
-    return response.json();
   }
 
   function resolveConflict(keepEdits: boolean) {
@@ -119,7 +117,7 @@ export function usePublicationEditor<
   Operation extends string = PublicationOperation,
 >(
   initial: State,
-  source: string | (() => Promise<State>),
+  source: PublicationSource<NoInfer<State>>,
   action: PublicationAction<NoInfer<State>, Operation>,
   failureMessage = "Svaret kunde inte hämtas. Läs in senaste versionen innan du försöker igen.",
 ) {

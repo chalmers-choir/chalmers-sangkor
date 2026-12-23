@@ -1,0 +1,6 @@
+{
+  "directory": "releases",
+  "versionFile": "VERSION",
+  "locales": ["sv", "en"],
+  "defaultLocale": "sv"
+}

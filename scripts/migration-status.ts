@@ -21,7 +21,8 @@ export async function checkMigrationMarkers() {
       ) as hub_access,
       to_regclass('public.concerts') is null and
       to_regclass('public.performances') is null and
-      to_regtype('public.publication_status') is null as legacy_removed
+      to_regtype('public.publication_status') is null as legacy_removed,
+      to_regclass('public.bookie_feed_snapshot') is not null as feed_snapshot
     `);
     console.log(
       "0008 Hub authorization column:",
@@ -31,7 +32,11 @@ export async function checkMigrationMarkers() {
       "0009 Legacy concert tables and status type:",
       row.legacy_removed ? "absent" : "still present",
     );
-    return row.hub_access && row.legacy_removed ? 0 : 1;
+    console.log(
+      "0010 Bookie feed snapshot table:",
+      row.feed_snapshot ? "present" : "missing or inaccessible",
+    );
+    return row.hub_access && row.legacy_removed && row.feed_snapshot ? 0 : 1;
   } catch {
     console.error("Cannot inspect the schema. Check database access.");
     return 1;
