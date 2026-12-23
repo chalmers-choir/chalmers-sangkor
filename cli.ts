@@ -1,61 +1,91 @@
-import { maintenance } from "@chalmers-choir/maintenance";
+import {
+  maintenance,
+  type ReadCommand,
+  type WriteCommand,
+} from "@chalmers-choir/maintenance";
 
 import { featureReport } from "./scripts/features";
 import { clearCache, localRequest, target } from "./scripts/maintenance";
 
-const commands = [
-  { group: "Diagnostics", id: "features", label: "Show active features" },
-  { group: "Diagnostics", id: "health", label: "Check application health" },
-  { group: "Diagnostics", id: "db check", label: "Check database and tables" },
+type Command =
+  | Omit<ReadCommand, "argument" | "run">
+  | Omit<WriteCommand, "argument" | "run">;
+
+const commands: Command[] = [
+  {
+    group: "Diagnostics",
+    id: "features",
+    label: "Show active features",
+    effect: "read",
+  },
+  {
+    group: "Diagnostics",
+    id: "health",
+    label: "Check application health",
+    effect: "read",
+  },
+  {
+    group: "Diagnostics",
+    id: "db check",
+    label: "Check database and tables",
+    effect: "read",
+  },
   {
     group: "Database",
     id: "db migration-help",
     label: "Show migration instructions",
+    effect: "read",
   },
   {
     group: "Database",
     id: "db seed",
     label: "Import initial content",
-    effect:
+    effect: "write",
+    change:
       "Publish missing content, import images and repair legacy choir descriptions",
   },
   {
     group: "Database",
     id: "db status",
     label: "Check migration markers (0008–0010)",
+    effect: "read",
   },
   {
     group: "Maintenance",
     id: "cache clear",
     label: "Clear application cache",
-    effect: "Regenerate public pages and concert data on the next request",
+    effect: "write",
+    change: "Regenerate public pages and concert data on the next request",
   },
   {
     group: "Owner",
     id: "owner create",
     label: "Create owner",
-    effect: "Grant website owner access",
+    effect: "write",
+    change: "Grant website owner access",
   },
   {
     group: "Owner",
     id: "owner sign-in-code",
     label: "Issue sign-in code",
-    effect: "Display a single-use sign-in code in this console",
+    effect: "write",
+    change: "Display a single-use sign-in code in this console",
   },
   {
     group: "Owner",
     id: "owner revoke-sessions",
     label: "Revoke sessions and codes",
-    effect: "Sign the owner out on all devices and revoke unused codes",
+    effect: "write",
+    change: "Sign the owner out on all devices and revoke unused codes",
   },
   {
     group: "Owner",
     id: "owner revoke-all-sessions",
     label: "Revoke everyone's sessions",
-    effect: "Sign out every administrator, including those from CSK Hub",
+    effect: "write",
+    change: "Sign out every administrator, including those from CSK Hub",
   },
 ];
-type Command = (typeof commands)[number];
 
 // Only the owner script sanitizes its own errors. Never forward raw database errors.
 async function run(cmd: Command, email?: string) {

@@ -36,6 +36,12 @@ Sign in at `/admin/` and choose **Importera och publicera** on the overview. It 
 
 Run `bun cli.ts` in the app container for a menu, or `bun cli.ts --simple` if the console cannot redraw it. Check the environment it shows before you confirm a change.
 
+Changes are blocked when `SITE_URL` is not production, staging or local, which includes the shared dev server. Check that you opened the right container, then run the command from the table with `--allow-unknown-target` before `--yes`:
+
+```sh
+bun cli.ts cache clear --allow-unknown-target --yes
+```
+
 | Command                                        | Purpose                                                                |
 | ---------------------------------------------- | ---------------------------------------------------------------------- |
 | `bun cli.ts features`                          | Show missing and invalid settings                                      |
