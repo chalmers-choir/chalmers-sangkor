@@ -109,7 +109,11 @@ test("replacement preserves other placements and hidden current references; unus
       cleanupPending: true,
       retryAt: expect.any(String),
     });
+    const waiting = async () =>
+      (await library.list()).find((i) => i.id === unused.id)?.removableAt;
+    expect(await waiting()).toEqual(expect.any(String));
     setSystemTime(new Date(Date.now() + 11 * 60 * 1000));
+    expect(await waiting()).toBeUndefined();
     expect(await library.remove(unused.id)).toEqual({
       removed: false,
       cleanupPending: true,
