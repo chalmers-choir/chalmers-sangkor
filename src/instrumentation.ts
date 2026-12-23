@@ -9,4 +9,11 @@ export async function register() {
   log.info("app.started", {
     features: startupReport(process.env),
   });
+  if (process.env.NODE_ENV !== "production") return;
+  // The health page in Grafana reads these.
+  const { reportChecks } = await import("@chalmers-choir/maintenance/checks");
+  const { createFeatureChecks } = await import("./lib/feature-checks");
+  reportChecks(createFeatureChecks(process.env), (result) =>
+    log.info("feature.checked", result),
+  );
 }
