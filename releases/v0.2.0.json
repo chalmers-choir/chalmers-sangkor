@@ -1,0 +1,24 @@
+{
+  "version": "0.2.0",
+  "date": "2026-12-23",
+  "locales": {
+    "sv": {
+      "summary": "Översikten visar nu bara nyheter för den version som körs.",
+      "changes": [
+        {
+          "title": "Nytt på webbplatsen",
+          "description": "Sammanfattningen på översikten gäller alltid den version du använder. Versionshistoriken hittar du via länken på översikten, även när det inte finns något nytt att visa."
+        }
+      ]
+    },
+    "en": {
+      "summary": "The overview now shows news only for the version that is running.",
+      "changes": [
+        {
+          "title": "What’s new",
+          "description": "The summary on the overview always matches the version you are using. You can open the version history from the overview, even when there is nothing new to show."
+        }
+      ]
+    }
+  }
+}
