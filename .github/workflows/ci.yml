@@ -1,14 +1,16 @@
 name: Check website
 
 on:
-  push:
-    branches-ignore: [main]
   pull_request:
   # Release calls this workflow for main pushes. PR checks run independently.
   workflow_call:
 
 permissions:
   contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 
 jobs:
   release-image:
