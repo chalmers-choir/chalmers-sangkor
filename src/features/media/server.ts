@@ -31,9 +31,7 @@ export function mediaFailure(error: unknown) {
   }
 
   // Storage credentials and locations never belong in responses.
-  log.error("media.operation_failed", {
-    error: error instanceof Error ? error.name : "UnknownError",
-  });
+  log.error("media.operation_failed", { err: error });
   return Response.json(
     { error: "Bildtjänsten kunde inte slutföra åtgärden. Försök igen." },
     { status: 503 },

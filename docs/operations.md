@@ -76,9 +76,9 @@ Only someone with access to the container can issue a code. The log records each
 
 `GET /api/health/` answers 200 with the version once the database responds, and 503 before. It does not check the schema, images, Hub or Bookie.
 
-The app logs one JSON object per line to standard output and error. Search for the `event`:
+The app logs one JSON object per line to standard output, in the [format all CSK apps share](https://github.com/chalmers-choir/.github/blob/main/docs/application-contract.md). Search for the `msg`:
 
-| Event                                                                          | What to do                                                                               |
+| `msg`                                                                          | What to do                                                                               |
 | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | `concerts.bookie_unavailable`                                                  | Check Bookie. The site is showing its [saved copy](integrations.md#when-bookie-is-down). |
 | `concerts.bookie_not_configured`                                               | Set `BOOKIE_URL`                                                                         |
