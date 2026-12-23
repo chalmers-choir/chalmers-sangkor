@@ -9,14 +9,12 @@ export async function register() {
   const { startupReport } = await import("../scripts/features");
   const { log } = await import("./lib/log");
   const { logRequests } = await import("./lib/request-log");
+  const { logStop } = await import("./lib/stop-log");
   logRequests(log);
   log.info("app.started", {
     features: startupReport(process.env),
   });
-  // Next.js has its own handler, which stops the server.
-  process.once("SIGTERM", () =>
-    log.info("app.stopping", { signal: "SIGTERM" }),
-  );
+  logStop(log);
   if (process.env.NODE_ENV !== "production") return;
   // The health page in Grafana reads these.
   const { reportChecks } = await import("@chalmers-choir/maintenance/checks");
