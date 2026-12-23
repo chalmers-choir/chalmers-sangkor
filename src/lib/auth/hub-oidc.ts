@@ -70,7 +70,13 @@ async function discoverHub(
 export async function beginHubSignIn(destination: unknown) {
   const returnTo = adminReturnPath(destination);
   const settings = hubOidcSettings();
-  if (!settings) return redirect(loginProblem("failed", returnTo));
+  if (!settings) {
+    log.warn("auth.sign_in_failed", {
+      method: "hub",
+      reason: "not_configured",
+    });
+    return redirect(loginProblem("failed", returnTo));
+  }
 
   try {
     const config = await discoverHub(settings);
@@ -92,19 +98,30 @@ export async function beginHubSignIn(destination: unknown) {
       [verifier, state, nonce, destination].join("."),
     );
   } catch (error) {
-    log.error("auth.hub_unavailable", { err: error });
+    log.error("auth.sign_in_failed", {
+      method: "hub",
+      reason: "start_failed",
+      err: error,
+    });
     return redirect(loginProblem("failed", returnTo));
   }
 }
 
 export async function finishHubSignIn(request: NextRequest) {
   const settings = hubOidcSettings();
-  if (!settings) return redirect(loginProblem("failed"));
+  if (!settings) {
+    log.warn("auth.sign_in_failed", {
+      method: "hub",
+      reason: "not_configured",
+    });
+    return redirect(loginProblem("failed"));
+  }
 
   const transaction = request.cookies.get(transactionCookieName())?.value;
   const [verifier, state, nonce, destination, extra] =
     transaction?.split(".") ?? [];
   if (extra !== undefined || ![verifier, state, nonce].every(isSessionToken)) {
+    log.warn("auth.sign_in_failed", { method: "hub", reason: "expired" });
     return redirect(loginProblem("failed"), "");
   }
 
@@ -113,10 +130,20 @@ export async function finishHubSignIn(request: NextRequest) {
   );
   const callback = new URL(callbackPath, siteUrl());
   callback.search = request.nextUrl.search;
-  if (
-    callback.searchParams.get("state") !== state ||
-    callback.searchParams.has("error")
-  ) {
+  if (callback.searchParams.get("state") !== state) {
+    log.warn("auth.sign_in_failed", {
+      method: "hub",
+      reason: "state_mismatch",
+    });
+    return redirect(loginProblem("failed", returnTo), "");
+  }
+  const hubError = callback.searchParams.get("error");
+  if (hubError !== null) {
+    log.warn("auth.sign_in_failed", {
+      method: "hub",
+      reason: "refused_by_hub",
+      hubError: hubError.slice(0, 50),
+    });
     return redirect(loginProblem("failed", returnTo), "");
   }
 
@@ -128,7 +155,7 @@ export async function finishHubSignIn(request: NextRequest) {
       expectedNonce: nonce,
     });
     const claims = tokens.claims();
-    if (!claims?.sub) return redirect(loginProblem("failed", returnTo), "");
+    if (!claims?.sub) throw new Error("Missing Hub subject");
 
     const profile = await oidc.fetchUserInfo(
       config,
@@ -169,7 +196,11 @@ export async function finishHubSignIn(request: NextRequest) {
     );
     return response;
   } catch (error) {
-    log.error("auth.hub_sign_in_failed", { err: error });
+    log.error("auth.sign_in_failed", {
+      method: "hub",
+      reason: "exchange_failed",
+      err: error,
+    });
     return redirect(loginProblem("failed", returnTo), "");
   }
 }

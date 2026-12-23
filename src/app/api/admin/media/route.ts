@@ -5,6 +5,7 @@ import {
   mediaFailure,
   prepareUpload,
 } from "@/features/media/server";
+import { log } from "@/lib/log";
 
 export async function GET(request: Request) {
   try {
@@ -16,10 +17,13 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    await ownerMediaWrite(request);
+    const { actorId } = await ownerMediaWrite(request);
     const input = await request.json();
-    if (input.operation === "remove" && typeof input.id === "string")
-      return Response.json(await library().remove(input.id));
+    if (input.operation === "remove" && typeof input.id === "string") {
+      const result = await library().remove(input.id);
+      log.info("media.deleted", { imageId: input.id, actorId, ...result });
+      return Response.json(result);
+    }
     if (input.operation === "prepare")
       return Response.json(await prepareUpload(input));
     if (
@@ -28,10 +32,11 @@ export async function POST(request: Request) {
       /^[a-f0-9-]{36}$/.test(input.id) &&
       Number.isSafeInteger(input.expected) &&
       input.expected > 0
-    )
-      return Response.json(
-        await library().metadata(input.id, input.expected, input),
-      );
+    ) {
+      const image = await library().metadata(input.id, input.expected, input);
+      log.info("media.updated", { imageId: input.id, actorId });
+      return Response.json(image);
+    }
     if (input.operation === "recover" && typeof input.id === "string") {
       const pending = await library().pending(input.id);
       if (pending.deletionPending)
@@ -43,6 +48,7 @@ export async function POST(request: Request) {
           { status: 409 },
         );
       await library().complete(pending.id, pending.pathname);
+      log.info("media.uploaded", { imageId: pending.id, actorId });
       return Response.json({ ready: true });
     }
     return Response.json({ error: "Ogiltig åtgärd." }, { status: 422 });

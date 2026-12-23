@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { serverDatabase } from "@/db/server";
 import { requireWebsiteOwner } from "@/lib/auth/server";
+import { log } from "@/lib/log";
 
 import { invalidatePublication } from "./invalidate";
 import { settlePublication, type RefreshOutcome } from "./recovery";
@@ -116,7 +117,7 @@ export function publicationEditor<T>(options: EditorOptions<T>) {
     id: string,
     input: unknown,
   ): Promise<PublicationResult<PublicationState<T>>> {
-    await requireWebsiteOwner(headers);
+    const { actorId } = await requireWebsiteOwner(headers);
     const { operation, expected, content } = parseRequest(
       publicationRequestSchema,
       input,
@@ -124,13 +125,17 @@ export function publicationEditor<T>(options: EditorOptions<T>) {
 
     if (operation === "save") {
       const state = await save(id, expected, content);
+      log.info("content.saved", { kind, contentId: id, actorId });
       return { state, message: "Utkast sparat." };
     }
 
     const publication = store();
     const publish =
       operation === "publish"
-        ? () => publication.publish(id, expected)
+        ? async () => {
+            await publication.publish(id, expected);
+            log.info("content.published", { kind, contentId: id, actorId });
+          }
         : undefined;
     const outcome = await settlePublication(
       publication,

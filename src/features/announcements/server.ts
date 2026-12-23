@@ -1,5 +1,6 @@
 import "server-only";
 
+import { log } from "@/lib/log";
 import { and, eq, ne, or, sql } from "drizzle-orm";
 import { cacheLife, cacheTag, revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -160,13 +161,18 @@ const createRequest = z.object({
 
 /** Creates an unpublished Announcement and returns its id. */
 export async function createAnnouncement(headers: Headers, input: unknown) {
-  await requireWebsiteOwner(headers);
+  const { actorId } = await requireWebsiteOwner(headers);
   const { title, slug } = parseRequest(createRequest, input);
   const content = newAnnouncement(title, slug);
 
   const id = crypto.randomUUID();
   await requireFreeSlug(serverDatabase(), content.slug);
   await editor.store().import(announcementUnit(id), content, false, []);
+  log.info("content.created", {
+    kind: announcementKind,
+    contentId: announcementUnit(id),
+    actorId,
+  });
 
   return { id };
 }
@@ -178,10 +184,15 @@ export async function deleteAnnouncement(
   id: string,
   input: unknown,
 ) {
-  await requireWebsiteOwner(headers);
+  const { actorId } = await requireWebsiteOwner(headers);
   const { expected } = parseRequest(deleteRequest, input);
 
   const published = await editor.store().remove(announcementUnit(id), expected);
+  log.info("content.deleted", {
+    kind: announcementKind,
+    contentId: announcementUnit(id),
+    actorId,
+  });
   if (published) await invalidateAnnouncements([]);
 
   return { deleted: true };
@@ -202,7 +213,7 @@ export async function mutateAnnouncement(
   const visibility = visibilityRequest.safeParse(input);
   if (!visibility.success) return editor.mutate(headers, unit, input);
 
-  await requireWebsiteOwner(headers);
+  const { actorId } = await requireWebsiteOwner(headers);
   const { operation, expected } = visibility.data;
   const hide = operation === "hide";
   const store = editor.store();
@@ -210,7 +221,14 @@ export async function mutateAnnouncement(
     store,
     unit,
     invalidateAnnouncements,
-    () => store.visibility(unit, expected, hide),
+    async () => {
+      await store.visibility(unit, expected, hide);
+      log.info(hide ? "content.hidden" : "content.shown", {
+        kind: announcementKind,
+        contentId: unit,
+        actorId,
+      });
+    },
   );
 
   return describeRefresh(
