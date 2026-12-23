@@ -15,7 +15,10 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   serverExternalPackages: ["sharp"],
   // Published as TypeScript source.
-  transpilePackages: ["@chalmers-choir/release-notes"],
+  transpilePackages: [
+    "@chalmers-choir/logging",
+    "@chalmers-choir/release-notes",
+  ],
   outputFileTracingExcludes: {
     "/*": ["./scripts/media-import/**", "./tests/**"],
   },

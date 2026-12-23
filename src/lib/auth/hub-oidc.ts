@@ -4,7 +4,7 @@ import * as oidc from "openid-client";
 
 import { adminActor } from "@/db/schema";
 import { serverDatabase } from "@/db/server";
-import { describeError, log } from "@/lib/log";
+import { log } from "@/lib/log";
 
 import { adminReturnPath } from "./admin-return-path";
 import { isSessionToken, startSession } from "./credentials";
@@ -87,7 +87,7 @@ export async function beginHubSignIn(destination: unknown) {
       [verifier, state, nonce, destination].join("."),
     );
   } catch (error) {
-    log.error("auth.hub_unavailable", describeError(error));
+    log.error("auth.hub_unavailable", { err: error });
     return redirect(loginProblem("failed", returnTo));
   }
 }
@@ -164,7 +164,7 @@ export async function finishHubSignIn(request: NextRequest) {
     );
     return response;
   } catch (error) {
-    log.error("auth.hub_sign_in_failed", describeError(error));
+    log.error("auth.hub_sign_in_failed", { err: error });
     return redirect(loginProblem("failed", returnTo), "");
   }
 }

@@ -3,7 +3,7 @@ import "server-only";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 
 import { serverDatabase } from "@/db/server";
-import { describeError, log } from "@/lib/log";
+import { log } from "@/lib/log";
 
 import { bookieOrigin, parseBookieFeed, type Concert } from "./feed";
 import { concertCollections } from "./presentation";
@@ -22,7 +22,7 @@ async function fetchBookieConcerts(origin: string) {
   try {
     await saveFeedSnapshot(serverDatabase(), origin, concerts);
   } catch (error) {
-    log.error("concerts.snapshot_not_saved", describeError(error));
+    log.error("concerts.snapshot_not_saved", { err: error });
   }
   return concerts;
 }
@@ -36,7 +36,7 @@ async function previousConcerts(origin: string): Promise<Concert[]> {
     });
     return snapshot?.concerts ?? [];
   } catch (error) {
-    log.error("concerts.snapshot_not_read", describeError(error));
+    log.error("concerts.snapshot_not_read", { err: error });
     return [];
   }
 }
@@ -58,7 +58,7 @@ async function readBookieFeed() {
     concerts = await fetchBookieConcerts(origin);
     cacheLife({ stale: 300, revalidate: 3600, expire: 365 * 24 * 3600 });
   } catch (error) {
-    log.error("concerts.bookie_unavailable", describeError(error));
+    log.error("concerts.bookie_unavailable", { err: error });
     concerts = await previousConcerts(origin);
     cacheLife("minutes");
   }
