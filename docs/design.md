@@ -24,7 +24,6 @@ black:      join / booking invitation
 black:      contacts / social links / partners
 ```
 
-The initial blue-led concept was revised after the choir clarified its identity.
 The memorable element is the large type paired with documentary photography;
 extra musical-note illustrations, decorative counters, and looping animations
 would dilute it. The three colored choir panels communicate actual identity.
