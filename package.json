@@ -30,6 +30,7 @@
     "test:smoke": "bun scripts/test-server.ts smoke",
     "test:e2e": "bun scripts/test-server.ts e2e",
     "playwright": "node node_modules/@playwright/test/cli.js test",
+    "test:restore": "bun scripts/test-restore.ts",
     "check:server": "bun scripts/check-server.ts"
   },
   "dependencies": {
@@ -92,6 +93,6 @@
   ],
   "engines": {
     "node": ">=22.14.0",
-    "bun": ">=1.4.3"
+    "bun": ">=1.4.5"
   }
 }

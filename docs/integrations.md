@@ -1,0 +1,53 @@
+# Integrations
+
+The website depends on two other CSK apps. It signs owners in through **CSK Hub** and shows Concerts from **CSK Bookie**. `bun cli.ts features` lists which settings are missing or invalid in a running container.
+
+## Sign-in with CSK Hub
+
+Hub decides who may edit the website: active Hub Admins and current members of Webmästeriet. The website keeps no list of its own.
+
+1. Create a client in Hub under **Admin → OIDC clients**, one per environment. Turn on sign-in, **Basic profile** and **Website access control**.
+2. Register the callback `<SITE_URL>/api/admin/oidc/callback/`, with the final slash.
+3. Set `OIDC_ISSUER` (the exact `issuer` Hub shows, ending in `/api/auth`), `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`.
+
+At sign-in, Hub's UserInfo must contain `"admin"` in the claim `https://chalmerssangkor.se/claims/website-roles`. Without it, sign-in is denied. Unknown roles are ignored.
+
+**Losing access takes up to eight hours.** The role is checked at sign-in and the session then lasts eight hours, also if Hub goes down. To remove someone at once, first remove their role in Hub, then [end all sessions](operations.md#revoke-sessions). [ADR 0002](adr/0002-hub-sign-in-with-emergency-access.md) explains the trade-off.
+
+If Hub is down, nobody new can sign in through it. Use [emergency owner access](operations.md#emergency-owner-access) if something must be published.
+
+## Concerts from Bookie
+
+Bookie owns every Concert; the website reads its public feed and never edits it ([ADR 0001](adr/0001-concerts-come-from-bookie.md)).
+
+| Setting                     | Meaning                                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `BOOKIE_URL`                | Bookie's public origin. The feed is `/api/website/concerts`, and images must come from the same origin. |
+| `REVALIDATION_TOKEN_ISSUER` | Hub's exact `issuer`, the same value as `OIDC_ISSUER`. Used to verify Bookie's calls.                   |
+
+The feed is validated against `src/features/concerts/feed.ts`, cached, and fetched again every hour.
+
+### Showing changes at once
+
+When an Organizer changes something, Bookie calls `POST /api/revalidate/concerts`. The next visit starts a refresh, and the change shows from the visit after.
+
+The call needs a Hub access token from Bookie's own client (client-credentials grant) with the scope `api:website.revalidate` and this site's `SITE_URL` origin as audience. In Hub, give Bookie's client that scope. In Bookie, set `CHOIR_WEBSITE_URL` to exactly the `SITE_URL` origin.
+
+| Answer | Meaning                                                                   |
+| ------ | ------------------------------------------------------------------------- |
+| 204    | Accepted                                                                  |
+| 401    | No token, or one that is expired, malformed or for another site or issuer |
+| 403    | A valid token without the scope                                           |
+| 503    | `REVALIDATION_TOKEN_ISSUER` is not set, or Hub's keys cannot be fetched   |
+
+If the calls fail, Concerts still update within the hour.
+
+### When Bookie is down
+
+Every feed that validates is saved in the website's database with the time it was fetched. If Bookie does not answer, or sends something invalid, the site shows that copy and tries again about every minute.
+
+- The copy survives restarts, new containers and new releases.
+- It has no age limit: old Concerts are better than none. Past Concerts still move to the archive by date, but prices and ticket links can be outdated.
+- It belongs to one Bookie origin. A site pointed at another Bookie never shows the old one's Concerts.
+
+Without a `BOOKIE_URL` the site shows no Concerts, even if it has a saved copy, because that is a settings mistake rather than an outage. The log tells the two apart: `concerts.bookie_not_configured` or `concerts.bookie_unavailable`, the latter followed by `concerts.serving_snapshot` with the copy's time. `bun cli.ts db check` also prints the time of the last successful fetch.
