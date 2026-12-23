@@ -110,4 +110,8 @@ Oxfmt formats, as in the other CSK apps. ESLint stays for now: `eslint-config-ne
 
 ## Releases
 
-Follow [the shared release guide](https://github.com/chalmers-choir/.github/blob/main/docs/releasing.md). If owners will notice the change, also add `releases/v<version>.json` with Swedish and English text. Owners see it on the admin overview and at `/changelog/`; release candidates show outside production only.
+Follow [the shared release guide](https://github.com/chalmers-choir/.github/blob/main/docs/releasing.md). A release changes `VERSION`; no other pull request touches it.
+
+Add the owners' announcement in the same pull request, as `releases/v<version>.json` in Swedish and English ([format](https://github.com/chalmers-choir/csk-shared/tree/main/packages/release-notes)). If owners won't notice the change, a reviewer can exempt the release with the label `skip-whats-new`. The Release check validates both.
+
+The admin overview announces the running version until the owner dismisses it, and `/changelog/` keeps the history. Release candidates show outside production only.

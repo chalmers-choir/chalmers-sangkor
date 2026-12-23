@@ -275,7 +275,8 @@ test("owners read the release notes in both languages, others are sent to sign i
   expect(swedish).toContain("Bilderna lagras nu hos körens egen");
   const english = await (await visit("/changelog/?lang=en", cookie)).text();
   expect(english).toContain("Images now use the choir’s own storage service.");
+  // The overview always links to the history; an announcement needs notes for this version.
   expect(await (await visit("/admin/", cookie)).text()).toContain(
-    "Nytt på webbplatsen",
+    "Versionshistorik",
   );
 });

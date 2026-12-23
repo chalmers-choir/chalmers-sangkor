@@ -12,11 +12,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 import { ReleaseNotes } from "./ReleaseNotes";
 import type { Locale, Release } from "./releases";
 
-/** The newest release in each language the dialog can switch to. */
+/** The running release in each language the dialog can switch to. */
 type Current = Record<Locale, Release>;
 
 function hasRead(key: string, version: string) {
@@ -30,6 +31,18 @@ function subscribe(refresh: () => void) {
   window.addEventListener("storage", refresh);
   return () => window.removeEventListener("storage", refresh);
 }
+
+function HistoryLink({ className }: { className?: string }) {
+  return (
+    <AdminLink
+      href="/changelog/"
+      className={cn("underline underline-offset-4", className)}
+    >
+      Versionshistorik
+    </AdminLink>
+  );
+}
+
 export function WhatsNew({
   ownerId,
   current,
@@ -37,7 +50,7 @@ export function WhatsNew({
   ownerId: string;
   current?: Current;
 }) {
-  if (!current) return null;
+  if (!current) return <HistoryLink className="mt-6 inline-block text-sm" />;
   return (
     <ReleaseDialog
       key={current.sv.version}
@@ -109,12 +122,7 @@ function ReleaseDialog({
               </Button>
             </>
           )}
-          <AdminLink
-            href="/changelog/"
-            className="underline underline-offset-4"
-          >
-            Versionshistorik
-          </AdminLink>
+          <HistoryLink />
         </div>
         <DialogContent className="max-h-[90dvh] overflow-y-auto">
           <DialogHeader>

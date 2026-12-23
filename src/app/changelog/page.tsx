@@ -39,7 +39,7 @@ export default async function Changelog({
             {english ? "Svenska" : "English"}
           </AdminLink>
         </div>
-        {readReleases(locale).map((entry) => (
+        {readReleases(locale).history.map((entry) => (
           <article key={entry.version} className="border-t pt-6">
             <h2 className="sr-only">v{entry.version}</h2>
             <ReleaseNotes release={entry} />
