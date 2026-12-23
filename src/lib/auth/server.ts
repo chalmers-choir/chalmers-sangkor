@@ -7,6 +7,7 @@ import {
   adminSignInCode,
   websiteAdministrator,
 } from "@/db/schema";
+import { readAppOrigin } from "@/lib/app-origin";
 import { log } from "@/lib/log";
 import {
   credentialDigest,
@@ -27,8 +28,8 @@ export class AdminAccessError extends Error {
 }
 
 export function siteUrl() {
-  const url = process.env.SITE_URL;
-  if (!url) throw new Error("Configure SITE_URL.");
+  const url = readAppOrigin();
+  if (!url) throw new Error("Configure APP_ORIGIN.");
   return new URL(url);
 }
 

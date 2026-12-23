@@ -1,5 +1,6 @@
 import "server-only";
 
+import { readAppOrigin } from "@/lib/app-origin";
 import type { RevalidationSettings } from "./revalidation";
 
 function isLoopback(url: URL) {
@@ -8,11 +9,11 @@ function isLoopback(url: URL) {
 
 /**
  * CSK Hub's issuer from `REVALIDATION_TOKEN_ISSUER`, and this site's origin
- * from `SITE_URL` as the token audience. Null when either is missing.
+ * from `APP_ORIGIN` as the token audience. Null when either is missing.
  */
 export function revalidationSettings(): RevalidationSettings | null {
   const issuer = URL.parse(process.env.REVALIDATION_TOKEN_ISSUER ?? "");
-  const site = URL.parse(process.env.SITE_URL ?? "");
+  const site = URL.parse(readAppOrigin() ?? "");
   if (!issuer || !site) return null;
 
   // Plain http is only for a Hub on this machine, as in tests.

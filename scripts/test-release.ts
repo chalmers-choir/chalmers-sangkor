@@ -85,7 +85,7 @@ async function stack(db: string, name: string) {
     "-e",
     url,
     "-e",
-    "SITE_URL=http://release.test",
+    "APP_ORIGIN=http://release.test",
     // The fixture uses a static hero. Startup validates storage settings,
     // but this test never needs a real bucket or credentials.
     "-e",

@@ -4,12 +4,14 @@ How to configure, maintain and recover the website. Servers, deployment, secrets
 
 ## Configuration
 
-All settings are read when the container starts; restart it to change one. The same image runs in every environment. Each environment has its own database, bucket and `SITE_URL`.
+All settings are read when the container starts; restart it to change one. The same image runs in every environment. Each environment has its own database, bucket and `APP_ORIGIN`.
+
+The names follow the [application contract](https://github.com/chalmers-choir/.github/blob/main/docs/application-contract.md#configuration). `SITE_URL`, the former name of `APP_ORIGIN`, still works until every deployed stack is updated.
 
 | Setting                                                                | Required | Meaning                                                                    |
 | ---------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------- |
 | `DATABASE_URL`                                                         | Yes      | PostgreSQL, with a role that can read and write rows                       |
-| `SITE_URL`                                                             | Yes      | The site's public HTTPS origin                                             |
+| `APP_ORIGIN`                                                           | Yes      | The site's public HTTPS origin                                             |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Yes      | The private image bucket. `S3_REGION` defaults to `garage`                 |
 | `ENVIRONMENT`                                                          | No       | `production`, `staging` and so on. Marks logs and hides release candidates |
 | `OIDC_*`, `BOOKIE_URL`, `REVALIDATION_TOKEN_ISSUER`                    | No       | [CSK Hub and Bookie](integrations.md)                                      |
@@ -19,7 +21,7 @@ The site refuses to start if a required setting is missing or any setting is mal
 
 **Database.** Migrations run before the site starts, as a one-shot container from the same image with `bun run db:migrate` and a `DATABASE_URL` whose role owns the schema. The site itself never migrates or seeds.
 
-**Storage.** The key should reach only this bucket. The bucket must be private, and its CORS must allow exactly the `SITE_URL` origin, because owners' browsers upload straight to it.
+**Storage.** The key should reach only this bucket. The bucket must be private, and its CORS must allow exactly the `APP_ORIGIN` origin, because owners' browsers upload straight to it.
 
 ## First setup
 
@@ -36,7 +38,7 @@ Sign in at `/admin/` and choose **Importera och publicera** on the overview. It 
 
 Run `bun cli.ts` in the app container for a menu, or `bun cli.ts --simple` if the console cannot redraw it. Check the environment it shows before you confirm a change.
 
-Changes are blocked when `SITE_URL` is not production, staging or local, which includes the shared dev server. Check that you opened the right container, then run the command from the table with `--allow-unknown-target` before `--yes`:
+Changes are blocked when `APP_ORIGIN` is not production, staging or local, which includes the shared dev server. Check that you opened the right container, then run the command from the table with `--allow-unknown-target` before `--yes`:
 
 ```sh
 bun cli.ts cache clear --allow-unknown-target --yes
@@ -74,7 +76,7 @@ Only someone with access to the container can issue a code. The log records each
 
 ## Troubleshooting
 
-`GET /api/health/` answers 200 with the version once the database responds, and 503 before. It does not check the schema, images, Hub or Bookie.
+`GET /api/health/` answers 200 with the version and environment once the database responds, and 503 before. It does not check the schema, images, Hub or Bookie.
 
 The app logs one JSON object per line to standard output, in the [format all CSK apps share](https://github.com/chalmers-choir/.github/blob/main/docs/application-contract.md). Search for the `msg`:
 

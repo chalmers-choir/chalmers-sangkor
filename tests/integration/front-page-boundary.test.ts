@@ -4,7 +4,7 @@ requireDisposableDatabase();
 import { contentActions } from "../support/content-actions";
 import { signInOwner } from "./owner-session";
 
-const base = process.env.SITE_URL!;
+const base = process.env.APP_ORIGIN!;
 const anonymous = contentActions({ base });
 test("front page composes, previews privately, publishes as one unit without leaking shared drafts", async () => {
   expect((await anonymous.read("front-page")).status).toBe(307);

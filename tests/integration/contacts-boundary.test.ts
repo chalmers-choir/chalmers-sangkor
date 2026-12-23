@@ -5,7 +5,7 @@ requireDisposableDatabase();
 import { contentActions } from "../support/content-actions";
 import { signInOwner } from "./owner-session";
 
-const base = process.env.SITE_URL!;
+const base = process.env.APP_ORIGIN!;
 const anonymous = contentActions({ base });
 test("contacts protect drafts, reject conflicts and preserve other units", async () => {
   expect((await anonymous.read("contacts")).status).toBe(307);

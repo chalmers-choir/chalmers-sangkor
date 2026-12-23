@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-const base = process.env.SITE_URL!;
+const base = process.env.APP_ORIGIN!;
 export const ownerEmail = "owner@example.test";
 
 /** Issues a code through the owner CLI, exactly as an operator would. */

@@ -4,7 +4,7 @@ requireDisposableDatabase();
 import { contentActions } from "../support/content-actions";
 import { signInOwner } from "./owner-session";
 
-const base = process.env.SITE_URL!;
+const base = process.env.APP_ORIGIN!;
 const anonymous = contentActions({ base });
 test("recruitment boundaries protect drafts and publish one joint round", async () => {
   expect((await anonymous.read("recruitment")).status).toBe(307);

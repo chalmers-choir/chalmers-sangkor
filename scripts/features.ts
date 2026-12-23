@@ -1,8 +1,10 @@
+import { readAppOrigin } from "../src/lib/app-origin";
+
 type Settings = Record<string, string | undefined>;
 
 const features = [
   ["Database", "DATABASE_URL"],
-  ["Public site", "SITE_URL"],
+  ["Public site", "APP_ORIGIN"],
   [
     "Image storage",
     "S3_ENDPOINT",
@@ -12,7 +14,7 @@ const features = [
   ],
   ["Hub sign-in", "OIDC_ISSUER", "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET"],
   ["Concerts from Bookie", "BOOKIE_URL"],
-  ["Concert revalidation", "REVALIDATION_TOKEN_ISSUER", "SITE_URL"],
+  ["Concert revalidation", "REVALIDATION_TOKEN_ISSUER", "APP_ORIGIN"],
   ["Analytics", "NEXT_PUBLIC_POSTHOG_KEY", "NEXT_PUBLIC_POSTHOG_HOST"],
 ];
 
@@ -24,7 +26,7 @@ function valid(name: string, value: string) {
     );
   if (
     ![
-      "SITE_URL",
+      "APP_ORIGIN",
       "S3_ENDPOINT",
       "OIDC_ISSUER",
       "BOOKIE_URL",
@@ -52,7 +54,8 @@ function valid(name: string, value: string) {
 }
 
 /** Configuration only. Do not include values or exceptions from URL parsing. */
-export function featureReport(env: Settings) {
+export function featureReport(settings: Settings) {
+  const env: Settings = { ...settings, APP_ORIGIN: readAppOrigin(settings) };
   return features
     .map(([label, ...keys]) => {
       const missing = keys.filter((key) => !env[key]);
@@ -68,10 +71,14 @@ export function featureReport(env: Settings) {
 }
 
 /** The feature report by line. Throws when the site cannot run with these settings. */
-export function startupReport(env: Settings) {
+export function startupReport(settings: Settings) {
+  const env: Settings = {
+    ...settings,
+    APP_ORIGIN: readAppOrigin(settings),
+  };
   const required = [
     "DATABASE_URL",
-    "SITE_URL",
+    "APP_ORIGIN",
     "S3_ENDPOINT",
     "S3_BUCKET",
     "S3_ACCESS_KEY_ID",

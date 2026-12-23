@@ -4,7 +4,7 @@ requireDisposableDatabase();
 import { contentActions } from "../support/content-actions";
 import { signInOwner } from "./owner-session";
 
-const base = process.env.SITE_URL!;
+const base = process.env.APP_ORIGIN!;
 const anonymous = contentActions({ base });
 test("FAQ drafts are private, ordered, reimportable and independently published", async () => {
   expect((await anonymous.read("faqs")).status).toBe(307);

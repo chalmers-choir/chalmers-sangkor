@@ -28,7 +28,7 @@ try {
   }
   assert.equal(env.CHOIR_DISPOSABLE_DATABASE, "true");
   assert.equal(new URL(env.DATABASE_URL!).hostname, "127.0.0.1");
-  const site = env.SITE_URL!;
+  const site = env.APP_ORIGIN!;
   bookie = await startBookieStub(site);
   Object.assign(env, { BOOKIE_URL: bookie.origin });
   await run("run", "db:migrate");

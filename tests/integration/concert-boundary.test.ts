@@ -3,7 +3,7 @@ import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 import { signInOwner } from "./owner-session";
 
-const base = process.env.SITE_URL!;
+const base = process.env.APP_ORIGIN!;
 
 // Concerts are edited in Bookie. The website has no concert admin.
 test("the website owner finds no concert editor or concert admin API", async () => {

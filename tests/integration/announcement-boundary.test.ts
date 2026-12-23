@@ -7,7 +7,7 @@ import { contentActions } from "../support/content-actions";
 import { libraryImage } from "../support/library-image";
 import { signInOwner } from "./owner-session";
 
-const base = process.env.SITE_URL!;
+const base = process.env.APP_ORIGIN!;
 
 function text(words: string) {
   return { type: "paragraph", content: [{ type: "text", text: words }] };

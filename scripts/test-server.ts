@@ -56,7 +56,7 @@ async function startServer(env: NodeJS.ProcessEnv) {
     if (server.exitCode !== null)
       throw new Error("Production server exited before readiness.");
     try {
-      if ((await fetch(env.SITE_URL!)).ok) {
+      if ((await fetch(env.APP_ORIGIN!)).ok) {
         ready = true;
         break;
       }
@@ -181,7 +181,7 @@ try {
       }),
   );
   // Runtime services are deliberately absent during compilation.
-  bookie = await startBookieStub(new URL(local.SITE_URL).origin);
+  bookie = await startBookieStub(new URL(local.APP_ORIGIN).origin);
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     ...local,

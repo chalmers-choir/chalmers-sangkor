@@ -18,7 +18,7 @@ requireDisposableDatabase();
 import { contentActions } from "../support/content-actions";
 import { signInOwner } from "./owner-session";
 
-const base = process.env.SITE_URL!;
+const base = process.env.APP_ORIGIN!;
 
 let ownerCookie: string | undefined;
 

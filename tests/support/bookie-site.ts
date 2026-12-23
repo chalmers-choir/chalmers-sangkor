@@ -4,7 +4,7 @@ import { bookieFeed } from "./bookie-fixtures";
 
 // Requests against the production server and the stand-in Bookie and CSK Hub
 // that scripts/test-server.ts starts (tests/support/bookie-stub.ts).
-export const base = process.env.SITE_URL!;
+export const base = process.env.APP_ORIGIN!;
 export const bookie = process.env.BOOKIE_URL!;
 
 export async function page(path: string) {
