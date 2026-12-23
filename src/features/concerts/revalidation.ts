@@ -1,4 +1,5 @@
-import { createRemoteJWKSet, errors, jwtVerify } from "jose";
+import { fetchWithRequestId } from "@chalmers-choir/logging";
+import { createRemoteJWKSet, customFetch, errors, jwtVerify } from "jose";
 import { z } from "zod";
 
 export const revalidationScope = "api:website.revalidate";
@@ -24,7 +25,9 @@ async function hubKeys(issuer: string) {
   const known = keySets.get(issuer);
   if (known) return known;
 
-  const response = await fetch(`${issuer}/.well-known/openid-configuration`);
+  const response = await fetchWithRequestId(
+    `${issuer}/.well-known/openid-configuration`,
+  );
   if (!response.ok) {
     throw new Error(`Hub discovery answered ${response.status}.`);
   }
@@ -33,7 +36,9 @@ async function hubKeys(issuer: string) {
     throw new Error("Hub discovery names a different issuer.");
   }
 
-  const keys = createRemoteJWKSet(new URL(discovery.jwks_uri));
+  const keys = createRemoteJWKSet(new URL(discovery.jwks_uri), {
+    [customFetch]: fetchWithRequestId,
+  });
   keySets.set(issuer, keys);
   return keys;
 }

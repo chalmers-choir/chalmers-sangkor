@@ -39,6 +39,18 @@ const args =
 const child = Bun.spawn(args, {
   env,
   stdin: "inherit",
+  stdout: "pipe",
+  stderr: "inherit",
+});
+const prettyLogs = [
+  "node_modules/.bin/pino-pretty",
+  "--colorize",
+  "--singleLine",
+  "--ignore",
+  "service,version,environment",
+];
+Bun.spawn(prettyLogs, {
+  stdin: child.stdout,
   stdout: "inherit",
   stderr: "inherit",
 });

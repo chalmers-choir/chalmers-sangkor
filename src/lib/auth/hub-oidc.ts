@@ -1,5 +1,6 @@
 import "server-only";
 import type { NextRequest } from "next/server";
+import { fetchWithRequestId } from "@chalmers-choir/logging";
 import * as oidc from "openid-client";
 
 import { adminActor } from "@/db/schema";
@@ -54,7 +55,11 @@ async function discoverHub(
     settings.clientId,
     { token_endpoint_auth_method: "client_secret_basic" },
     oidc.ClientSecretBasic(settings.clientSecret),
-    { timeout: 10, execute: [oidc.enableNonRepudiationChecks] },
+    {
+      timeout: 10,
+      execute: [oidc.enableNonRepudiationChecks],
+      [oidc.customFetch]: fetchWithRequestId as oidc.CustomFetch,
+    },
   );
   if (config.serverMetadata().issuer !== settings.issuer) {
     throw new Error("CSK Hub discovery issuer mismatch");

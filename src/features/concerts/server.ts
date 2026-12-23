@@ -1,5 +1,8 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
+import { fetchWithRequestId, withLogContext } from "@chalmers-choir/logging";
 import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 
 import { serverDatabase } from "@/db/server";
@@ -13,9 +16,12 @@ import { readFeedSnapshot, saveFeedSnapshot } from "./snapshot";
 const bookieConcertsTag = "bookie-concerts";
 
 async function fetchBookieConcerts(origin: string) {
-  const response = await fetch(new URL("/api/website/concerts", origin), {
-    signal: AbortSignal.timeout(10_000),
-  });
+  const response = await fetchWithRequestId(
+    new URL("/api/website/concerts", origin),
+    {
+      signal: AbortSignal.timeout(10_000),
+    },
+  );
   if (!response.ok) throw new Error(`Bookie answered ${response.status}.`);
 
   const concerts = parseBookieFeed(await response.json());
@@ -45,6 +51,11 @@ async function readBookieFeed() {
   "use cache";
   cacheTag(bookieConcertsTag);
 
+  // No visitor's request owns a cached read, so it gets an ID of its own.
+  return withLogContext({ requestId: randomUUID() }, loadBookieFeed);
+}
+
+async function loadBookieFeed() {
   const origin = bookieOrigin(process.env.BOOKIE_URL);
   if (!origin) {
     // A settings mistake, not an outage: a snapshot would hide it.
