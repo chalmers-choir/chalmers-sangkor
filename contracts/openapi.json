@@ -1,0 +1,101 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Chalmers Sångkör website",
+    "version": "1",
+    "description": "The routes that other CSK apps and csk-infra call. The site redirects each path to the same path with a final slash, so callers must follow redirects."
+  },
+  "paths": {
+    "/api/revalidate/concerts": {
+      "post": {
+        "operationId": "revalidateConcerts",
+        "summary": "Fetches Concerts from Bookie again",
+        "description": "Bookie calls this after an Organizer changes something the site shows. The request has no body.",
+        "security": [
+          {
+            "hubToken": ["api:website.revalidate"]
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Accepted. The next visit starts the refresh."
+          },
+          "401": {
+            "description": "No token, or one that is expired, malformed or for another site or issuer"
+          },
+          "403": {
+            "description": "A valid token without the scope"
+          },
+          "503": {
+            "description": "REVALIDATION_TOKEN_ISSUER is not set, or Hub's keys cannot be fetched"
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Whether the site can use its database, and its version and environment",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The site and its database answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "ok"
+                    },
+                    "version": {
+                      "type": "string"
+                    },
+                    "environment": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["status", "version"]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database does not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "unavailable"
+                    },
+                    "version": {
+                      "type": "string"
+                    },
+                    "environment": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["status", "version"]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "hubToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "A CSK Hub access token from the client-credentials grant, with this site's origin as audience."
+      }
+    }
+  }
+}

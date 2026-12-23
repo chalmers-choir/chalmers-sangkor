@@ -29,7 +29,7 @@ The feed is validated against `src/features/concerts/feed.ts`, cached, and fetch
 
 ### Showing changes at once
 
-When an Organizer changes something, Bookie calls `POST /api/revalidate/concerts`. The next visit starts a refresh, and the change shows from the visit after.
+When an Organizer changes something, Bookie calls `POST /api/revalidate/concerts`. The next visit starts a refresh, and the change shows from the visit after. [`contracts/openapi.json`](../contracts/openapi.json) describes the route. It is written by hand, so update it when the route changes.
 
 The call needs a Hub access token from Bookie's own client (client-credentials grant) with the scope `api:website.revalidate` and this site's `APP_ORIGIN` origin as audience. In Hub, give Bookie's client that scope. In Bookie, set `CHOIR_WEBSITE_URL` to exactly the `APP_ORIGIN` origin.
 
