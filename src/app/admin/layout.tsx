@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { AdminShell } from "@/components/admin/AdminShell";
+import { EnvironmentBadge } from "@/components/EnvironmentBadge";
 
 export const instant = false;
 
@@ -14,5 +15,5 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <AdminShell>{children}</AdminShell>;
+  return <AdminShell badge={<EnvironmentBadge />}>{children}</AdminShell>;
 }

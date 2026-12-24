@@ -3,14 +3,20 @@ import { Suspense } from "react";
 
 import { readPublishedBanner } from "@/features/banner/server";
 import { TemporaryBanner } from "@/features/banner/TemporaryBanner";
+import { EnvironmentBadge } from "@/components/EnvironmentBadge";
 import { NavigationPrefetch } from "@/components/NavigationPrefetch";
 import { SiteHeader } from "@/components/SiteHeader";
 import { PublicAnalytics } from "@/components/PublicAnalytics";
 import { SiteFooter } from "@/components/SiteFooter";
+import { log } from "@/lib/log";
 
 async function RuntimeHeader() {
   await connection();
-  const banner = await readPublishedBanner();
+  const banner = await readPublishedBanner().catch((error: unknown) => {
+    // The page below shows the error. Without this, it would replace the header and footer too.
+    log.error("banner.not_read", { err: error });
+    return null;
+  });
   // Read the public settings on the server so one image can serve multiple stacks.
   const env = process.env;
   return (
@@ -35,7 +41,7 @@ export default function PublicLayout({
       <Suspense fallback={null}>
         <RuntimeHeader />
       </Suspense>
-      <SiteHeader />
+      <SiteHeader badge={<EnvironmentBadge />} />
       <main id="main">{children}</main>
       <SiteFooter />
     </>

@@ -27,7 +27,14 @@ const links = [
   ["Tillfällig banner", "/admin/banner/", Settings],
 ] as const;
 
-export function AdminShell({ children }: { children: ReactNode }) {
+/** `badge` comes from the server, which knows the environment. */
+export function AdminShell({
+  badge,
+  children,
+}: {
+  badge: ReactNode;
+  children: ReactNode;
+}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const login = pathname.replace(/\/$/, "") === "/admin/login";
@@ -41,9 +48,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-[#f5f5f0] text-[#20251f] md:flex">
       <div className="flex items-center justify-between border-b border-[#dedfd6] bg-[#fafaf7] px-5 py-4 md:hidden">
-        <AdminLink href="/admin/" className="font-heading font-semibold">
-          Chalmers Sångkör
-        </AdminLink>
+        <div className="flex items-center gap-2">
+          <AdminLink href="/admin/" className="font-heading font-semibold">
+            Chalmers Sångkör
+          </AdminLink>
+          {badge}
+        </div>
         <button
           type="button"
           onClick={() => setOpen(!open)}
@@ -59,21 +69,24 @@ export function AdminShell({ children }: { children: ReactNode }) {
         id="admin-navigation"
         className={`${open ? "block" : "hidden"} shrink-0 border-r border-[#dedfd6] bg-[#fafaf7] p-5 md:sticky md:top-0 md:block md:h-dvh md:w-64 md:overflow-y-auto`}
       >
-        <AdminLink
-          href="/admin/"
-          onClick={() => setOpen(false)}
-          className="mb-9 flex items-center gap-3"
-        >
-          <span
-            className="grid size-10 place-items-center rounded-full bg-[#293e31] text-lg text-white"
-            aria-hidden="true"
+        <div className="mb-9 flex items-center gap-2">
+          <AdminLink
+            href="/admin/"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-3"
           >
-            ♪
-          </span>
-          <span>
-            <strong className="block text-sm">Chalmers Sångkör</strong>
-          </span>
-        </AdminLink>
+            <span
+              className="grid size-10 place-items-center rounded-full bg-[#293e31] text-lg text-white"
+              aria-hidden="true"
+            >
+              ♪
+            </span>
+            <span>
+              <strong className="block text-sm">Chalmers Sångkör</strong>
+            </span>
+          </AdminLink>
+          {badge}
+        </div>
         <p className="mb-3 px-3 text-xs font-medium text-[#70786f]">Innehåll</p>
         <nav aria-label="Administration" className="space-y-1">
           {links.map(([label, href, Icon]) => {

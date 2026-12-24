@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { ownerFrontPage } from "@/features/front-page/server";
 import { AdminAccessError } from "@/lib/auth/server";
 import { HomePage } from "@/features/front-page/HomePage";
+import { EnvironmentBadge } from "@/components/EnvironmentBadge";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 
@@ -25,7 +26,7 @@ export default async function FrontPagePreview() {
       <PreviewNotice title="Startsida" backHref="/admin/front-page/">
         Sparat utkast, version {state.version}. Övrigt innehåll är publicerat.
       </PreviewNotice>
-      <SiteHeader />
+      <SiteHeader badge={<EnvironmentBadge />} />
       <main id="main">
         <HomePage content={state.working} preview />
       </main>
