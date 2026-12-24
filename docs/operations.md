@@ -119,3 +119,7 @@ Going back to an older image does not undo migrations or publications.
 PostHog is optional. Set the project token and the ingestion host for the project's region, and turn on **Settings → Project → Web analytics → Enable cookieless tracking** in PostHog.
 
 Public page views are counted without browser storage, without query strings, and not at all with Do Not Track. The admin area, automatic click capture and session replay are excluded. Clicks on ticket, recruitment and booking email links are recorded as intent; they do not prove a purchase, application or email.
+
+## Content security policy
+
+`next.config.ts` lists where pages may load from: the site itself, PostHog's own hosts, and `*.chalmerssangkor.se` for uploading images to storage. The list is written into the build. If storage or PostHog moves to another host, change the list and release, or browsers block uploads and analytics.
