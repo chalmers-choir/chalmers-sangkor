@@ -123,7 +123,7 @@ function RichTextImageView({
         selected ? "outline-2 outline-offset-4 outline-[#476fc4]" : ""
       }`}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- owner-only preview of a library image */}
+      {/* oxlint-disable-next-line nextjs/no-img-element -- owner-only preview of a library image */}
       <img
         src={previewAddress(attrs.src)}
         alt={attrs.alt}
@@ -320,7 +320,7 @@ function ImageChoice({
                   active ? "ring-3 ring-[#476fc4]" : "ring-1 ring-black/10"
                 }`}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element -- owner-only thumbnail */}
+                {/* oxlint-disable-next-line nextjs/no-img-element -- owner-only thumbnail */}
                 <img
                   src={imageAddress(image.id, true)}
                   alt=""

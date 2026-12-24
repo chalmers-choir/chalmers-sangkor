@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 mock.module("../../src/features/media/PublishedImage", () => ({
   // A plain image so the rendered markup shows what would be displayed.
   PublishedImage: ({ src, alt }: { src: string; alt: string }) => (
-    // eslint-disable-next-line @next/next/no-img-element
+    // oxlint-disable-next-line nextjs/no-img-element
     <img src={src} alt={alt} />
   ),
 }));
