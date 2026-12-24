@@ -6,6 +6,15 @@ import { signInOwner } from "./owner-session";
 
 const base = process.env.APP_ORIGIN!;
 const anonymous = contentActions({ base });
+
+test("pages carry the security headers", async () => {
+  const { headers } = await fetch(base);
+  expect(headers.get("content-security-policy")).toContain(
+    "frame-ancestors 'none'",
+  );
+  expect(headers.get("x-content-type-options")).toBe("nosniff");
+});
+
 test("front page composes, previews privately, publishes as one unit without leaking shared drafts", async () => {
   expect((await anonymous.read("front-page")).status).toBe(307);
   for (const operation of ["save", "publish", "restore", "refresh"]) {
