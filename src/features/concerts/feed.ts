@@ -11,6 +11,8 @@ const webUrl = z.url({ protocol: /^https?$/ });
 const locationSchema = z.object({
   venue: z.string().min(1),
   address: z.string().min(1),
+  // Older copies of the feed have no directions or poster.
+  directions: z.string().nullable().default(null),
 });
 
 const performanceSchema = z.object({
@@ -34,6 +36,12 @@ const imageSchema = z.object({
   height: z.number().int().positive(),
 });
 
+const posterSchema = z.object({
+  url: webUrl,
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+});
+
 /** One Event in Bookie's website feed (csk-bookie schema `WebsiteConcert`). */
 const concertSchema = z
   .object({
@@ -43,6 +51,7 @@ const concertSchema = z
     body: z.string(),
     paymentNote: z.string().nullable(),
     image: imageSchema.nullable(),
+    poster: posterSchema.nullable().default(null),
     subchoirs: z.array(z.enum(subchoirs)),
     freeEntry: z.boolean(),
     currency: z

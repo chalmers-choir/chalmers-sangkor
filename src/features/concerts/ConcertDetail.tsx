@@ -1,4 +1,5 @@
 import { CalendarDays, MapPin, Ticket } from "lucide-react";
+import { Fragment } from "react";
 
 import { PageIntro } from "@/components/PageIntro";
 import { PageTransition } from "@/components/PageTransition";
@@ -52,6 +53,7 @@ export function ConcertDetail({
                 <p key={index}>{paragraph}</p>
               ))}
           </div>
+          <ConcertPoster concert={concert} />
         </div>
         {!isPast && <PracticalDetails concert={concert} />}
       </section>
@@ -83,6 +85,29 @@ function ConcertPhoto({ concert }: { concert: PresentedConcert }) {
   );
 }
 
+/** The whole poster, linking to it in full size. */
+function ConcertPoster({ concert }: { concert: PresentedConcert }) {
+  const { poster, title } = concert;
+  if (!poster) return null;
+
+  return (
+    <a
+      className="event-poster"
+      href={poster.url}
+      target="_blank"
+      rel="noopener"
+    >
+      <PublishedImage
+        src={poster.url}
+        alt={`Affisch för ${title}`}
+        width={poster.width}
+        height={poster.height}
+        sizes="(max-width: 480px) 100vw, 420px"
+      />
+    </a>
+  );
+}
+
 function PracticalDetails({ concert }: { concert: PresentedConcert }) {
   const severalPlaces = concert.locations.length > 1;
 
@@ -108,11 +133,18 @@ function PracticalDetails({ concert }: { concert: PresentedConcert }) {
           Hitta hit
         </h3>
         {concert.locations.map((location) => (
-          <p key={locationKey(location)}>
-            {location.venue}
-            <br />
-            {location.address}
-          </p>
+          <Fragment key={locationKey(location)}>
+            <p>
+              {location.venue}
+              <br />
+              {location.address}
+            </p>
+            {location.directions && (
+              <p className="small-copy event-directions">
+                {location.directions}
+              </p>
+            )}
+          </Fragment>
         ))}
       </div>
       <Admission concert={concert} />

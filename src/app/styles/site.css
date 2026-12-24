@@ -709,6 +709,16 @@
 .event-photo {
   margin-bottom: 45px;
 }
+.event-poster {
+  display: block;
+  max-width: 420px;
+  margin-top: 45px;
+}
+.event-poster img {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
 .reading-copy h2 {
   margin-bottom: 25px;
 }
@@ -769,6 +779,10 @@
   color: #5b5e64;
   font-size: 0.75rem;
   margin-top: 15px;
+}
+.event-details .event-directions {
+  margin-block: 8px 18px;
+  white-space: pre-line;
 }
 .event-details .action-link {
   font-size: 0.8rem;
