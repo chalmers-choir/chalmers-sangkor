@@ -1,0 +1,32 @@
+{
+  "version": "0.4.0",
+  "date": "2026-12-24",
+  "locales": {
+    "sv": {
+      "summary": "Se hur många som besöker webbplatsen och vad de är intresserade av.",
+      "changes": [
+        {
+          "title": "Statistik i administrationen",
+          "description": "Under Statistik ser du besökare, de mest besökta sidorna, varifrån folk kommer och hur många som klickar på biljetter, ansökan och bokning. Översikten visar de senaste 30 dagarna."
+        },
+        {
+          "title": "Utan kakor",
+          "description": "Besökarna räknas utan kakor och känns inte igen från en dag till en annan. Den som kommer tillbaka en annan dag räknas därför igen."
+        }
+      ]
+    },
+    "en": {
+      "summary": "See how many people visit the website and what interests them.",
+      "changes": [
+        {
+          "title": "Statistics in the admin",
+          "description": "Under Statistik you see visitors, the most visited pages, where people come from, and how many click on tickets, applications and bookings. The overview shows the last 30 days."
+        },
+        {
+          "title": "Without cookies",
+          "description": "Visitors are counted without cookies and aren’t recognised from one day to the next. Someone who comes back another day is therefore counted again."
+        }
+      ]
+    }
+  }
+}
