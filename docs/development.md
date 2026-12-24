@@ -34,7 +34,7 @@ bun run check
 bun run test
 ```
 
-`check` runs the type check, ESLint and Oxfmt. `test` runs every category below. Install a browser once with `bunx playwright install chromium`.
+`check` runs the type check, Oxlint and Oxfmt. `test` runs every category below. Install a browser once with `bunx playwright install chromium`.
 
 | Command            | What it covers                                                                                                                                | Needs Docker |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
@@ -109,7 +109,7 @@ Run `bun run format` before committing, and `bun run check` to type check, lint 
 
 ### Tooling
 
-Oxfmt formats, as in the other CSK apps. ESLint stays for now: `eslint-config-next` brings the React Compiler rules, which Oxlint does not have.
+Oxlint and Oxfmt check and format the code, as in the other CSK apps. Oxlint includes the rules for Next.js and the React Compiler.
 
 ## Releases
 
