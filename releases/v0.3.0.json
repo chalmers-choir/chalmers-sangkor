@@ -1,0 +1,32 @@
+{
+  "version": "0.3.0",
+  "date": "2026-12-24",
+  "locales": {
+    "sv": {
+      "summary": "Bilder går att ta bort direkt, och webbplatsen ser hel ut även när innehåll saknas.",
+      "changes": [
+        {
+          "title": "Ta bort bilder direkt",
+          "description": "En bild som inte används försvinner så fort du tar bort den, även om du nyss laddade upp den. Bilder som används är fortfarande skyddade."
+        },
+        {
+          "title": "Tydligare när något saknas",
+          "description": "Sidor som ingen har publicerat än visar körens ursprungliga texter och bilder. Om en sida inte kan visas får besökaren ett meddelande och kan försöka igen."
+        }
+      ]
+    },
+    "en": {
+      "summary": "Images can be deleted right away, and the website looks complete even when content is missing.",
+      "changes": [
+        {
+          "title": "Delete images right away",
+          "description": "An image that isn’t used disappears as soon as you delete it, even if you just uploaded it. Images in use are still protected."
+        },
+        {
+          "title": "Clearer when something is missing",
+          "description": "Pages that nobody has published yet show the choir’s original texts and photos. If a page can’t be shown, visitors see a message and can try again."
+        }
+      ]
+    }
+  }
+}
