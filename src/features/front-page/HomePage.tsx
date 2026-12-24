@@ -105,7 +105,7 @@ export async function HomePage({
     ),
     recruitment: (
       <div className="container banner-container">
-        {recruitment && <JoinBanner content={recruitment} />}
+        <JoinBanner content={recruitment} />
       </div>
     ),
     booking: (

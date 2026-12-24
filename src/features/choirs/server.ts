@@ -11,6 +11,7 @@ import { publicationEditor } from "@/lib/publication/editor";
 import { invalidatePublication } from "@/lib/publication/invalidate";
 
 import { choirContract, choirId, choirIds } from "./contract";
+import { originalChoirs } from "./seed";
 
 const editor = publicationEditor({
   kind: "choir",
@@ -53,6 +54,7 @@ const editor = publicationEditor({
   },
 });
 
+/** A choir that nobody has published yet has its initial texts and a static photo. */
 export async function readPublishedChoirs() {
   "use cache";
   cacheLife("days");
@@ -63,9 +65,10 @@ export async function readPublishedChoirs() {
     choirIds.map((id) => store.published(`choir:${id}`)),
   );
 
-  return choirs.flatMap((choir, index) => {
-    const content = contents[index];
-    return content ? [{ ...choir, ...content }] : [];
+  return choirs.map((choir, index) => {
+    const { content } = originalChoirs.find(({ id }) => id === choir.id)!;
+    const unpublished = { ...content, image: choir.image };
+    return { ...choir, ...(contents[index] ?? unpublished) };
   });
 }
 

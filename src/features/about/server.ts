@@ -18,11 +18,12 @@ const editor = publicationEditor({
   },
 });
 
+/** The initial text until someone publishes the page. */
 export async function readPublishedAbout() {
   "use cache";
   cacheLife("days");
   cacheTag("publications");
-  return editor.store().published(aboutId);
+  return (await editor.store().published(aboutId)) ?? originalAbout;
 }
 
 export function ownerAbout(headers: Headers) {

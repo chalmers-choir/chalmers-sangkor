@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { AdminShell } from "@/components/admin/AdminShell";
+import { EnvironmentBadge } from "@/components/EnvironmentBadge";
 import { AdminLink } from "@/components/admin/AdminLink";
 import { ReleaseNotes } from "@/features/changelog/ReleaseNotes";
 import { readReleases } from "@/features/changelog/releases";
@@ -26,7 +27,7 @@ export default async function Changelog({
   const english = (await searchParams).lang === "en";
   const locale = english ? "en" : "sv";
   return (
-    <AdminShell>
+    <AdminShell badge={<EnvironmentBadge />}>
       <section lang={locale} className="mx-auto max-w-2xl space-y-8 px-5 py-10">
         <div className="flex items-center justify-between gap-4">
           <h1 className="font-heading text-3xl font-semibold">

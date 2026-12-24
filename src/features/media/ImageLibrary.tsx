@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import { Pencil, Plus, Search } from "lucide-react";
 
@@ -186,13 +186,15 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
           <ImageMetadata
             key={image.id}
             image={image}
-            onRemoved={async (removed) => {
-              await refreshLibrary();
-              setLibraryMessage(
-                removed
-                  ? "Bildversionen och dess lagrade original är borttagna."
-                  : "",
+            onRemoved={() => {
+              setImages((current) =>
+                current.filter((entry) => entry.id !== image.id),
               );
+              setLibraryMessage("Bilden är borttagen.");
+            }}
+            onRemovalFailed={async () => {
+              setLibraryMessage("");
+              await refreshLibrary();
             }}
             onReplace={() => {
               setReplaces(image.id);
@@ -230,40 +232,17 @@ const snapshotLabels = {
   current: "publicering (även tillfälligt dold)",
 };
 
-/** Rounded up to the next minute, so the deletion works at the time shown. */
-function removalTime(removableAt: string) {
-  const minute = 60_000;
-  return new Date(
-    Math.ceil(Date.parse(removableAt) / minute) * minute,
-  ).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
-}
-
-/** Whether a pending deletion must still wait. Updates itself when the wait is over. */
-function useRemovalWait(removableAt: string | undefined) {
-  const [now, setNow] = useState(0);
-  const waiting = !!removableAt && Date.parse(removableAt) > now;
-
-  useEffect(() => {
-    if (!removableAt) return;
-    const timer = setTimeout(
-      () => setNow(Date.now()),
-      Math.max(Date.parse(removableAt) - Date.now(), 0),
-    );
-    return () => clearTimeout(timer);
-  }, [removableAt]);
-
-  return waiting;
-}
-
 function ImageMetadata({
   image,
   onSaved,
   onRemoved,
+  onRemovalFailed,
   onReplace,
 }: {
   image: LibraryImage;
   onSaved: (next: LibraryImage) => void;
-  onRemoved: (removed: boolean) => Promise<unknown>;
+  onRemoved: () => void;
+  onRemovalFailed: () => Promise<void>;
   onReplace: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -273,7 +252,6 @@ function ImageMetadata({
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   const inUse = !!image.usage?.length;
-  const waiting = useRemovalWait(image.removableAt);
 
   async function save() {
     setPending(true);
@@ -298,7 +276,7 @@ function ImageMetadata({
     }
   }
 
-  // The first click asks for confirmation; a pending deletion retries at once.
+  // The first click asks for confirmation; a failed deletion retries at once.
   async function remove() {
     if (!image.deletionPending && !confirmRemoval) {
       setConfirmRemoval(true);
@@ -309,12 +287,12 @@ function ImageMetadata({
     setMessage("");
     try {
       const result = await changeImage({ operation: "remove", id: image.id });
-      await onRemoved(result.removed);
-      // The dialog stays open until the image is gone, so the reason belongs here.
-      if (!result.removed && !result.retryAt)
-        setMessage(
-          "Lagringstjänsten kunde inte ta bort originalet. Försök igen om en stund.",
-        );
+      if (result.removed) {
+        onRemoved();
+        return;
+      }
+      setMessage("Bildfilen kunde inte tas bort. Försök igen om en stund.");
+      await onRemovalFailed();
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "Kunde inte ta bort bilden.",
@@ -346,7 +324,7 @@ function ImageMetadata({
         <div className="min-w-0 flex-1 text-sm">
           {image.alt}
           {image.deletionPending && (
-            <p className="text-muted-foreground">Borttagning väntar</p>
+            <p className="text-muted-foreground">Borttagningen misslyckades</p>
           )}
         </div>
         <div>
@@ -396,7 +374,7 @@ function ImageMetadata({
                 <div className="space-y-1 text-sm">
                   <p className="font-medium">
                     {image.deletionPending
-                      ? "Borttagning väntar"
+                      ? "Borttagningen misslyckades"
                       : `Bildversion ${image.fileVersion ?? 1}`}
                   </p>
                   <p className="text-muted-foreground">
@@ -407,7 +385,7 @@ function ImageMetadata({
 
                 {inUse ? (
                   <div className="text-sm">
-                    <p>Kan inte tas bort. Används i:</p>
+                    <p>Bilden kan inte tas bort, eftersom den används i:</p>
                     <ul className="list-disc pl-5">
                       {image.usage!.map((use) => (
                         <li key={`${use.unitId}-${use.snapshot}`}>
@@ -418,8 +396,7 @@ function ImageMetadata({
                   </div>
                 ) : (
                   <p className="text-sm text-muted-foreground">
-                    Oanvänd version. Inget sparat utkast eller någon bevarad
-                    publicering använder den.
+                    Bilden används inte någonstans.
                   </p>
                 )}
 
@@ -472,29 +449,27 @@ function ImageMetadata({
                   <div className="space-y-2 border-t pt-4">
                     {image.deletionPending && (
                       <p className="text-sm">
-                        {waiting
-                          ? `Bilden laddades upp nyligen och kan inte tas bort helt ännu. Uppladdningslänken gäller i tio minuter, och en fil som togs bort innan dess skulle kunna laddas upp igen. Bilden kan inte längre användas. Slutför borttagningen kl. ${removalTime(image.removableAt!)}.`
-                          : "Bilden kan inte längre användas, men originalet finns kvar i lagringen. Slutför borttagningen för att ta bort det."}
+                        Bilden kan inte längre användas, men filen finns kvar i
+                        lagringen.
                       </p>
                     )}
                     {confirmRemoval && (
                       <p className="text-sm">
-                        Ta bort just denna version och dess original permanent?
-                        Åtgärden kan inte ångras.
+                        Ta bort bilden permanent? Det går inte att ångra.
                       </p>
                     )}
                     <div className="flex flex-wrap gap-2">
                       <Button
                         variant="destructive"
                         type="button"
-                        disabled={pending || waiting}
+                        disabled={pending}
                         onClick={remove}
                       >
                         {image.deletionPending
-                          ? "Slutför borttagningen"
+                          ? "Försök ta bort igen"
                           : confirmRemoval
-                            ? "Ja, ta bort versionen permanent"
-                            : "Ta bort oanvänd version"}
+                            ? "Ja, ta bort bilden"
+                            : "Ta bort bilden"}
                       </Button>
                       {confirmRemoval && (
                         <Button
@@ -502,7 +477,7 @@ function ImageMetadata({
                           type="button"
                           onClick={() => setConfirmRemoval(false)}
                         >
-                          Avbryt borttagning
+                          Avbryt
                         </Button>
                       )}
                     </div>

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { AdminLoadingStatus } from "@/components/admin/AdminLoadingStatus";
+import { LoadingStatus } from "@/components/LoadingStatus";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 import { recoverMissingAbout } from "./actions";
@@ -42,6 +42,6 @@ export function RecoverAbout() {
   }
 
   return (
-    <AdminLoadingStatus message="Ett saknat utkast återskapas. Vänta ett ögonblick." />
+    <LoadingStatus message="Ett saknat utkast återskapas. Vänta ett ögonblick." />
   );
 }

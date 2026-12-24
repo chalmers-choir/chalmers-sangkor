@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
-import { AdminLoadingStatus } from "@/components/admin/AdminLoadingStatus";
+import { EnvironmentBadge } from "@/components/EnvironmentBadge";
+import { LoadingStatus } from "@/components/LoadingStatus";
 import { AdminPanel } from "@/components/admin/PublicationEditor";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { adminReturnPath } from "@/lib/auth/admin-return-path";
@@ -16,12 +17,13 @@ export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
       title="Logga in"
       description="Logga in för att administrera webbplatsen."
       back={{ href: "/", label: "Chalmers Sångkör" }}
+      badges={<EnvironmentBadge />}
     >
       <div className="space-y-6">
         <Suspense
           fallback={
             <>
-              <AdminLoadingStatus message="Laddar inloggning…" />
+              <LoadingStatus message="Laddar inloggning…" />
               {/* Without JavaScript the streamed options never replace this. */}
               <noscript>
                 <LoginForm devSignIn={false} />

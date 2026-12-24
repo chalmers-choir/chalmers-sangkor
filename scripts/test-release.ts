@@ -39,7 +39,7 @@ async function waitFor(check: () => Promise<boolean>, id: string) {
   throw new Error("Container did not become ready");
 }
 
-async function stack(db: string, name: string) {
+async function stack(db: string, name: string, environment: string) {
   const url = `DATABASE_URL=postgres://postgres:${password}@db/${name}`;
   await $`docker exec ${db} createdb -U postgres ${name}`;
   await $`docker run --rm --network ${network} -e ${url} ${digest} bun run db:migrate`.quiet();
@@ -86,6 +86,8 @@ async function stack(db: string, name: string) {
     url,
     "-e",
     "APP_ORIGIN=http://release.test",
+    "-e",
+    "ENVIRONMENT=" + environment,
     // The fixture uses a static hero. Startup validates storage settings,
     // but this test never needs a real bucket or credentials.
     "-e",
@@ -125,6 +127,29 @@ async function stack(db: string, name: string) {
     /Creating an optimized production build/,
   );
   return { origin, app };
+}
+
+/** Everything but production has a badge and stays out of search engines. */
+async function verifyEnvironment(origin: string, staging: boolean) {
+  for (const path of ["/", "/konserter/", "/om-oss/manskorens-historia/"]) {
+    const page = await fetch(origin + path);
+    assert.equal(page.status, 200, path);
+    assert.equal((await page.text()).includes(">STG<"), staging, path);
+    assert.equal(
+      page.headers.get("x-robots-tag"),
+      staging ? "noindex, nofollow" : null,
+      path,
+    );
+  }
+}
+
+/** The stacks have no choirs, about page or recruitment yet. */
+async function verifyUnpublishedPages(origin: string) {
+  for (const path of ["/om-oss/", "/om-oss/damkoren/", "/sok-till-koren/"]) {
+    const page = await fetch(origin + path);
+    assert.equal(page.status, 200, path);
+    assert.match(await page.text(), /<h1/, path);
+  }
 }
 
 async function verifyPublication(
@@ -217,8 +242,8 @@ try {
       ).exitCode === 0,
     db,
   );
-  const a = await stack(db, "stage");
-  const b = await stack(db, "prod");
+  const a = await stack(db, "stage", "staging");
+  const b = await stack(db, "prod", "production");
   for (let visit = 0; visit < 2; visit++) {
     for (const [origin, name, other] of [
       [a.origin, "stage", "prod"],
@@ -244,6 +269,9 @@ try {
       assert(!page.includes("news-" + other));
     }
   }
+  await verifyEnvironment(a.origin, true);
+  await verifyEnvironment(b.origin, false);
+  await verifyUnpublishedPages(a.origin);
   await verifyPublication(a, b.origin);
 } finally {
   for (const id of containers.reverse())

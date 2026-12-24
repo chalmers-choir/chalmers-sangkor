@@ -184,25 +184,8 @@ export function mediaStore(
             "Uppladdningen stämmer inte med beställningen.",
             422,
           );
-        if (row.deletionPending) {
-          // A check may arrive after the upload expired or a prior cleanup.
-          // Keep the tombstone so a late upload can only trigger another cleanup.
-          if (row.expiresAt.getTime() <= Date.now()) {
-            let cleanupComplete = false;
-            try {
-              if (!storage.del) throw new Error("Storage cleanup unavailable");
-              await storage.del(row.pathname);
-              cleanupComplete = true;
-            } catch {
-              /* Owner can retry the retained cleanup entry. */
-            }
-            await tx
-              .update(mediaVersions)
-              .set({ cleanupComplete })
-              .where(eq(mediaVersions.id, id));
-          }
-          return;
-        }
+        // A late check must not bring a deleted image back.
+        if (row.deletionPending) return;
         if (row.ready) return;
         // A browser upload waits under its upload key; promote it only after the checks below.
         // Without one (a server-side import), check the original where it already is.
@@ -286,7 +269,7 @@ export function mediaStore(
     },
     async list(): Promise<LibraryImage[]> {
       const rows = await db
-        .select({ ...exposed, expiresAt: mediaVersions.expiresAt })
+        .select(exposed)
         .from(mediaVersions)
         .where(
           or(
@@ -299,11 +282,8 @@ export function mediaStore(
         )
         .orderBy(mediaVersions.createdAt);
       return Promise.all(
-        rows.map(async ({ expiresAt, ...row }) => ({
+        rows.map(async (row) => ({
           ...row,
-          ...(row.deletionPending && expiresAt.getTime() > Date.now()
-            ? { removableAt: expiresAt.toISOString() }
-            : {}),
           usage: await imageUsage(db, row.id),
         })),
       );
@@ -330,10 +310,14 @@ export function mediaStore(
         );
       return { ...row, usage: await imageUsage(db, id) };
     },
+    /**
+     * Makes the image unusable, then deletes its files. If storage fails, `removed` is false and the
+     * image stays in the library, so that the owner can try again.
+     */
     async remove(id: string) {
       if (!/^[a-f0-9-]{36}$/.test(id))
         throw new PublicationError("Bilden saknas.", 404);
-      const original = await db.transaction(async (tx) => {
+      await db.transaction(async (tx) => {
         const [row] = await tx
           .select()
           .from(mediaVersions)
@@ -360,19 +344,9 @@ export function mediaStore(
           .update(mediaVersions)
           .set({ ready: false, deletionPending: true, cleanupComplete: false })
           .where(eq(mediaVersions.id, id));
-        return { pathname: row.pathname, expiresAt: row.expiresAt };
       });
-      // Issued client tokens cannot be revoked. Do not delete the object while a
-      // token could still begin a new upload; completion callbacks retain a tombstone.
-      if (original.expiresAt.getTime() > Date.now())
-        return {
-          removed: false,
-          cleanupPending: true,
-          retryAt: original.expiresAt.toISOString(),
-        };
       return db.transaction(async (tx) => {
-        // Serialize provider cleanup with late completion callbacks as well as
-        // owner retries, so a failed later cleanup cannot be hidden by an older success.
+        // One attempt at a time, so that their results are saved in order.
         const [row] = await tx
           .select()
           .from(mediaVersions)
@@ -384,6 +358,8 @@ export function mediaStore(
         try {
           if (!storage.del) throw new Error("Storage cleanup unavailable");
           await storage.del(row.pathname);
+          // The upload URL may still work, but it reaches only this key, which is never served.
+          await storage.del(uploadPathname(id));
           cleanupComplete = true;
         } catch (error) {
           // Retain the server-owned key for an authorized retry.
@@ -393,7 +369,7 @@ export function mediaStore(
           .update(mediaVersions)
           .set({ cleanupComplete })
           .where(eq(mediaVersions.id, id));
-        return { removed: cleanupComplete, cleanupPending: !cleanupComplete };
+        return { removed: cleanupComplete };
       });
     },
     ...imageDelivery(db, storage),

@@ -68,29 +68,33 @@ function ActiveLink({
   );
 }
 
-export function SiteHeader() {
+/** `badge` comes from the server, which knows the environment. */
+export function SiteHeader({ badge }: { badge: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <header className="site-header">
       <div className="container header-inner">
-        <Link
-          href="/"
-          className="wordmark"
-          aria-label="Chalmers Sångkör, startsida"
-        >
-          <Image
-            src="/images/choir-mark.png"
-            alt=""
-            width={34}
-            height={50}
-            className="brand-mark"
-          />
-          <span>
-            Chalmers
-            <br />
-            Sångkör
-          </span>
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/"
+            className="wordmark"
+            aria-label="Chalmers Sångkör, startsida"
+          >
+            <Image
+              src="/images/choir-mark.png"
+              alt=""
+              width={34}
+              height={50}
+              className="brand-mark"
+            />
+            <span>
+              Chalmers
+              <br />
+              Sångkör
+            </span>
+          </Link>
+          {badge}
+        </div>
         <nav className="desktop-nav" aria-label="Huvudnavigation">
           {navigation.map((item, index) => (
             <NavLink

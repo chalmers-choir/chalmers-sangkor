@@ -16,5 +16,5 @@ export const metadata: Metadata = {
 export default async function JoinPage() {
   await connection();
   const recruitment = await readPublishedRecruitment();
-  return recruitment ? <RecruitmentPage content={recruitment} /> : null;
+  return <RecruitmentPage content={recruitment} />;
 }

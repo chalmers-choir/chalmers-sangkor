@@ -5,7 +5,11 @@ import {
 import { PublishedImage } from "@/features/media/PublishedImage";
 import { ActionLink } from "@/components/ActionLink";
 
-export function JoinBanner({ content }: { content: RecruitmentContent }) {
+export function JoinBanner({
+  content,
+}: {
+  content?: RecruitmentContent | null;
+}) {
   return (
     <section className="join-banner">
       <div className="join-banner-image">
@@ -27,16 +31,18 @@ export function JoinBanner({ content }: { content: RecruitmentContent }) {
           Student eller inte. Van körsångare eller nyfiken på nästa steg. Hos
           oss möts vi i musiken.
         </p>
-        <p>
-          <strong>
-            {content.semester} ·{" "}
-            {content.status === "open"
-              ? "Ansökan är öppen"
-              : "Ansökan är stängd"}
-          </strong>
-          <br />
-          {selectedRecruitment(content).text}
-        </p>
+        {content && (
+          <p>
+            <strong>
+              {content.semester} ·{" "}
+              {content.status === "open"
+                ? "Ansökan är öppen"
+                : "Ansökan är stängd"}
+            </strong>
+            <br />
+            {selectedRecruitment(content).text}
+          </p>
+        )}
         <ActionLink href="/sok-till-koren/" className="button-light">
           Sjung med oss
         </ActionLink>

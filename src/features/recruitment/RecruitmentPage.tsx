@@ -17,7 +17,7 @@ export async function RecruitmentPage({
   content: recruitment,
   faqEntries,
 }: {
-  content: RecruitmentContent;
+  content: RecruitmentContent | null;
   faqEntries?: FaqEntry[];
 }) {
   const choirs = await readPublishedChoirs();
@@ -39,26 +39,22 @@ export async function RecruitmentPage({
           />
         </div>
         <div className="recruitment-copy">
-          <Badge variant="outline">{recruitment.semester}</Badge>
+          {recruitment && (
+            <Badge variant="outline">{recruitment.semester}</Badge>
+          )}
           <h2>Nästa kapitel kan bli ditt.</h2>
-          <p className="recruitment-status">
-            <span aria-hidden="true" />
-            {recruitment.status === "open"
-              ? "Ansökan är öppen"
-              : "Ansökan är stängd"}
-          </p>
-          <p>{selectedRecruitment(recruitment).text}</p>
-          {selectedRecruitment(recruitment).url && (
-            <ActionLink
-              href={selectedRecruitment(recruitment).url}
-              external
-              analyticsEvent="recruitment_link_clicked"
-              analyticsKind={recruitment.status}
-            >
-              {recruitment.status === "open"
-                ? "Ansök till kören"
-                : "Anmäl intresse"}
-            </ActionLink>
+          {recruitment ? (
+            <ApplicationStatus content={recruitment} />
+          ) : (
+            <>
+              <p>
+                Vi tar in nya sångare varje termin. Följ oss på Instagram för
+                att få veta när ansökan öppnar.
+              </p>
+              <ActionLink href={site.instagram} external>
+                Följ oss på Instagram
+              </ActionLink>
+            </>
           )}
           <a href={`mailto:${site.email}`} className="text-link">
             Frågor om att söka?
@@ -102,5 +98,30 @@ export async function RecruitmentPage({
         <Faq entries={faqEntries} />
       </section>
     </PageTransition>
+  );
+}
+
+function ApplicationStatus({ content }: { content: RecruitmentContent }) {
+  const open = content.status === "open";
+  const { text, url } = selectedRecruitment(content);
+
+  return (
+    <>
+      <p className="recruitment-status">
+        <span aria-hidden="true" />
+        {open ? "Ansökan är öppen" : "Ansökan är stängd"}
+      </p>
+      <p>{text}</p>
+      {url && (
+        <ActionLink
+          href={url}
+          external
+          analyticsEvent="recruitment_link_clicked"
+          analyticsKind={content.status}
+        >
+          {open ? "Ansök till kören" : "Anmäl intresse"}
+        </ActionLink>
+      )}
+    </>
   );
 }

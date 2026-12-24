@@ -72,6 +72,8 @@ Public reads use `"use cache"` with the `publications` tag. Publishing invalidat
 
 Pages wait for their published data rather than showing placeholders, which keeps page transitions intact and gives unknown addresses a real 404.
 
+Content that nobody has published yet, as after a database reset, falls back to the initial texts and the photos in `public/images`, so the site never looks broken. Recruitment gets a neutral text instead, since the initial one names a term. If a page fails, `error.tsx` replaces it inside the header and footer.
+
 ## Rich text
 
 About, the Subchoirs' longer texts and Announcements use Rich text. `RichTextEditor` (TipTap) writes a JSON document; `lib/rich-text/document.ts` validates it against the few nodes and marks the site supports, and turns plain text saved before the editor existed into paragraphs. `RichText` draws the document on public pages. Both use the classes in `src/app/styles/rich-text.css`, so the editor shows the published look.
@@ -90,7 +92,7 @@ Originals live in a private bucket and reach visitors only through the app. Thes
 - **Placements keep their own text.** Alt text and credit are copied from the library when an image is selected. Editing the library later does not rewrite them.
 - **Uploads are untrusted.** The browser uploads to a temporary key with a short-lived signed URL. The server then decodes the whole image and copies exactly those bytes to the version's own key. The signed URL can never touch a published image.
 
-Two consequences are easy to miss. Cleanup of a deleted image waits until its upload URL has expired, and the owner completes it with **Slutför borttagningen** once the time shown in the dialog has passed; there is no background worker. A small database record of each deleted version stays forever, so version numbers are not reused and a late upload cannot bring the image back.
+Deletion takes effect at once, also for a new image whose signed URL still works: that URL reaches only the temporary key, which is never served. If storage fails, the image can no longer be used but stays in the library, marked **Borttagningen misslyckades**, until the owner tries again. A small database record of each deleted version stays forever, so version numbers are not reused and a late upload cannot bring the image back.
 
 `media/store.ts` owns these rules, and `tests/integration/media*.test.ts` checks them.
 

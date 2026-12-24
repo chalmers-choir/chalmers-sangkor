@@ -8,14 +8,14 @@ All settings are read when the container starts; restart it to change one. The s
 
 The names follow the [application contract](https://github.com/chalmers-choir/.github/blob/main/docs/application-contract.md#configuration).
 
-| Setting                                                                | Required | Meaning                                                                    |
-| ---------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------- |
-| `DATABASE_URL`                                                         | Yes      | PostgreSQL, with a role that can read and write rows                       |
-| `APP_ORIGIN`                                                           | Yes      | The site's public HTTPS origin                                             |
-| `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Yes      | The private image bucket. `S3_REGION` defaults to `garage`                 |
-| `ENVIRONMENT`                                                          | No       | `production`, `staging` and so on. Marks logs and hides release candidates |
-| `OIDC_*`, `BOOKIE_URL`, `REVALIDATION_TOKEN_ISSUER`                    | No       | [CSK Hub and Bookie](integrations.md)                                      |
-| `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`                  | No       | [Analytics](#analytics)                                                    |
+| Setting                                                                | Required | Meaning                                                                                                                                                         |
+| ---------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                         | Yes      | PostgreSQL, with a role that can read and write rows                                                                                                            |
+| `APP_ORIGIN`                                                           | Yes      | The site's public HTTPS origin                                                                                                                                  |
+| `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Yes      | The private image bucket. `S3_REGION` defaults to `garage`                                                                                                      |
+| `ENVIRONMENT`                                                          | No       | `production`, `staging` or `development`. Marks logs, hides release candidates in production, and elsewhere shows a badge and tells search engines not to index |
+| `OIDC_*`, `BOOKIE_URL`, `REVALIDATION_TOKEN_ISSUER`                    | No       | [CSK Hub and Bookie](integrations.md)                                                                                                                           |
+| `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`                  | No       | [Analytics](#analytics)                                                                                                                                         |
 
 The site refuses to start if a required setting is missing or any setting is malformed, and names it.
 
@@ -94,6 +94,8 @@ The app logs one JSON object per line to standard output, in the [format all CSK
 | `concerts.revalidation_refused`             | Read `reason`, then check the Hub settings in Bookie and here                                          |
 | `content.refresh_failed`                    | The change is saved, but public pages may show the old version. Refresh from the editor                |
 | `auth.sign_in_denied`                       | For `hub`, the user lacks the website role. For `code`, it was wrong, used or expired.                 |
+| `banner.not_read`                           | Check the database                                                                                     |
+| `media.not_deleted`                         | Check the bucket, then choose **Försök ta bort igen** in the image library                             |
 | `media.operation_failed`                    | Check the bucket, its key and CORS                                                                     |
 
 Sign-ins, and changes to pages and images, are logged with IDs only, such as `content.published` and `media.uploaded`.

@@ -75,7 +75,7 @@ export function CskAbout({
       </section>
 
       <div className="container banner-container">
-        {recruitment && <JoinBanner content={recruitment} />}
+        {!preview && <JoinBanner content={recruitment} />}
       </div>
     </PageTransition>
   );

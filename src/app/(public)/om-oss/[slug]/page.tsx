@@ -49,9 +49,6 @@ export default async function ChoirPage({
   const choir = choirs.find((c) => c.aboutSlug === slug);
   if (!choir) notFound();
   await connection();
-  const published = (await readPublishedChoirs()).find(
-    (c) => c.id === choir.id,
-  );
-  if (!published) notFound();
-  return <ChoirAbout choir={published} />;
+  const published = await readPublishedChoirs();
+  return <ChoirAbout choir={published.find((c) => c.id === choir.id)!} />;
 }

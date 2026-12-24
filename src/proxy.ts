@@ -2,13 +2,33 @@ import { NextResponse, type NextRequest } from "next/server";
 import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
 import { log } from "@/lib/log";
 
-// Privacy headers are independent of authorization, which stays beside each operation.
+const privateHeaders = {
+  "Cache-Control": "private, no-store, max-age=0",
+  "X-Robots-Tag": "noindex, nofollow, noarchive",
+};
+
 export async function proxy(request: NextRequest) {
-  if (
-    (request.nextUrl.pathname === "/changelog/" ||
-      request.nextUrl.pathname.startsWith("/admin/")) &&
-    !request.nextUrl.pathname.startsWith("/admin/login")
-  ) {
+  const { pathname } = request.nextUrl;
+  const isPrivate =
+    pathname === "/changelog/" ||
+    pathname.startsWith("/admin/") ||
+    pathname.startsWith("/api/admin/");
+  if (isPrivate) return privateResponse(request);
+
+  const response = NextResponse.next();
+  // Read here, not in next.config.ts, because one image runs in every environment.
+  const environment = process.env.ENVIRONMENT;
+  if (environment && environment !== "production")
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return response;
+}
+
+/** Privacy headers are independent of authorization, which stays beside each operation. */
+async function privateResponse(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  const needsOwner =
+    !pathname.startsWith("/api/") && !pathname.startsWith("/admin/login");
+  if (needsOwner) {
     try {
       await requireWebsiteOwner(request.headers);
     } catch (error) {
@@ -18,22 +38,13 @@ export async function proxy(request: NextRequest) {
         throw error;
       }
       const login = new URL("/admin/login/", request.url);
-      login.searchParams.set(
-        "returnTo",
-        request.nextUrl.pathname + request.nextUrl.search,
-      );
-      const response = NextResponse.redirect(login);
-      response.headers.set("Cache-Control", "private, no-store, max-age=0");
-      response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
-      return response;
+      login.searchParams.set("returnTo", pathname + search);
+      return NextResponse.redirect(login, { headers: privateHeaders });
     }
   }
-  const response = NextResponse.next();
-  response.headers.set("Cache-Control", "private, no-store, max-age=0");
-  response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
-  return response;
+  return NextResponse.next({ headers: privateHeaders });
 }
 
 export const config = {
-  matcher: ["/changelog", "/admin/:path*", "/api/admin/:path*"],
+  matcher: ["/((?!_next/|api/health).*)"],
 };
