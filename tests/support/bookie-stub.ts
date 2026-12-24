@@ -36,7 +36,7 @@ export async function startBookieStub(audience: string, port = 0) {
         if (down) return new Response("Unavailable", { status: 503 });
         return Response.json(feed);
       }
-      if (pathname.startsWith("/api/events/") && pathname.includes("/image/")) {
+      if (/^\/api\/events\/[^/]+\/(image|poster)\//.test(pathname)) {
         return new Response(image, {
           headers: { "content-type": "image/webp" },
         });

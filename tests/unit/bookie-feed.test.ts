@@ -32,6 +32,20 @@ test("a ticketed Event becomes a Concert with its prices, booking link and image
   });
 });
 
+test("a feed saved before Bookie had posters and directions still validates", () => {
+  const concert = ticketedConcert(bookie);
+  const performances = concert.performances.map((performance) => ({
+    ...performance,
+    location: { venue: "Vasaaulan", address: "Universitetsplatsen 1" },
+  }));
+  const [parsed] = parseBookieFeed([
+    { ...concert, poster: undefined, performances },
+  ]);
+
+  expect(parsed.poster).toBeNull();
+  expect(parsed.performances[0].location.directions).toBeNull();
+});
+
 test("a Free-entry Event keeps a Location per Performance and no image", () => {
   const [concert] = parseBookieFeed([freeConcert()]);
 
