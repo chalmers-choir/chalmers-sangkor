@@ -10,13 +10,10 @@ Requires Bun 1.4.5+, Node.js 22.14+ and Docker.
 
 ```sh
 bun install --frozen-lockfile
-bun run local:up
-bun --env-file=.local/runtime.env run db:migrate
-bun run local:media seed
-bun run local:media dev
+bun run dev
 ```
 
-`local:up` starts a disposable PostgreSQL and image store and prints the site's port; the full address is `APP_ORIGIN` in `.local/runtime.env`. Open it, go to `/admin/` and choose **Logga in som ägare** under **Utvecklingsinloggning**. No credentials are needed. `bun run local:down` removes everything again.
+`dev` starts a disposable PostgreSQL and image store, applies migrations and imports the initial content. Open <http://127.0.0.1:3001/admin/> and choose **Logga in som ägare** under **Utvecklingsinloggning**. No credentials or `.env` are needed. `bun run local:down` removes everything again.
 
 Then read [Architecture](docs/architecture.md): it gives you the map of the code and follows one publish from click to page.
 
