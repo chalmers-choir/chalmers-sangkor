@@ -7,6 +7,7 @@ import { PageTransition } from "@/components/PageTransition";
 import { PageIntro } from "@/components/PageIntro";
 import { ConcertFeature } from "@/features/concerts/ConcertFeature";
 import { ActionLink } from "@/components/ActionLink";
+import { LoadingStatus } from "@/components/LoadingStatus";
 import { site } from "@/content/site";
 
 export const metadata: Metadata = {
@@ -24,13 +25,7 @@ export default function ConcertsPage() {
         title="Vi ses framför scenen."
         description="Från vårens första toner till vinterns julsånger. Här hittar du nästa tillfälle att uppleva oss live."
       />
-      <Suspense
-        fallback={
-          <p className="container" role="status">
-            Laddar konserter…
-          </p>
-        }
-      >
+      <Suspense fallback={<LoadingStatus message="Laddar konserter…" />}>
         <ConcertList />
       </Suspense>
     </PageTransition>

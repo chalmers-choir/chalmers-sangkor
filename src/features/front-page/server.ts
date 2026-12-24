@@ -6,6 +6,7 @@ import { imageAttribution } from "@/features/media/reference";
 import { publicationEditor } from "@/lib/publication/editor";
 
 import { frontPageContract, frontPageId } from "./contract";
+import { originalFrontPage } from "./seed";
 
 const editor = publicationEditor({
   kind: "front-page",
@@ -16,11 +17,17 @@ const editor = publicationEditor({
   },
 });
 
+/** Shown until someone publishes a front page. The image library may be empty, so its photo is static. */
+const unpublishedFrontPage = {
+  ...originalFrontPage,
+  image: "/images/choir-outdoors.webp",
+};
+
 export async function readPublishedFrontPage() {
   "use cache";
   cacheLife("days");
   cacheTag("publications");
-  return editor.store().published(frontPageId);
+  return (await editor.store().published(frontPageId)) ?? unpublishedFrontPage;
 }
 
 export function ownerFrontPage(headers: Headers) {

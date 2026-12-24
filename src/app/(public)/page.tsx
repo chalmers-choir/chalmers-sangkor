@@ -11,5 +11,5 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 export default async function Home() {
   await connection();
   const content = await readPublishedFrontPage();
-  return content && <HomePage content={content} />;
+  return <HomePage content={content} />;
 }

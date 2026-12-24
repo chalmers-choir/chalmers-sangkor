@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-import { AdminLoadingStatus } from "@/components/admin/AdminLoadingStatus";
+import { LoadingStatus } from "@/components/LoadingStatus";
 import { Button } from "@/components/ui/button";
 
 export function HubSignInForm({
@@ -31,7 +31,7 @@ export function HubSignInForm({
       <input type="hidden" name="returnTo" value={returnTo} />
       {automatic ? (
         <>
-          <AdminLoadingStatus message="Ansluter till CSK Hub…" />
+          <LoadingStatus message="Ansluter till CSK Hub…" />
           <noscript>
             <Button type="submit">Logga in med CSK Hub</Button>
           </noscript>

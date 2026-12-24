@@ -20,5 +20,5 @@ export default async function AboutPage() {
     readPublishedAbout(),
     readPublishedRecruitment(),
   ]);
-  return content && <CskAbout content={content} recruitment={recruitment} />;
+  return <CskAbout content={content} recruitment={recruitment} />;
 }
