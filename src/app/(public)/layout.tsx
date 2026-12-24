@@ -8,6 +8,7 @@ import { NavigationPrefetch } from "@/components/NavigationPrefetch";
 import { SiteHeader } from "@/components/SiteHeader";
 import { PublicAnalytics } from "@/components/PublicAnalytics";
 import { SiteFooter } from "@/components/SiteFooter";
+import { TestSiteNotice } from "@/components/TestSiteNotice";
 import { log } from "@/lib/log";
 
 async function RuntimeHeader() {
@@ -38,6 +39,7 @@ export default function PublicLayout({
   return (
     <>
       <NavigationPrefetch />
+      <TestSiteNotice />
       <Suspense fallback={null}>
         <RuntimeHeader />
       </Suspense>

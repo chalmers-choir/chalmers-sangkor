@@ -51,6 +51,16 @@
   }
 }
 
+.test-site-notice {
+  padding: 0.7rem 1rem;
+  background: #fee685;
+  color: #461901;
+  text-align: center;
+  font-weight: 700;
+}
+.test-site-notice a {
+  text-decoration: underline;
+}
 .temporary-banner {
   display: block;
   overflow: hidden;
