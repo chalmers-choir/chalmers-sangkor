@@ -13,6 +13,7 @@ function at(now: Date, days: number, hour: number) {
 const vasaaulan = {
   venue: "Vasaaulan",
   address: "Universitetsplatsen 1, Göteborg",
+  directions: "Gå in från Vasaparken.\nHissen är till höger.",
 };
 
 export function ticketedConcert(bookie: string, now = new Date()) {
@@ -29,6 +30,11 @@ export function ticketedConcert(bookie: string, now = new Date()) {
       focalPoint: { x: 30, y: 70 },
       width: 1024,
       height: 683,
+    },
+    poster: {
+      url: `${bookie}/api/events/julkonsert-2026/poster/Pq7v9sKd2mPa`,
+      width: 1000,
+      height: 1414,
     },
     subchoirs: ["mk", "dk", "kk"],
     freeEntry: false,
@@ -62,6 +68,7 @@ export function freeConcert(now = new Date()) {
     body: "Fri entré för alla.",
     paymentNote: null,
     image: null,
+    poster: null,
     subchoirs: ["kk"],
     freeEntry: true,
     currency: null,
@@ -76,7 +83,11 @@ export function freeConcert(now = new Date()) {
       {
         startsAt: at(now, 61, 17),
         timeZone: "Europe/Stockholm",
-        location: { venue: "Göteborgs domkyrka", address: "Kyrkogatan 28" },
+        location: {
+          venue: "Göteborgs domkyrka",
+          address: "Kyrkogatan 28",
+          directions: null,
+        },
       },
     ],
   };

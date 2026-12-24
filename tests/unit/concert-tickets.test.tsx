@@ -52,6 +52,16 @@ test("each Location of a Concert is listed", () => {
   expect(html).toContain("Kyrkogatan 28");
 });
 
+test("a Concert shows its whole poster and the directions to each Location", () => {
+  const html = renderToStaticMarkup(<ConcertDetail concert={ticketed} />);
+
+  expect(html).toContain('alt="Affisch för Julkonsert med Chalmers Sångkör"');
+  expect(html).toContain(
+    `href="${bookie}/api/events/julkonsert-2026/poster/Pq7v9sKd2mPa"`,
+  );
+  expect(html).toContain("Gå in från Vasaparken.");
+});
+
 test("a Concert without an image renders without a photo", () => {
   const html = renderToStaticMarkup(<ConcertDetail concert={free} />);
 
