@@ -8,25 +8,27 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-## Project guides
+## Shared instructions
 
-The human guides are the only description of this project. Start from the table in `README.md`; do not add parallel documentation for agents.
+Before you start, read the instructions that all CSK repositories share. They aren't in this repository, so
+fetch them:
 
-- Read `docs/architecture.md` before changing code, and follow the code style in `docs/development.md`.
-- Use the terms in `GLOSSARY.md` in code, tests, issues and proposals.
-- Check `docs/adr/` before proposing to change how something works. If a proposal conflicts with a decision, cite it and explain why to reopen it.
-- Update the guide that covers what you change. Track unfinished work in GitHub Issues, not in the guides.
+```sh
+curl -fsSL https://raw.githubusercontent.com/chalmers-choir/.github/main/AGENTS.md
+```
 
-## Issues
+If the network is blocked, ask for permission to run it. If you still can't read them, say so and continue
+with this file.
 
-- Read the shared [issue tracker guide](https://github.com/chalmers-choir/.github/blob/main/docs/issue-tracker.md) when working with tickets or triaging an issue.
+## This repository
+
+- Start from the table in the [README](README.md). Read [architecture](docs/architecture.md) before changing
+  code, and follow the code style and checks in [development](docs/development.md).
+- Domain docs: [GLOSSARY.md](GLOSSARY.md) and [docs/adr](docs/adr/).
+- To release, see [releases](docs/development.md#releases).
 
 ## Next.js upgrade reminders
 
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
-
-## Releases
-
-Ordinary PRs need no release edits. See [releases](docs/development.md#releases).
