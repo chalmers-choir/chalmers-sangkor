@@ -42,8 +42,7 @@ export async function POST(request: Request) {
       if (pending.deletionPending)
         return Response.json(
           {
-            error:
-              "Bilden håller på att tas bort. Använd borttagningens återförsök.",
+            error: "Bilden är borttagen. Ladda upp den igen om du behöver den.",
           },
           { status: 409 },
         );

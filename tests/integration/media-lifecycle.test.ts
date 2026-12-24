@@ -1,4 +1,4 @@
-import { expect, test, setSystemTime } from "bun:test";
+import { expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { eq, inArray } from "drizzle-orm";
 import { mediaVersions, publicationUnits } from "../../src/db/schema";
@@ -104,20 +104,11 @@ test("replacement preserves other placements and hidden current references; unus
     const unused = await library.prepare(input);
     createdImages.push(unused.id);
     await library.complete(unused.id, unused.pathname);
-    expect(await library.remove(unused.id)).toMatchObject({
-      removed: false,
-      cleanupPending: true,
-      retryAt: expect.any(String),
-    });
-    const waiting = async () =>
-      (await library.list()).find((i) => i.id === unused.id)?.removableAt;
-    expect(await waiting()).toEqual(expect.any(String));
-    setSystemTime(new Date(Date.now() + 11 * 60 * 1000));
-    expect(await waiting()).toBeUndefined();
-    expect(await library.remove(unused.id)).toEqual({
-      removed: false,
-      cleanupPending: true,
-    });
+    // Storage is down: the image is unusable at once, and stays listed so that the owner can retry.
+    expect(await library.remove(unused.id)).toEqual({ removed: false });
+    expect(
+      (await library.list()).find((i) => i.id === unused.id)?.deletionPending,
+    ).toBe(true);
     expect(await library.delivery(unused.id, true)).toBeNull();
     await expect(
       content.save(two, (await content.read(two)).version, {
@@ -128,28 +119,13 @@ test("replacement preserves other placements and hidden current references; unus
     await library.complete(unused.id, unused.pathname);
     expect(await library.delivery(unused.id, true)).toBeNull();
     unavailable = false;
-    expect(await library.remove(unused.id)).toEqual({
-      removed: true,
-      cleanupPending: false,
-    });
+    expect(await library.remove(unused.id)).toEqual({ removed: true });
     expect((await library.list()).some((i) => i.id === unused.id)).toBe(false);
-    // A cleanup outage after a late transfer resurfaces the retained retry entry.
-    unavailable = true;
-    await library.complete(unused.id, unused.pathname);
-    expect(
-      (await library.list()).find((i) => i.id === unused.id)?.deletionPending,
-    ).toBe(true);
-    unavailable = false;
-    expect(await library.remove(unused.id)).toEqual({
-      removed: true,
-      cleanupPending: false,
-    });
     // Late signed callback cannot turn the retained tombstone into usable content.
     await library.complete(unused.id, unused.pathname);
     expect(await library.delivery(unused.id, true)).toBeNull();
     expect((await library.list()).some((i) => i.id === unused.id)).toBe(false);
   } finally {
-    setSystemTime();
     if (createdUnits.length)
       await connection.db
         .delete(publicationUnits)
@@ -259,7 +235,6 @@ test("a publication in flight keeps its version, and a deletion in flight reject
     const unused = await library.prepare(input);
     createdImages.push(unused.id);
     await library.complete(unused.id, unused.pathname);
-    setSystemTime(new Date(Date.now() + 11 * 60 * 1000));
     const removal = library.remove(unused.id);
     await deleting.promise;
     pause = false;
@@ -277,7 +252,6 @@ test("a publication in flight keeps its version, and a deletion in flight reject
     await removal;
   } finally {
     finishDeletion.resolve();
-    setSystemTime();
     if (createdUnits.length)
       await connection.db
         .delete(publicationUnits)
@@ -407,10 +381,7 @@ test("previous publications do not retain an unused image", async () => {
         .find((i) => i.id === original.id)
         ?.usage?.map((u) => u.snapshot),
     ).toEqual([]);
-    expect(await library.remove(original.id)).toMatchObject({
-      removed: false,
-      cleanupPending: true,
-    });
+    expect(await library.remove(original.id)).toEqual({ removed: true });
   } finally {
     if (createdUnits.length)
       await connection.db

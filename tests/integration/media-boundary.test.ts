@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { eq } from "drizzle-orm";
 import { createDatabase } from "../../src/db/client";
-import { mediaVersions } from "../../src/db/schema";
+
 import type { ChoirContent } from "../../src/features/choirs/contract";
 import type { ContactsPageContent } from "../../src/features/contacts/contract";
 import type { FrontPageContent } from "../../src/features/front-page/contract";
@@ -249,16 +249,13 @@ test("owner deliberately creates a library version; deletion queues until upload
       )
     ).status,
   ).toBe(403);
-  const queued = await post(
+  const removed = await post(
     "/api/admin/media/",
     { operation: "remove", id: next.id },
     cookie,
   );
-  expect(await queued.json()).toMatchObject({
-    removed: false,
-    cleanupPending: true,
-    retryAt: expect.any(String),
-  });
+  expect(await removed.json()).toEqual({ removed: true });
+  expect(await stored(next.pathname)).toBeNull();
   expect(
     (
       await fetch(base + `/api/admin/media/${next.id}/`, {
@@ -275,31 +272,7 @@ test("owner deliberately creates a library version; deletion queues until upload
       )
     ).status,
   ).toBe(409);
-  // Fixture setup represents an upload reservation whose ten minute lifetime elapsed.
-  // Policy assertions stay at protected HTTP and storage boundaries.
-  const { createDatabase } = await import("../../src/db/client");
-  const { mediaVersions } = await import("../../src/db/schema");
-  const { eq } = await import("drizzle-orm");
-  const database = createDatabase(process.env.DATABASE_URL!);
-  try {
-    await database.db
-      .update(mediaVersions)
-      .set({ expiresAt: new Date("2000-01-01") })
-      .where(eq(mediaVersions.id, next.id));
-  } finally {
-    await database.close();
-  }
-  const removed = await post(
-    "/api/admin/media/",
-    { operation: "remove", id: next.id },
-    cookie,
-  );
-  expect(await removed.json()).toEqual({
-    removed: true,
-    cleanupPending: false,
-  });
-  expect(await stored(next.pathname)).toBeNull();
-  // A transfer begun before expiry but finished after cleanup reaches only the upload key.
+  // The upload URL still works for a while, but reaches only the upload key.
   await upload(next);
   expect(
     (
@@ -591,16 +564,9 @@ test("conductor-only placements retain images and grant delivery only when publi
     expect((await fetch(base + conductorImage)).status).toBe(404);
     expect(await library.publicImageIds()).not.toContain(conductor.id);
 
-    await connection.db
-      .update(mediaVersions)
-      .set({ expiresAt: new Date(0) })
-      .where(eq(mediaVersions.id, conductor.id));
     const removal = await remove();
     expect(removal.status).toBe(200);
-    expect(await removal.json()).toMatchObject({
-      removed: true,
-      cleanupPending: false,
-    });
+    expect(await removal.json()).toEqual({ removed: true });
     expect(await privateStorage.get(conductor.pathname)).toBeNull();
   } finally {
     await connection.close();

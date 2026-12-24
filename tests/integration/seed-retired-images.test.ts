@@ -1,4 +1,4 @@
-import { expect, test, setSystemTime } from "bun:test";
+import { expect, test } from "bun:test";
 import { createDatabase } from "../../src/db/client";
 import { publicationStore } from "../../src/lib/publication/store";
 import {
@@ -43,10 +43,8 @@ test("repeated seed preserves edited units after their original images are retir
     kk = await choir.publish("choir:kk", kk.version);
     kk = await choir.publish("choir:kk", kk.version);
     const library = mediaStore(connection.db, privateStorage);
-    setSystemTime(new Date(Date.now() + 11 * 60 * 1000));
     for (const id of [originalHeroImage.id, originalChoirImages[0].id])
       expect((await library.remove(id)).removed).toBe(true);
-    setSystemTime();
     const seed = Bun.spawn(["bun", "scripts/seed.ts"], {
       env: process.env,
       stdout: "ignore",
@@ -71,7 +69,6 @@ test("repeated seed preserves edited units after their original images are retir
     ).rejects.toThrow();
     await expect(choir.read(missingId)).rejects.toThrow();
   } finally {
-    setSystemTime();
     await connection.close();
   }
 });
