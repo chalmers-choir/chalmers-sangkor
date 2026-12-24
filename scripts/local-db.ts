@@ -191,14 +191,14 @@ try {
       "--publish",
       "127.0.0.1::5432",
       "--mount",
-      "type=tmpfs,destination=/var/lib/postgresql",
+      "type=tmpfs,destination=/var/lib/postgresql/data",
       "--env",
       "POSTGRES_DB=choir",
       "--env",
       "POSTGRES_USER=choir",
       "--env",
       `POSTGRES_PASSWORD=${password}`,
-      "postgres:18-alpine",
+      "postgres:17-alpine",
     );
     try {
       const mapping = await docker("port", container, "5432/tcp");
