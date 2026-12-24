@@ -25,6 +25,7 @@ import {
   mutateRecruitment,
   ownerRecruitment,
 } from "../../src/features/recruitment/server";
+import { ownerStatistics } from "../../src/features/statistics/server";
 import { startSession } from "../../src/lib/auth/credentials";
 import { requireDisposableDatabase } from "./disposable";
 
@@ -55,6 +56,7 @@ const operations: Record<string, (headers: Headers) => Promise<unknown>> = {
   mutateFrontPage: (headers) => mutateFrontPage(headers, publish),
   ownerRecruitment,
   mutateRecruitment: (headers) => mutateRecruitment(headers, publish),
+  ownerStatistics: (headers) => ownerStatistics(headers, "month"),
 };
 
 async function withoutPermission() {

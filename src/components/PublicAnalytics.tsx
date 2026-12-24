@@ -2,9 +2,25 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import posthog from "posthog-js";
+import posthog, { type CaptureResult } from "posthog-js";
 
 let initialized = false;
+
+/** Query strings and search terms can say something about the visitor. The statistics don't need them. */
+export function withoutPrivateDetails(event: CaptureResult | null) {
+  if (!event) return null;
+
+  const page = URL.parse(String(event.properties.$current_url));
+  return {
+    ...event,
+    properties: {
+      ...event.properties,
+      $current_url: page ? page.origin + page.pathname : undefined,
+      $referrer: undefined,
+      ph_keyword: undefined,
+    },
+  };
+}
 
 export function PublicAnalytics({
   projectKey: key,
@@ -38,14 +54,13 @@ export function PublicAnalytics({
         disable_session_recording: true,
         disable_surveys: true,
         respect_dnt: true,
+        before_send: withoutPrivateDetails,
       });
       initialized = true;
     }
 
     lastPath.current = pathname;
-    posthog.capture("$pageview", {
-      $current_url: window.location.origin + pathname,
-    });
+    posthog.capture("$pageview");
   }, [pathname, key, host]);
 
   useEffect(() => {

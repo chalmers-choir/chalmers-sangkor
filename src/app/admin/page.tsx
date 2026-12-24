@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { ArrowUpRight, BarChart3, Link2 } from "lucide-react";
+import { Suspense, type ReactNode } from "react";
+import { ArrowUpRight, BarChart3 } from "lucide-react";
 
 import { PublicationError } from "@/lib/publication/store";
 import { AdminLink } from "@/components/admin/AdminLink";
@@ -8,17 +9,61 @@ import { WhatsNew } from "@/features/changelog/WhatsNew";
 import { readReleases } from "@/features/changelog/releases";
 import { LuciaSwitch } from "@/features/contacts/LuciaSwitch";
 import { ownerContacts } from "@/features/contacts/server";
-import { hubOidcSettings } from "@/lib/auth/hub-oidc-settings";
+import { formatNumber } from "@/features/statistics/format";
+import { ownerStatistics } from "@/features/statistics/server";
 import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
 
 import { InitialSetup } from "./InitialSetup";
+
+function StatisticsCard({ children }: { children: ReactNode }) {
+  return (
+    <section className="rounded-3xl border border-[#e0e3d9] bg-white p-6 sm:p-8">
+      <div className="flex items-center gap-3">
+        <span className="grid size-11 place-items-center rounded-xl bg-[#edf2e8] text-[#526e55]">
+          <BarChart3 size={21} aria-hidden="true" />
+        </span>
+        <h2 className="font-heading text-xl font-semibold">Statistik</h2>
+      </div>
+      <div className="mt-5 text-sm leading-6 text-[#697469]">{children}</div>
+    </section>
+  );
+}
+
+async function StatisticsSummary() {
+  const result = await ownerStatistics(await headers(), "month");
+  if (result.status !== "ready")
+    return (
+      <StatisticsCard>
+        {result.status === "failed"
+          ? "Statistiken kunde inte hämtas. Försök igen om en stund."
+          : "Statistiken är inte ansluten än."}
+      </StatisticsCard>
+    );
+
+  const { visitors, views } = result.statistics.current;
+  return (
+    <StatisticsCard>
+      <p>
+        <strong className="block font-heading text-4xl font-semibold text-[#20251f]">
+          {formatNumber(visitors)}
+        </strong>
+        besökare och {formatNumber(views)} sidvisningar de senaste 30 dagarna
+      </p>
+      <AdminLink
+        href="/admin/statistics/"
+        className="mt-4 inline-block font-medium text-[#526e55] underline underline-offset-4"
+      >
+        Visa statistiken
+      </AdminLink>
+    </StatisticsCard>
+  );
+}
 
 export default async function AdminPage() {
   const owner = await requireWebsiteOwner(await headers()).catch((error) => {
     if (error instanceof AdminAccessError) redirect("/admin/login/");
     throw error;
   });
-  const hubConfigured = Boolean(hubOidcSettings());
   const contacts = await ownerContacts(await headers()).catch((error) => {
     if (error instanceof PublicationError && error.status === 404) return null;
     throw error;
@@ -34,42 +79,20 @@ export default async function AdminPage() {
         Översikt
       </h1>
       <p className="mt-2 text-[#697469]">
-        Här får du en överblick över webbplatsen och dess kopplingar.
+        Här får du en överblick över webbplatsen.
       </p>
       <WhatsNew current={currentRelease} ownerId={owner.actorId} />
       <div className="mt-8 grid gap-5 lg:grid-cols-2">
         {contacts ? <LuciaSwitch initial={contacts} /> : <InitialSetup />}
-        <section className="rounded-3xl border border-[#e0e3d9] bg-white p-6 sm:p-8">
-          <div className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-xl bg-[#edf2e8] text-[#526e55]">
-              <BarChart3 size={21} />
-            </span>
-            <h2 className="font-heading text-xl font-semibold">
-              Webbplatsstatistik
-            </h2>
-          </div>
-          <p className="mt-5 text-sm leading-6 text-[#697469]">
-            Besöksstatistik är inte ansluten ännu. Här kan vi visa besök och
-            populära sidor när en statistikkälla finns.
-          </p>
-        </section>
-        <section className="rounded-3xl border border-[#e0e3d9] bg-white p-6 sm:p-8">
-          <div className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-xl bg-[#edf2e8] text-[#526e55]">
-              <Link2 size={21} />
-            </span>
-            <h2 className="font-heading text-xl font-semibold">CSK Hub</h2>
-          </div>
-          <p className="mt-5 text-sm font-medium">
-            {hubConfigured
-              ? "Inloggning är konfigurerad"
-              : "Inloggning är inte konfigurerad"}
-          </p>
-          <p className="mt-2 text-sm leading-6 text-[#697469]">
-            Konfigurationen visar inte om Hub är tillgänglig just nu. Ingen
-            automatisk hälsokontroll är ansluten.
-          </p>
-        </section>
+        <Suspense
+          fallback={
+            <StatisticsCard>
+              <p role="status">Hämtar statistiken…</p>
+            </StatisticsCard>
+          }
+        >
+          <StatisticsSummary />
+        </Suspense>
       </div>
       <h2 className="mt-10 font-heading text-2xl font-semibold">Gå vidare</h2>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

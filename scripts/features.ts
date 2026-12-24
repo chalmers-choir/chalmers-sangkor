@@ -14,6 +14,7 @@ const features = [
   ["Concerts from Bookie", "BOOKIE_URL"],
   ["Concert revalidation", "REVALIDATION_TOKEN_ISSUER", "APP_ORIGIN"],
   ["Analytics", "NEXT_PUBLIC_POSTHOG_KEY", "NEXT_PUBLIC_POSTHOG_HOST"],
+  ["Statistics in the admin", "POSTHOG_PROJECT_ID", "POSTHOG_API_KEY"],
 ];
 
 function valid(name: string, value: string) {
