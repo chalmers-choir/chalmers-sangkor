@@ -4,7 +4,12 @@ import { createServer } from "node:net";
 import { resolve, join } from "node:path";
 import { PutBucketCorsCommand, S3Client } from "@aws-sdk/client-s3";
 
-const [action, directory = ".local"] = process.argv.slice(2);
+// The site's own port among the CSK apps, so that they can run side by side. Other directories, which
+// tests use, get a free port.
+const developmentDirectory = ".local";
+const developmentPort = 3001;
+
+const [action, directory = developmentDirectory] = process.argv.slice(2);
 const root = resolve(directory);
 const stateFile = join(root, "state.json");
 const label = "se.chalmers.sangkor.disposable";
@@ -67,6 +72,30 @@ async function verify(state: State) {
     if (token !== state.token)
       throw new Error("Refusing cleanup: resource ownership does not match.");
   }
+}
+
+async function isRunning(state: State) {
+  const running = (
+    await docker(
+      "ps",
+      "--filter",
+      `label=${label}=${state.token}`,
+      "--format",
+      "{{.Names}}",
+    )
+  ).split("\n");
+  return (
+    running.includes(state.container) &&
+    running.includes(state.storageContainer)
+  );
+}
+
+async function remove(state: State) {
+  await verify(state);
+  await docker("rm", "--force", state.container, state.storageContainer);
+  await rm(stateFile);
+  await rm(join(root, "garage.toml"), { force: true });
+  await rm(join(root, "runtime.env"), { force: true });
 }
 
 const garageImage = "dxflrs/garage:v2.6.0";
@@ -169,12 +198,11 @@ try {
   await mkdir(root, { recursive: true, mode: 0o700 });
   operationLock = await open(join(root, "operation.lock"), "wx", 0o600);
   const state = await readState();
-  if (action === "up") {
-    if (state)
-      throw new Error(
-        "Disposable database already exists; run local:down first.",
-      );
-    await mkdir(root, { recursive: true, mode: 0o700 });
+  if (action === "up" && state && (await isRunning(state))) {
+    console.log(`Already running; application port ${state.appPort}.`);
+  } else if (action === "up") {
+    // Stopped containers have lost their data, which was in memory, and their ports.
+    if (state) await remove(state);
     const lock = await Bun.file(join(root, "runtime.env")).exists();
     if (lock) throw new Error("Refusing to overwrite existing runtime.env.");
     const container = `choir-disposable-${randomUUID()}`;
@@ -203,7 +231,8 @@ try {
     try {
       const mapping = await docker("port", container, "5432/tcp");
       const databasePort = Number(mapping.split(":").at(-1));
-      const appPort = await freePort();
+      const appPort =
+        directory === developmentDirectory ? developmentPort : await freePort();
       const next = {
         container,
         storageContainer,
@@ -259,11 +288,7 @@ try {
     }
   } else if (action === "down") {
     if (state) {
-      await verify(state);
-      await docker("rm", "--force", state.container, state.storageContainer);
-      await rm(stateFile);
-      await rm(join(root, "garage.toml"), { force: true });
-      await rm(join(root, "runtime.env"), { force: true });
+      await remove(state);
     }
     console.log(
       "Disposable resources removed; existing databases and volumes preserved.",

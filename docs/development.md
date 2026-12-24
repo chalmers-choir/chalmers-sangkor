@@ -4,19 +4,20 @@ Set up with the [quick start](../README.md#quick-start).
 
 ## Local services
 
-`local:up` starts PostgreSQL and Garage, the same S3-compatible storage as production, in containers that belong to this checkout, and writes `.local/runtime.env`. All their data is disposable. Put `bun --env-file=.local/runtime.env run` before a script that needs the database.
+`bun run dev` runs `local:up`, the migrations, `local:media seed` and `local:media dev`. `local:up` starts PostgreSQL and Garage, the same S3-compatible storage as production, in containers that belong to this checkout, and writes `.local/runtime.env`. All their data is disposable: it survives a restart of the site, but not of Docker. Put `bun --env-file=.local/runtime.env run` before a script that needs the database.
 
 | Command              | What it does                                                     |
 | -------------------- | ---------------------------------------------------------------- |
 | `local:status`       | Shows this checkout's containers and ports                       |
-| `local:media seed`   | Imports the initial content and photos                           |
+| `local:up`           | Starts the containers, or keeps those that already run           |
+| `local:media seed`   | Imports the initial content and photos that are missing          |
 | `local:media dev`    | Starts `next dev` with the local settings                        |
 | `local:down`         | Removes this checkout's containers and their data                |
 | `media:placeholders` | Rebuilds the blur placeholders after a change in `public/images` |
 
 Development sign-in works only under `next dev` with a local database. To use a sign-in code as in production, see [owner access](operations.md#emergency-owner-access).
 
-`BOOKIE_URL` is not set locally, so the site shows no Concerts. Add the public address of a Bookie to `.local/runtime.env` to see them.
+`BOOKIE_URL` is not set locally, so the site shows no Concerts. To see those of a Bookie on your computer, run `BOOKIE_URL=http://127.0.0.1:5174 bun run dev`.
 
 ## Database migrations
 
