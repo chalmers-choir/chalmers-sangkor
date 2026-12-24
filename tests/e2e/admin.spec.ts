@@ -44,6 +44,22 @@ test("owner signs in, opens private administration and signs out", async ({
   expect((await page.request.get("/api/admin/session/")).status()).toBe(401);
 });
 
+test("the admin says that statistics are not connected", async ({ page }) => {
+  await page.goto("/admin/login/");
+  await signIn(page);
+  await expect(
+    page.getByText("Statistiken är inte ansluten än."),
+  ).toBeVisible();
+
+  await page.goto("/admin/statistics/?period=year");
+  await expect(
+    page.getByRole("heading", { name: "Statistik", level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Statistiken är inte ansluten än."),
+  ).toBeVisible();
+});
+
 test("login works without JavaScript and never puts the code in the URL", async ({
   browser,
 }) => {

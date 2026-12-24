@@ -52,6 +52,8 @@ Each content feature (`about`, `announcements`, `banner`, `choirs`, `contacts`, 
 
 Public Concerts are another exception: they come from Bookie, and the site only displays them. See [Integrations](integrations.md#concerts-from-bookie).
 
+Statistics are read from PostHog. `statistics/posthog.ts` is the only file that knows its queries, so the page would survive a change of supplier. See [Analytics](operations.md#analytics).
+
 The admin works through Server Actions. HTTP routes under `src/app/api/admin` exist only where a browser needs a URL: signing in and out, the session check, and image uploads and previews.
 
 ## Publication

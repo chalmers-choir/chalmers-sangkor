@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import {
+  BarChart3,
   CircleHelp,
   FileText,
   Image,
@@ -18,6 +19,7 @@ import { LogoutButton } from "@/components/admin/LogoutButton";
 
 const links = [
   ["Översikt", "/admin/", LayoutDashboard],
+  ["Statistik", "/admin/statistics/", BarChart3],
   ["Startsida", "/admin/front-page/", LayoutDashboard],
   ["Sidor", "/admin/pages/", FileText],
   ["Rekrytering", "/admin/recruitment/", Users],
