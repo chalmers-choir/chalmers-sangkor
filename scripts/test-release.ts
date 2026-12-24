@@ -129,12 +129,14 @@ async function stack(db: string, name: string, environment: string) {
   return { origin, app };
 }
 
-/** Everything but production has a badge and stays out of search engines. */
+/** Everything but production says that it is a test, and stays out of search engines. */
 async function verifyEnvironment(origin: string, staging: boolean) {
   for (const path of ["/", "/konserter/", "/om-oss/manskorens-historia/"]) {
     const page = await fetch(origin + path);
     assert.equal(page.status, 200, path);
-    assert.equal((await page.text()).includes(">STG<"), staging, path);
+    const html = await page.text();
+    assert.equal(html.includes(">STG<"), staging, path);
+    assert.equal(html.includes("Det här är en testsida"), staging, path);
     assert.equal(
       page.headers.get("x-robots-tag"),
       staging ? "noindex, nofollow" : null,
