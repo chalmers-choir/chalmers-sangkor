@@ -48,6 +48,8 @@ export const metadata: Metadata = {
     ],
   },
   twitter: { card: "summary_large_image" },
+  // The name under the icon on an iPhone's Home Screen.
+  appleWebApp: { capable: false, title: "Sångkören" },
 };
 
 export default function RootLayout({
