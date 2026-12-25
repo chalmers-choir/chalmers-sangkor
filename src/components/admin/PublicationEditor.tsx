@@ -395,7 +395,7 @@ export function PublicationForm({
           </p>
         )}
 
-        <div className="sticky bottom-0 z-10 -mx-5 flex flex-wrap gap-2 border-t border-[#dedfd6] bg-white/95 px-5 py-4 backdrop-blur sm:-mx-8 sm:px-8">
+        <div className="sticky bottom-0 z-10 -mx-5 flex flex-wrap gap-2 border-t border-[#dedfd6] bg-white/95 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-8 sm:px-8">
           <Button type="submit" disabled={writesPaused || !dirty}>
             Spara utkast
           </Button>
