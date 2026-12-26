@@ -29,7 +29,8 @@ const args =
   action === "seed"
     ? ["bun", "scripts/seed.ts"]
     : [
-        "node",
+        "bun",
+        "--bun",
         "node_modules/next/dist/bin/next",
         "dev",
         "--hostname",
