@@ -87,7 +87,7 @@ async function openSite(name: string) {
     async function start() {
       server = Bun.spawn(
         [
-          "node",
+          "bun",
           "node_modules/next/dist/bin/next",
           "start",
           "--hostname",

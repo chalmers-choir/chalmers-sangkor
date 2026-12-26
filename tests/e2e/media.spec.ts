@@ -110,8 +110,11 @@ test("owner chooses replacement deliberately, sees usage protection and deletes 
   ).json();
   expect(
     (
-      await page.request.put(prepared.uploadUrl, {
-        headers: { "Content-Type": "image/webp" },
+      await page.request.put("/api/admin/media/upload/" + prepared.id + "/", {
+        headers: {
+          "Content-Type": "image/webp",
+          Origin: process.env.APP_ORIGIN!,
+        },
         data: bytes,
       })
     ).status(),
@@ -200,7 +203,7 @@ test("a deletion that storage could not finish can be tried again", async ({
   try {
     await database.db
       .update(mediaVersions)
-      .set({ ready: false, deletionPending: true })
+      .set({ ready: false, deletionPending: true, expiresAt: new Date(0) })
       .where(eq(mediaVersions.id, id));
   } finally {
     await database.close();

@@ -10,12 +10,35 @@ export async function register() {
   const { log } = await import("./lib/log");
   const { logRequests } = await import("./lib/request-log");
   const { logStop } = await import("./lib/stop-log");
+  const { mediaStorage } = await import("./features/media/storage");
+  mediaStorage();
   logRequests(log);
   log.info("app.started", {
     features: startupReport(process.env),
   });
   logStop(log);
   if (process.env.NODE_ENV !== "production") return;
+  const { mediaStore } = await import("./features/media/store");
+  const { privateStorage } = await import("./features/media/storage");
+  const { serverDatabase } = await import("./db/server");
+  let running = false;
+  setInterval(async () => {
+    if (running) return;
+    running = true;
+    try {
+      const count = await mediaStore(
+        serverDatabase(),
+        privateStorage,
+        log,
+        90 * 86400000,
+      ).cleanup();
+      if (count) log.info("media.cleanup", { count });
+    } catch (error) {
+      log.error("media.cleanup_failed", { err: error });
+    } finally {
+      running = false;
+    }
+  }, 600000).unref();
   // The health page in Grafana reads these.
   const { reportChecks } = await import("@chalmers-choir/maintenance/checks");
   const { createFeatureChecks } = await import("./lib/feature-checks");

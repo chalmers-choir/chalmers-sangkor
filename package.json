@@ -36,7 +36,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1197.0",
-    "@aws-sdk/s3-request-presigner": "3.1197.0",
+    "@chalmers-choir/storage": "0.1.0",
     "@base-ui/react": "1.10.0",
     "@chalmers-choir/logging": "0.3.0",
     "@chalmers-choir/maintenance": "0.3.0",

@@ -46,5 +46,5 @@ async function privateResponse(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/|api/health).*)"],
+  matcher: ["/((?!_next/|api/health|api/admin/media/upload/).*)"],
 };

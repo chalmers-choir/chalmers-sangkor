@@ -18,7 +18,7 @@ const contentSecurityPolicy = [
   `script-src 'self' 'unsafe-inline' https://*.posthog.com${development ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
-  // Browsers upload images straight to the storage service.
+  // Keep existing connectivity until all signed uploads have drained.
   `connect-src 'self' https://*.posthog.com https://*.chalmerssangkor.se${localServices ? " http://127.0.0.1:* ws:" : ""}`,
   "object-src 'none'",
   "base-uri 'self'",
@@ -37,6 +37,7 @@ const nextConfig: NextConfig = {
   // Published as TypeScript source.
   transpilePackages: [
     "@chalmers-choir/logging",
+    "@chalmers-choir/storage",
     "@chalmers-choir/maintenance",
     "@chalmers-choir/release-notes",
   ],
