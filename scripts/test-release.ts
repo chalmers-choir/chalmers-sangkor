@@ -90,7 +90,9 @@ async function stack(db: string, name: string, environment: string) {
     "-e",
     url,
     "-e",
-    "APP_ORIGIN=http://release.test",
+    "APP_ORIGIN=https://release.test",
+    "-e",
+    "COOKIE_SECRET=" + crypto.randomUUID() + crypto.randomUUID(),
     "-e",
     "ENVIRONMENT=" + environment,
     // The fixture uses a static hero. Startup validates storage settings,
@@ -173,7 +175,7 @@ async function verifyPublication(
     await $`docker exec ${app} bun scripts/owner.ts sign-in-code ${email}`.text();
   const code = /Sign-in code: (\S+)/.exec(output)?.[1];
   assert(code);
-  const base = "http://release.test";
+  const base = "https://release.test";
   const login = await fetch(origin + "/api/admin/sign-in/", {
     method: "POST",
     headers: { Origin: base, "Content-Type": "application/json" },

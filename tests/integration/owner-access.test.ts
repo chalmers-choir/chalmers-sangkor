@@ -27,6 +27,7 @@ import {
 } from "../../src/features/recruitment/server";
 import { ownerStatistics } from "../../src/features/statistics/server";
 import { startSession } from "../../src/lib/auth/credentials";
+import { sessionCookie } from "../../src/lib/auth/cookie-settings";
 import { requireDisposableDatabase } from "./disposable";
 
 requireDisposableDatabase();
@@ -70,8 +71,10 @@ async function withoutPermission() {
         displayName: "Test non-owner",
       })
       .returning({ id: adminActor.id });
-    const { token } = await startSession(db, actor.id);
-    return new Headers({ cookie: `sangkor_admin=${token}` });
+    const { token, expiresAt } = await startSession(db, actor.id);
+    return new Headers({
+      cookie: sessionCookie(token, expiresAt).split(";")[0],
+    });
   } finally {
     await close();
   }

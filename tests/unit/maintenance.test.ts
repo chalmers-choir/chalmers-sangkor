@@ -24,6 +24,7 @@ test("Hub and revalidation are independently configured", () => {
     OIDC_ISSUER: "https://hub.example",
     OIDC_CLIENT_ID: "id",
     OIDC_CLIENT_SECRET: "secret",
+    COOKIE_SECRET: "c".repeat(32),
   });
   expect(report).toContain("✓ Hub sign-in");
   expect(report).toContain("✗ Concert revalidation");
@@ -95,6 +96,7 @@ test("startup requires storage and rejects malformed optional settings", () => {
   const env = {
     DATABASE_URL: "postgres://localhost/site",
     APP_ORIGIN: "https://site.example",
+    COOKIE_SECRET: "c".repeat(32),
     S3_ENDPOINT: "https://s3.example",
     S3_REGION: "garage",
     S3_BUCKET: "site",
@@ -104,6 +106,15 @@ test("startup requires storage and rejects malformed optional settings", () => {
   expect(startupReport(env).join("\n")).toContain("✗ Concerts from Bookie");
   expect(startupReport(env).join("\n")).not.toContain("private");
   expect(() => startupReport({ ...env, S3_BUCKET: "" })).toThrow("S3_BUCKET");
+  expect(() => startupReport({ ...env, COOKIE_SECRET: "" })).toThrow(
+    "COOKIE_SECRET",
+  );
+  expect(() =>
+    startupReport({ ...env, OIDC_CLIENT_SECRET: env.COOKIE_SECRET }),
+  ).toThrow("COOKIE_SECRET");
+  expect(() =>
+    startupReport({ ...env, APP_ORIGIN: "http://site.example" }),
+  ).toThrow("APP_ORIGIN");
   expect(() =>
     startupReport({ ...env, OIDC_ISSUER: "http://hub.example" }),
   ).toThrow("OIDC_ISSUER");

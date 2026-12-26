@@ -10,11 +10,12 @@ import {
 import { log } from "@/lib/log";
 import {
   credentialDigest,
-  isSessionToken,
   normalizeSignInCode,
   startSession,
 } from "./credentials";
 import { hubOidcSettings } from "./hub-oidc-settings";
+import { authCookies, presentedSessionToken } from "./cookie-settings";
+export { sessionCookie } from "./cookie-settings";
 
 export class AdminAccessError extends Error {
   constructor(public status: 401 | 403) {
@@ -37,37 +38,13 @@ export function isSameOrigin(request: Request) {
   return request.headers.get("origin") === siteUrl().origin;
 }
 
-function cookieName() {
-  // __Host- pins the cookie to this origin; browsers only accept it over HTTPS.
-  return siteUrl().protocol === "https:"
-    ? "__Host-sangkor_admin"
-    : "sangkor_admin";
-}
-
-export function sessionCookie(token: string, expiresAt: Date) {
-  const secure = siteUrl().protocol === "https:" ? "; Secure" : "";
-  return `${cookieName()}=${token}; Path=/; Expires=${expiresAt.toUTCString()}; HttpOnly; SameSite=Lax${secure}`;
-}
-
 export function clearedSessionCookie() {
-  return sessionCookie("", new Date(0));
-}
-
-function presentedToken(headers: Headers) {
-  const name = cookieName();
-  for (const part of (headers.get("cookie") ?? "").split(";")) {
-    const at = part.indexOf("=");
-    if (at > 0 && part.slice(0, at).trim() === name) {
-      const token = part.slice(at + 1).trim();
-      return isSessionToken(token) ? token : null;
-    }
-  }
-  return null;
+  return authCookies().clear("session");
 }
 
 /** Call beside every protected read/write, including handlers and server actions. */
 export async function requireWebsiteOwner(headers: Headers) {
-  const token = presentedToken(headers);
+  const token = presentedSessionToken(headers);
   if (!token) throw new AdminAccessError(401);
   const [session] = await serverDatabase()
     .select({
@@ -91,7 +68,8 @@ export async function requireWebsiteOwner(headers: Headers) {
     );
   if (!session) throw new AdminAccessError(401);
   const authorizedByHub =
-    session.hubAuthorized && session.issuer === hubOidcSettings()?.issuer;
+    session.hubAuthorized &&
+    session.issuer === hubOidcSettings()?.expectedIssuer;
   if (session.permission !== "owner" && !authorizedByHub) {
     throw new AdminAccessError(403);
   }
@@ -125,9 +103,11 @@ export async function signInWithCode(input: string) {
 }
 
 export async function signOut(headers: Headers) {
-  const token = presentedToken(headers);
-  if (token)
-    await serverDatabase()
-      .delete(adminSession)
-      .where(eq(adminSession.tokenDigest, credentialDigest(token)));
+  const token = presentedSessionToken(headers);
+  if (!token) return;
+  const [revoked] = await serverDatabase()
+    .delete(adminSession)
+    .where(eq(adminSession.tokenDigest, credentialDigest(token)))
+    .returning({ actorId: adminSession.actorId });
+  if (revoked) log.audit("auth.signed_out", { actorId: revoked.actorId });
 }

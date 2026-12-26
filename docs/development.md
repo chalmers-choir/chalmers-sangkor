@@ -15,7 +15,7 @@ Set up with the [quick start](../README.md#quick-start).
 | `local:down`         | Removes this checkout's containers and their data                |
 | `media:placeholders` | Rebuilds the blur placeholders after a change in `public/images` |
 
-Development sign-in works only under `next dev` with a local database. To use a sign-in code as in production, see [owner access](operations.md#emergency-owner-access).
+Development sign-in works only under `next dev` with a local database. The disposable environment creates its own `COOKIE_SECRET`; it is reused until the local services are reset. To use a sign-in code as in production, see [owner access](operations.md#emergency-owner-access).
 
 `BOOKIE_URL` is not set locally, so the site shows no Concerts. To see those of a Bookie on your computer, run `BOOKIE_URL=http://127.0.0.1:5174 bun run dev`.
 

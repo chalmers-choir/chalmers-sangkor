@@ -8,11 +8,13 @@ Hub decides who may edit the website: active Hub Admins and current members of W
 
 1. Create a client in Hub under **Admin → OIDC clients**, one per environment. Turn on sign-in, **Basic profile** and **Website access control**.
 2. Register the callback `<APP_ORIGIN>/api/admin/oidc/callback/`, with the final slash.
-3. Set `OIDC_ISSUER` (the exact `issuer` Hub shows, ending in `/api/auth`), `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`.
+3. Set `OIDC_ISSUER` (the exact `issuer` Hub shows, ending in `/api/auth`), `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`. Configure a separate, random `COOKIE_SECRET` (at least 32 characters); it is required even for emergency code sign-in and must not equal the OIDC client secret.
 
 At sign-in, Hub's UserInfo must contain `"admin"` in the claim `https://chalmerssangkor.se/claims/website-roles`. Without it, sign-in is denied. Unknown roles are ignored.
 
-**Losing access takes up to eight hours.** The role is checked at sign-in and the session then lasts eight hours, also if Hub goes down. To remove someone at once, first remove their role in Hub, then [end all sessions](operations.md#revoke-sessions). [ADR 0002](adr/0002-hub-sign-in-with-emergency-access.md) explains the trade-off.
+**Losing access can still take up to eight hours.** The role is checked at sign-in and the session then lasts eight hours, also if Hub goes down. To remove someone at once, first remove their role in Hub, then [end all sessions](operations.md#revoke-sessions). [ADR 0002](adr/0002-hub-sign-in-with-emergency-access.md) explains the trade-off.
+
+The site uses `@chalmers-choir/auth` from the immutable Git snapshot until its npm release. Login state is signed, expires after ten minutes, and is cleared after a callback. The Hub authorization code is single-use. Session cookies are signed with an independent key and old cookies require signing in again. Back-channel logout delivery, replay storage and session revocation are deferred to a separate change. Keep the current eight-hour cap until Hub logout is verified.
 
 If Hub is down, nobody new can sign in through it. Use [emergency owner access](operations.md#emergency-owner-access) if something must be published.
 
