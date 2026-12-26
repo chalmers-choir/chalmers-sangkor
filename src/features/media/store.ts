@@ -79,7 +79,7 @@ async function imageUsage(
   );
 }
 
-/** Where the owner's browser uploads an original before `complete` checks and publishes it. */
+/** Legacy pending uploads remain recoverable while old tickets drain. */
 export function uploadPathname(id: string) {
   return `uploads/${id}`;
 }
@@ -89,8 +89,31 @@ export function mediaStore(
   db: PublicationDatabase,
   storage: ImageStorage,
   log: Pick<typeof serverLog, "warn" | "error"> = console,
+  retentionMs = 0,
 ) {
-  return {
+  const library = {
+    async cleanup() {
+      const due = await db
+        .select({ id: mediaVersions.id })
+        .from(mediaVersions)
+        .where(
+          and(
+            eq(mediaVersions.ready, false),
+            eq(mediaVersions.cleanupComplete, false),
+            sql`${mediaVersions.expiresAt} < now() - interval '30 minutes'`,
+          ),
+        )
+        .orderBy(mediaVersions.expiresAt)
+        .limit(25);
+      for (const { id } of due) {
+        try {
+          await library.remove(id);
+        } catch (error) {
+          log.error("media.cleanup_failed", { imageId: id, err: error });
+        }
+      }
+      return due.length;
+    },
     async prepare(
       input: {
         alt: unknown;
@@ -168,7 +191,7 @@ export function mediaStore(
       if (!row) throw new PublicationError("Bilden saknas.", 404);
       return row;
     },
-    async complete(id: string, pathname: string) {
+    async complete(id: string, pathname: string, upload?: Request) {
       // The caller is an authorized owner, after uploading, or a server-side import.
       // Lock before reading bytes so concurrent checks commit once.
       await db.transaction(async (tx) => {
@@ -187,11 +210,25 @@ export function mediaStore(
         // A late check must not bring a deleted image back.
         if (row.deletionPending) return;
         if (row.ready) return;
-        // A browser upload waits under its upload key; promote it only after the checks below.
+        if (
+          upload &&
+          (row.expiresAt.getTime() <= Date.now() ||
+            upload.headers.has("content-encoding") ||
+            upload.headers.get("content-type") !== row.contentType ||
+            !upload.body)
+        )
+          throw new PublicationError("Ogiltig uppladdning.", 422);
+        // Prefer authenticated bytes, then recover a legacy staging object or a verified write.
         // Without one (a server-side import), check the original where it already is.
-        const staged = storage.put
-          ? await storage.get(uploadPathname(row.id))
-          : null;
+        const staged = upload
+          ? {
+              statusCode: 200,
+              stream: upload.body,
+              blob: { contentType: row.contentType },
+            }
+          : storage.put
+            ? await storage.get(uploadPathname(row.id))
+            : null;
         const result =
           staged?.statusCode === 200 ? staged : await storage.get(row.pathname);
         if (!result || result.statusCode !== 200 || !result.stream)
@@ -200,7 +237,7 @@ export function mediaStore(
             409,
           );
         const reader = result.stream.getReader();
-        const chunks: Uint8Array[] = [];
+        const data = Buffer.alloc(row.size);
         let size = 0;
         try {
           while (true) {
@@ -209,16 +246,18 @@ export function mediaStore(
             size += next.value.length;
             if (size > maximumImageBytes || size > row.size)
               throw new PublicationError("Bilden är för stor.", 422);
-            chunks.push(next.value);
+            data.set(next.value, size - next.value.length);
           }
         } finally {
           await reader.cancel();
         }
         if (size !== row.size)
           throw new PublicationError("Originalets storlek stämmer inte.", 422);
+        // Bound peak decode memory across concurrent application processes.
+        await tx.execute(sql`select pg_advisory_xact_lock(72162401)`);
         let width: number, height: number;
         try {
-          const decoder = sharp(Buffer.concat(chunks), {
+          const decoder = sharp(data, {
             limitInputPixels: 40_000_000,
             failOn: "warning",
           });
@@ -251,11 +290,7 @@ export function mediaStore(
         }
         if (staged === result)
           // Publish exactly the checked bytes; the upload URL can't reach this key.
-          await storage.put!(
-            row.pathname,
-            Buffer.concat(chunks),
-            row.contentType,
-          );
+          await storage.put!(row.pathname, data, row.contentType);
         await tx
           .update(mediaVersions)
           .set({ ready: true, width, height })
@@ -277,6 +312,7 @@ export function mediaStore(
             and(
               eq(mediaVersions.deletionPending, true),
               eq(mediaVersions.cleanupComplete, false),
+              sql`${mediaVersions.expiresAt} <= now()`,
             ),
           ),
         )
@@ -342,7 +378,15 @@ export function mediaStore(
           );
         await tx
           .update(mediaVersions)
-          .set({ ready: false, deletionPending: true, cleanupComplete: false })
+          .set({
+            ready: false,
+            deletionPending: true,
+            cleanupComplete: false,
+            // Once tombstoned the reservation expiry becomes the earliest safe purge time.
+            expiresAt: row.deletionPending
+              ? row.expiresAt
+              : new Date(Date.now() + (row.ready ? retentionMs : 0)),
+          })
           .where(eq(mediaVersions.id, id));
       });
       return db.transaction(async (tx) => {
@@ -354,6 +398,10 @@ export function mediaStore(
           .for("update");
         if (!row?.deletionPending)
           throw new PublicationError("Bilden kan inte tas bort.", 409);
+        if (row.expiresAt.getTime() > Date.now()) return { removed: true };
+        if (row.cleanupComplete) return { removed: true };
+        if ((await imageUsage(tx, id)).length)
+          throw new PublicationError("Bilden används.", 409);
         let cleanupComplete = false;
         try {
           if (!storage.del) throw new Error("Storage cleanup unavailable");
@@ -374,4 +422,5 @@ export function mediaStore(
     },
     ...imageDelivery(db, storage),
   };
+  return library;
 }

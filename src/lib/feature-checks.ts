@@ -1,4 +1,4 @@
-import { S3ServiceException } from "@aws-sdk/client-s3";
+import { StorageError } from "@chalmers-choir/storage";
 import {
   answers,
   CheckError,
@@ -17,8 +17,7 @@ async function storageAnswers(signal: AbortSignal) {
   try {
     await checkStorage(signal);
   } catch (error) {
-    // The name is S3's error code, such as NoSuchBucket.
-    if (error instanceof S3ServiceException) throw new CheckError(error.name);
+    if (error instanceof StorageError) throw new CheckError(error.kind);
     throw error;
   }
 }

@@ -1,128 +1,74 @@
-import {
-  DeleteObjectCommand,
-  GetObjectCommand,
-  ListObjectsV2Command,
-  PutObjectCommand,
-  S3Client,
-  S3ServiceException,
-} from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-
-// The site's private bucket on the CSK storage service (S3-compatible; csk-infra ADR 1).
-// This is the entire storage boundary; tests replace storage, never authorization.
-let connection: { client: S3Client; bucket: string } | undefined;
-function s3() {
+import { storage, StorageError, type Storage } from "@chalmers-choir/storage";
+let connection: Storage | undefined;
+export function mediaStorage() {
   if (connection) return connection;
-  const {
-    S3_ENDPOINT,
-    S3_REGION,
-    S3_BUCKET,
-    S3_ACCESS_KEY_ID,
-    S3_SECRET_ACCESS_KEY,
-  } = process.env;
-  if (!S3_ENDPOINT || !S3_BUCKET || !S3_ACCESS_KEY_ID || !S3_SECRET_ACCESS_KEY)
-    throw new Error("Object storage is not configured");
-  const client = new S3Client({
-    endpoint: S3_ENDPOINT,
-    region: S3_REGION || "garage",
-    forcePathStyle: true,
-    credentials: {
-      accessKeyId: S3_ACCESS_KEY_ID,
-      secretAccessKey: S3_SECRET_ACCESS_KEY,
-    },
-    // Send only the checksums S3 requires, so presigned URLs carry none the browser must match.
-    requestChecksumCalculation: "WHEN_REQUIRED",
-    responseChecksumValidation: "WHEN_REQUIRED",
-  });
-  connection = { client, bucket: S3_BUCKET };
+  const env = process.env;
+  const tier = env.ENVIRONMENT;
+  const prefix =
+    tier === "production" ? "" : tier === "staging" ? "staging-" : "dev-";
+  const local = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(
+    env.S3_ENDPOINT ?? "",
+  );
+  if (
+    local
+      ? ["production", "staging"].includes(tier ?? "")
+      : env.S3_ENDPOINT !== "https://" + prefix + "s3.chalmerssangkor.se" ||
+        env.S3_BUCKET !== "chalmers-sangkor" ||
+        env.S3_REGION !== "garage"
+  )
+    throw Error("Unexpected media storage binding");
+  connection = storage(env);
   return connection;
 }
-
-/** Rejects when the bucket can't be read with the site's key. */
-export async function checkStorage(abortSignal?: AbortSignal) {
-  const { client, bucket } = s3();
-  await client.send(new ListObjectsV2Command({ Bucket: bucket, MaxKeys: 1 }), {
-    abortSignal,
-  });
+export async function checkStorage(signal?: AbortSignal) {
+  signal?.throwIfAborted();
+  await mediaStorage().ready();
 }
-
-const status = (error: unknown) =>
-  error instanceof S3ServiceException
-    ? error.$metadata.httpStatusCode
-    : undefined;
-
 export const privateStorage = {
   async get(pathname: string, ifNoneMatch?: string) {
-    const { client, bucket } = s3();
+    const client = mediaStorage();
     try {
-      const object = await client.send(
-        new GetObjectCommand({
-          Bucket: bucket,
-          Key: pathname,
-          IfNoneMatch: ifNoneMatch,
-        }),
-      );
+      const { type, size, etag } = await client.stat(pathname);
+      if (!etag) throw Error("Missing object ETag");
+      const tag = etag.startsWith('"') ? etag : '"' + etag + '"';
+      const match = ifNoneMatch
+        ?.split(",")
+        .some(
+          (value) =>
+            value.trim() === "*" || value.trim().replace(/^W\//, "") === tag,
+        );
       return {
-        statusCode: 200,
-        stream:
-          object.Body!.transformToWebStream() as ReadableStream<Uint8Array>,
-        blob: {
-          contentType: object.ContentType ?? null,
-          size: object.ContentLength ?? null,
-          etag: object.ETag!,
-        },
+        statusCode: match ? 304 : 200,
+        stream: match ? null : await client.stream(pathname),
+        blob: { contentType: type, size, etag: tag },
       };
     } catch (error) {
-      if (status(error) === 304)
-        return {
-          statusCode: 304,
-          stream: null,
-          blob: { contentType: null, etag: ifNoneMatch! },
-        };
-      if (status(error) === 404) return null;
+      if (error instanceof StorageError && error.kind === "missing")
+        return null;
       throw error;
     }
   },
   async del(pathname: string) {
-    const { client, bucket } = s3();
-    await client.send(
-      new DeleteObjectCommand({ Bucket: bucket, Key: pathname }),
-    );
+    await mediaStorage().delete(pathname);
   },
   async put(pathname: string, bytes: Buffer, contentType: string) {
-    const { client, bucket } = s3();
-    await client.send(
-      new PutObjectCommand({
-        Bucket: bucket,
-        Key: pathname,
-        Body: bytes,
-        ContentType: contentType,
-      }),
-    );
+    const client = mediaStorage();
+    try {
+      await client.stat(pathname);
+    } catch (error) {
+      if (!(error instanceof StorageError && error.kind === "missing"))
+        throw error;
+      await client.write(pathname, bytes, contentType);
+    }
+    const info = await client.stat(pathname);
+    if (
+      info.type !== contentType ||
+      info.size !== bytes.length ||
+      !Buffer.from(await client.read(pathname)).equals(bytes)
+    )
+      throw Error("Stored image mismatch");
   },
 } satisfies ImageStorage;
-
-/**
- * A URL the owner's browser uploads one original to, valid for `seconds` and for this key only.
- * Browsers write only upload keys, never a published one (`uploadPathname`). Storage may not
- * enforce the content type; `complete` decodes the bytes and checks it.
- */
-export async function presignUpload(
-  pathname: string,
-  contentType: string,
-  seconds: number,
-) {
-  const { client, bucket } = s3();
-  return getSignedUrl(
-    client,
-    new PutObjectCommand({
-      Bucket: bucket,
-      Key: pathname,
-      ContentType: contentType,
-    }),
-    { expiresIn: seconds },
-  );
-}
 
 export type ImageStorage = {
   del?(pathname: string): Promise<void>;

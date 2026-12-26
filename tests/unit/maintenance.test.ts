@@ -96,6 +96,7 @@ test("startup requires storage and rejects malformed optional settings", () => {
     DATABASE_URL: "postgres://localhost/site",
     APP_ORIGIN: "https://site.example",
     S3_ENDPOINT: "https://s3.example",
+    S3_REGION: "garage",
     S3_BUCKET: "site",
     S3_ACCESS_KEY_ID: "id",
     S3_SECRET_ACCESS_KEY: "private",

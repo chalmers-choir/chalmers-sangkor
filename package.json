@@ -35,8 +35,7 @@
     "check:server": "bun scripts/check-server.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "3.1197.0",
-    "@aws-sdk/s3-request-presigner": "3.1197.0",
+    "@chalmers-choir/storage": "github:chalmers-choir/csk-shared#75bff0941804dd0ca5a5ac6ec8b048b8642ac840",
     "@base-ui/react": "1.10.0",
     "@chalmers-choir/logging": "0.3.0",
     "@chalmers-choir/maintenance": "0.3.0",

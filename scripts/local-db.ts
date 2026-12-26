@@ -2,7 +2,6 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { mkdir, open, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { resolve, join } from "node:path";
-import { PutBucketCorsCommand, S3Client } from "@aws-sdk/client-s3";
 
 // The site's own port among the CSK apps, so that they can run side by side. Other directories, which
 // tests use, get a free port.
@@ -100,8 +99,8 @@ async function remove(state: State) {
 
 const garageImage = "dxflrs/garage:v2.6.0";
 
-// One Garage node with a bucket and key for the site, CORS for the local origin.
-async function startStorage(container: string, token: string, origin: string) {
+// One Garage node with a scoped server key. Browsers only reach the application.
+async function startStorage(container: string, token: string) {
   const rpcSecret = randomBytes(32).toString("hex");
   const config = join(root, "garage.toml");
   await writeFile(
@@ -154,13 +153,13 @@ async function startStorage(container: string, token: string, origin: string) {
   const secret = randomBytes(32).toString("hex");
   await garage("bucket", "create", bucket);
   await garage("key", "import", "--yes", "-n", bucket, keyId, secret);
-  // Owner, unlike production, so this script can set CORS for the local origin.
+
   await garage(
     "bucket",
     "allow",
     "--read",
     "--write",
-    "--owner",
+
     bucket,
     "--key",
     keyId,
@@ -169,27 +168,6 @@ async function startStorage(container: string, token: string, origin: string) {
     (await docker("port", container, "3900/tcp")).split(":").at(-1),
   );
   const endpoint = `http://127.0.0.1:${port}`;
-  await new S3Client({
-    endpoint,
-    region: "garage",
-    forcePathStyle: true,
-    credentials: { accessKeyId: keyId, secretAccessKey: secret },
-  }).send(
-    new PutBucketCorsCommand({
-      Bucket: bucket,
-      CORSConfiguration: {
-        CORSRules: [
-          {
-            AllowedOrigins: [origin],
-            AllowedMethods: ["GET", "PUT", "HEAD"],
-            AllowedHeaders: ["*"],
-            ExposeHeaders: ["ETag"],
-            MaxAgeSeconds: 3600,
-          },
-        ],
-      },
-    }),
-  );
   return `S3_ENDPOINT=${endpoint}\nS3_REGION=garage\nS3_BUCKET=${bucket}\nS3_ACCESS_KEY_ID=${keyId}\nS3_SECRET_ACCESS_KEY=${secret}\n`;
 }
 
@@ -247,11 +225,7 @@ try {
       await writeFile(
         join(root, "runtime.env"),
         `CHOIR_DISPOSABLE_DATABASE=true\nDATABASE_URL=postgres://choir:${password}@127.0.0.1:${databasePort}/choir\nCHOIR_DEV_SIGN_IN=true\nAPP_ORIGIN=http://127.0.0.1:${appPort}\nPORT=${appPort}\n` +
-          (await startStorage(
-            storageContainer,
-            token,
-            `http://127.0.0.1:${appPort}`,
-          )),
+          (await startStorage(storageContainer, token)),
         { mode: 0o600, flag: "wx" },
       );
       let ready = false;

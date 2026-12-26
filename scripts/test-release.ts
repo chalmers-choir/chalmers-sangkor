@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtemp, rm, readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
 import { $ } from "bun";
 
 import { originalFrontPage } from "../src/features/front-page/seed";
@@ -76,6 +79,8 @@ async function stack(db: string, name: string, environment: string) {
     await $`docker exec ${db} psql -U postgres -d ${name} -v ON_ERROR_STOP=1 -c ${sql}`.quiet();
   }
 
+  const storageHost =
+    (environment === "staging" ? "staging-" : "") + "s3.chalmerssangkor.se";
   const started = performance.now();
   const app = await start(
     "--memory=1g",
@@ -91,9 +96,13 @@ async function stack(db: string, name: string, environment: string) {
     // The fixture uses a static hero. Startup validates storage settings,
     // but this test never needs a real bucket or credentials.
     "-e",
-    "S3_ENDPOINT=http://storage.invalid",
+    "S3_ENDPOINT=https://" + storageHost,
+    "--add-host",
+    storageHost + ":127.0.0.1",
     "-e",
-    "S3_BUCKET=release-test",
+    "S3_REGION=garage",
+    "-e",
+    "S3_BUCKET=chalmers-sangkor",
     "-e",
     "S3_ACCESS_KEY_ID=test",
     "-e",
@@ -279,4 +288,47 @@ try {
   for (const id of containers.reverse())
     await $`docker rm -fv ${id}`.quiet().nothrow();
   await $`docker network rm ${network}`.quiet();
+}
+
+// Reuse the same image with disposable loopback services on the Linux CI runner.
+// Use the fixture's random port and bind only to loopback.
+const directory = await mkdtemp(join(tmpdir(), "choir-release-media-"));
+const file = join(directory, "runtime.env");
+let mediaApp = "";
+try {
+  await $`bun scripts/local-db.ts up ${directory}`;
+  const config = Object.fromEntries(
+    (await readFile(file, "utf8"))
+      .trim()
+      .split("\n")
+      .map((line) => line.split("=")),
+  );
+  const origin = new URL(config.APP_ORIGIN);
+  assert.equal(origin.hostname, "127.0.0.1");
+  assert.equal(new URL(config.S3_ENDPOINT).hostname, "127.0.0.1");
+  assert.equal(new URL(config.DATABASE_URL).hostname, "127.0.0.1");
+  await $`docker run --rm --network host --env-file ${file} ${digest} bun run db:migrate`.quiet();
+  await $`docker run --rm --network host --env-file ${file} ${digest} bun scripts/owner.ts create owner@example.test`.quiet();
+  mediaApp = (
+    await $`docker run -d --network host --memory=1g --memory-swap=1g --env-file ${file} -e HOSTNAME=127.0.0.1 -e ENVIRONMENT=test ${digest}`.text()
+  ).trim();
+  await waitFor(
+    () =>
+      fetch(origin.origin + "/api/health/")
+        .then((r) => r.ok)
+        .catch(() => false),
+    mediaApp,
+  );
+  await $`bun --env-file=${file} test --timeout 60000 -t "above 10 MiB" tests/integration/media-boundary.test.ts`.env(
+    { ...process.env, ...config },
+  );
+  const peak = await $`docker exec ${mediaApp} cat /sys/fs/cgroup/memory.peak`
+    .quiet()
+    .nothrow();
+  if (!peak.exitCode)
+    console.log("Media peak MiB", Math.ceil(Number(peak.text()) / 1048576));
+} finally {
+  if (mediaApp) await $`docker rm -fv ${mediaApp}`.quiet().nothrow();
+  await $`bun scripts/local-db.ts down ${directory}`;
+  await rm(directory, { recursive: true, force: true });
 }

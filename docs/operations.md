@@ -8,20 +8,20 @@ All settings are read when the container starts; restart it to change one. The s
 
 The names follow the [application contract](https://github.com/chalmers-choir/.github/blob/main/docs/application-contract.md#configuration).
 
-| Setting                                                                | Required | Meaning                                                                                                                                                                            |
-| ---------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                                                         | Yes      | PostgreSQL, with a role that can read and write rows                                                                                                                               |
-| `APP_ORIGIN`                                                           | Yes      | The site's public HTTPS origin                                                                                                                                                     |
-| `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Yes      | The private image bucket. `S3_REGION` defaults to `garage`                                                                                                                         |
-| `ENVIRONMENT`                                                          | No       | `production`, `staging` or `development`. Marks logs, hides release candidates in production, and elsewhere shows a badge and a test notice, and tells search engines not to index |
-| `OIDC_*`, `BOOKIE_URL`, `REVALIDATION_TOKEN_ISSUER`                    | No       | [CSK Hub and Bookie](integrations.md)                                                                                                                                              |
-| `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`                  | No       | [Analytics](#analytics)                                                                                                                                                            |
+| Setting                                                                             | Required | Meaning                                                                                                                                                                            |
+| ----------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                                      | Yes      | PostgreSQL, with a role that can read and write rows                                                                                                                               |
+| `APP_ORIGIN`                                                                        | Yes      | The site's public HTTPS origin                                                                                                                                                     |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Yes      | The private image bucket. Set `S3_REGION` to `garage`                                                                                                                              |
+| `ENVIRONMENT`                                                                       | No       | `production`, `staging` or `development`. Marks logs, hides release candidates in production, and elsewhere shows a badge and a test notice, and tells search engines not to index |
+| `OIDC_*`, `BOOKIE_URL`, `REVALIDATION_TOKEN_ISSUER`                                 | No       | [CSK Hub and Bookie](integrations.md)                                                                                                                                              |
+| `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`                               | No       | [Analytics](#analytics)                                                                                                                                                            |
 
 The site refuses to start if a required setting is missing or any setting is malformed, and names it.
 
 **Database.** Migrations run before the site starts, as a one-shot container from the same image with `bun run db:migrate` and a `DATABASE_URL` whose role owns the schema. The site itself never migrates or seeds.
 
-**Storage.** The key should reach only this bucket. The bucket must be private, and its CORS must allow exactly the `APP_ORIGIN` origin, because owners' browsers upload straight to it.
+**Storage.** Keep the bucket private. Configure all five S3 settings, including region garage. Allow only the site's scoped key. Before switching, stop new reservations on the old version, drain the ten-minute tickets and reconcile pending uploads. Keep CORS and public S3 routing until other consumers also drain. Verify paired restore retention fits 90 days, then monitor media.cleanup_failed and media.not_deleted. Check delivery through the owner and public APIs after publishing a test image.
 
 ## First setup
 
@@ -139,4 +139,4 @@ Answers are kept for ten minutes. If PostHog doesn't answer, only this page and 
 
 ## Content security policy
 
-`next.config.ts` lists where pages may load from: the site itself, PostHog's own hosts, and `*.chalmerssangkor.se` for uploading images to storage. The list is written into the build. If storage or PostHog moves to another host, change the list and release, or browsers block uploads and analytics.
+`next.config.ts` lists where pages may load from: the site itself, PostHog's own hosts, and `*.chalmerssangkor.se` for compatibility during the storage transition. The list is written into the build. Preserve Bookie and analytics connectivity when retiring compatibility.

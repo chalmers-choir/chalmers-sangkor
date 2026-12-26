@@ -7,11 +7,11 @@ import {
   requireWebsiteOwner,
 } from "@/lib/auth/server";
 import { log } from "@/lib/log";
-import { mediaStore, uploadPathname } from "./store";
-import { presignUpload, privateStorage } from "./storage";
+import { mediaStore } from "./store";
+import { privateStorage } from "./storage";
 
 export function library() {
-  return mediaStore(serverDatabase(), privateStorage, log);
+  return mediaStore(serverDatabase(), privateStorage, log, 90 * 86400000);
 }
 
 export async function ownerImages(headers: Headers) {
@@ -39,24 +39,11 @@ export function mediaFailure(error: unknown) {
   );
 }
 
-/**
- * Reserve an upload and sign a URL for it. The browser PUTs the original there, then asks for the
- * `recover` check, which validates the bytes and publishes them under the version's own key.
- */
 export async function prepareUpload(
   input: Parameters<ReturnType<typeof library>["prepare"]>[0],
 ) {
-  const prepared = await library().prepare(input);
-  const pending = await library().pending(prepared.id);
-  const seconds = Math.floor((pending.expiresAt.getTime() - Date.now()) / 1000);
-  return {
-    ...prepared,
-    uploadUrl: await presignUpload(
-      uploadPathname(prepared.id),
-      pending.contentType,
-      Math.max(seconds, 1),
-    ),
-  };
+  const { id } = await library().prepare(input);
+  return { id };
 }
 
 export async function deliverImage(

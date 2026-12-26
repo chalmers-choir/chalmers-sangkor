@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { randomUUID } from "node:crypto";
+import sharp from "sharp";
+import { randomBytes, createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { eq } from "drizzle-orm";
 import { createDatabase } from "../../src/db/client";
@@ -46,7 +47,7 @@ async function stored(pathname: string) {
     ? Buffer.from(await new Response(object.stream).arrayBuffer())
     : null;
 }
-test("media reads, writes and upload signing reject anonymous/forged sessions before touching storage", async () => {
+test("media reads, writes and upload reservations reject anonymous/forged sessions before touching storage", async () => {
   const response = await fetch(base + "/api/admin/media/");
   expect(response.status).toBe(401);
   expect(response.headers.get("cache-control")).toContain("no-store");
@@ -60,14 +61,20 @@ test("media reads, writes and upload signing reject anonymous/forged sessions be
     (await fetch(base + "/admin/images/", { redirect: "manual" })).status,
   ).toBe(307);
 });
-test("owner uploads go through a presigned upload key and publish only checked bytes; public delivery follows publication", async () => {
+test("owner uploads above 10 MiB go through the owner API and publish only checked bytes; public delivery follows publication", async () => {
   const cookie = await login();
-  const bytes = await readFile("scripts/media-import/christmas-concert.webp");
+  const bytes = await sharp(randomBytes(2000 * 1900 * 3), {
+    raw: { width: 2000, height: 1900, channels: 3 },
+  })
+    .png({ compressionLevel: 0 })
+    .toBuffer();
+  expect(bytes.length).toBeGreaterThan(10 * 1024 * 1024);
+  expect(bytes.length).toBeLessThanOrEqual(12 * 1024 * 1024);
   const request = {
     operation: "prepare",
     alt: "Privat uppladdningsprov",
     credit: "Testfotograf",
-    contentType: "image/webp",
+    contentType: "image/png",
     size: bytes.length,
   };
   expect(
@@ -77,39 +84,56 @@ test("owner uploads go through a presigned upload key and publish only checked b
   const preparedResponse = await post("/api/admin/media/", request, cookie);
   expect(preparedResponse.status).toBe(200);
   const prepared = await preparedResponse.json();
-  // The URL is signed for the upload key, never the published one, and for nothing else.
-  const uploadUrl = new URL(prepared.uploadUrl);
-  expect(uploadUrl.pathname).toEndWith("/" + uploadPathname(prepared.id));
-  const elsewhere = new URL(uploadUrl);
-  elsewhere.pathname = elsewhere.pathname.replace(
-    uploadPathname(prepared.id),
-    prepared.pathname,
+  expect(Object.keys(prepared)).toEqual(["id"]);
+  const pathname = "images/" + prepared.id + ".png";
+  const uploadUrl = base + "/api/admin/media/upload/" + prepared.id + "/";
+  const headers = { Cookie: cookie, Origin: base, "Content-Type": "image/png" };
+  expect((await fetch(uploadUrl, { method: "PUT" })).status).toBe(401);
+  expect(
+    (
+      await fetch(uploadUrl, {
+        method: "PUT",
+        headers: { ...headers, Origin: "https://other.invalid" },
+      })
+    ).status,
+  ).toBe(403);
+  expect([413, 422]).toContain(
+    (
+      await fetch(uploadUrl, {
+        method: "PUT",
+        headers,
+        body: Buffer.alloc(12 * 1024 * 1024 + 1),
+      })
+    ).status,
   );
-  expect((await fetch(elsewhere, { method: "PUT", body: bytes })).status).toBe(
-    403,
-  );
+  expect(await stored(pathname)).toBeNull();
+  expect(
+    (
+      await fetch(base + "/api/admin/media/" + prepared.id + "/", {
+        headers: { Cookie: cookie },
+      })
+    ).status,
+  ).toBe(404);
   const uploaded = await fetch(uploadUrl, {
     method: "PUT",
+    headers,
     body: bytes,
-    headers: { "Content-Type": "image/webp" },
   });
   expect(uploaded.status).toBe(200);
-  // Uploaded but unchecked: nothing is published.
-  expect(await stored(prepared.pathname)).toBeNull();
   expect((await fetch(base + `/media/${prepared.id}/`)).status).toBe(404);
   const check = { operation: "recover", id: prepared.id };
   expect((await post("/api/admin/media/", check)).status).toBe(401);
   for (let attempt = 0; attempt < 2; attempt++)
     expect((await post("/api/admin/media/", check, cookie)).status).toBe(200);
-  expect(await stored(prepared.pathname)).toEqual(bytes);
+  expect(await stored(pathname)).toEqual(bytes);
   expect(await stored(uploadPathname(prepared.id))).toBeNull();
   // Reusing the upload URL later can't change what was checked and published.
   await fetch(uploadUrl, {
     method: "PUT",
     body: Buffer.from("not an image"),
-    headers: { "Content-Type": "image/webp" },
+    headers,
   });
-  expect(await stored(prepared.pathname)).toEqual(bytes);
+  expect(await stored(pathname)).toEqual(bytes);
   const images = await (
     await fetch(base + "/api/admin/media/", { headers: { Cookie: cookie } })
   ).json();
@@ -118,13 +142,13 @@ test("owner uploads go through a presigned upload key and publish only checked b
   ).toHaveLength(1);
   expect(JSON.stringify(images)).not.toContain(process.env.S3_ENDPOINT!);
   expect(JSON.stringify(images)).not.toContain(uploadPathname(prepared.id));
-  expect(JSON.stringify(images)).not.toContain(prepared.pathname);
+  expect(JSON.stringify(images)).not.toContain(pathname);
   const preview = await fetch(base + `/api/admin/media/${prepared.id}/`, {
     headers: { Cookie: cookie },
   });
   expect(preview.status).toBe(200);
   expect(preview.headers.get("cache-control")).toContain("private, no-store");
-  expect(preview.headers.get("content-type")).toBe("image/webp");
+  expect(preview.headers.get("content-type")).toBe("image/png");
   expect(preview.headers.get("x-content-type-options")).toBe("nosniff");
   expect((await preview.arrayBuffer()).byteLength).toBe(bytes.length);
   const etag = preview.headers.get("etag")!;
@@ -167,6 +191,9 @@ test("owner uploads go through a presigned upload key and publish only checked b
     let state = await store.read(fixture);
     const published = await fetch(base + `/media/${prepared.id}/`);
     expect(published.status).toBe(200);
+    const hash = (data: Uint8Array) =>
+      createHash("sha256").update(data).digest("hex");
+    expect(hash(await published.bytes())).toBe(hash(bytes));
     expect(published.headers.get("cache-control")).toBe(
       "public, max-age=120, s-maxage=60, must-revalidate",
     );
@@ -203,11 +230,11 @@ test("owner deliberately creates a library version; deletion queues until upload
     contentType: "image/webp",
     size: bytes.length,
   };
-  const upload = (prepared: { uploadUrl: string }) =>
-    fetch(prepared.uploadUrl, {
+  const upload = (prepared: { id: string }) =>
+    fetch(base + "/api/admin/media/upload/" + prepared.id + "/", {
       method: "PUT",
       body: bytes,
-      headers: { "Content-Type": "image/webp" },
+      headers: { "Content-Type": "image/webp", Cookie: cookie, Origin: base },
     });
   const first = await (await post("/api/admin/media/", input, cookie)).json();
   expect((await upload(first)).status).toBe(200);
@@ -255,7 +282,7 @@ test("owner deliberately creates a library version; deletion queues until upload
     cookie,
   );
   expect(await removed.json()).toEqual({ removed: true });
-  expect(await stored(next.pathname)).toBeNull();
+  expect(await stored("images/" + next.id + ".webp")).toEqual(bytes);
   expect(
     (
       await fetch(base + `/api/admin/media/${next.id}/`, {
@@ -272,7 +299,7 @@ test("owner deliberately creates a library version; deletion queues until upload
       )
     ).status,
   ).toBe(409);
-  // The upload URL still works for a while, but reaches only the upload key.
+  // Replaying the owner request cannot resurrect the tombstone.
   await upload(next);
   expect(
     (
@@ -283,7 +310,7 @@ test("owner deliberately creates a library version; deletion queues until upload
       )
     ).status,
   ).toBe(409);
-  expect(await stored(next.pathname)).toBeNull();
+  expect(await stored("images/" + next.id + ".webp")).toEqual(bytes);
   expect(
     (
       await fetch(base + `/api/admin/media/${next.id}/`, {
@@ -567,7 +594,7 @@ test("conductor-only placements retain images and grant delivery only when publi
     const removal = await remove();
     expect(removal.status).toBe(200);
     expect(await removal.json()).toEqual({ removed: true });
-    expect(await privateStorage.get(conductor.pathname)).toBeNull();
+    expect(await stored(conductor.pathname)).not.toBeNull();
   } finally {
     await connection.close();
   }

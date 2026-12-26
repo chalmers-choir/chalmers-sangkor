@@ -85,21 +85,17 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
         size: file.size,
       });
       setUploadId(prepared.id);
-      const uploaded = await fetch(prepared.uploadUrl, {
-        method: "PUT",
-        body: file,
-        headers: { "Content-Type": file.type },
-      }).catch(() => null);
+      const uploaded = await fetch(
+        "/api/admin/media/upload/" + prepared.id + "/",
+        {
+          method: "PUT",
+          redirect: "error",
+          credentials: "same-origin",
+          body: file,
+          headers: { "Content-Type": file.type },
+        },
+      ).catch(() => null);
       if (!uploaded?.ok) throw new Error("Uppladdningen avbröts. Försök igen.");
-      setMessage("Originalet är uppladdat. Kontrollerar bilden…");
-      try {
-        await changeImage({ operation: "recover", id: prepared.id });
-      } catch (error) {
-        setMessage(
-          "Originalet är uppladdat men bildkontrollen väntar. Försök kontrollera igen.",
-        );
-        throw error;
-      }
       await refreshLibrary();
       finishUpload();
     } catch (error) {

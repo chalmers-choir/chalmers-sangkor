@@ -6,6 +6,7 @@ const features = [
   [
     "Image storage",
     "S3_ENDPOINT",
+    "S3_REGION",
     "S3_BUCKET",
     "S3_ACCESS_KEY_ID",
     "S3_SECRET_ACCESS_KEY",
@@ -74,6 +75,7 @@ export function startupReport(env: Settings) {
     "DATABASE_URL",
     "APP_ORIGIN",
     "S3_ENDPOINT",
+    "S3_REGION",
     "S3_BUCKET",
     "S3_ACCESS_KEY_ID",
     "S3_SECRET_ACCESS_KEY",

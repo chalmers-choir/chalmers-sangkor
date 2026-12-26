@@ -92,9 +92,9 @@ Originals live in a private bucket and reach visitors only through the app. Thes
 - **Drafts stay private.** `/media/<version>/` serves an image only while a visible, published page uses it. Owners preview through `/api/admin/media/<version>/`, which is never cached. After a withdrawal, copies in caches can live on for a few minutes.
 - **Used images cannot be deleted.** Saved drafts and current publications count, hidden ones included; earlier publications do not. Deletion locks the version and checks again, so a simultaneous save cannot keep a reference to deleted bytes.
 - **Placements keep their own text.** Alt text and credit are copied from the library when an image is selected. Editing the library later does not rewrite them.
-- **Uploads are untrusted.** The browser uploads to a temporary key with a short-lived signed URL. The server then decodes the whole image and copies exactly those bytes to the version's own key. The signed URL can never touch a published image.
+- **Uploads are untrusted.** Reserve a version, then PUT the original to the owner API. This route checks the session and origin itself and supplies private headers. It bypasses Proxy's 10 MiB clone limit. Count actual bytes against the reservation and 12 MiB cap. Serialize Sharp decoding with a transaction lock. Verify permanent bytes before making the version ready. Recovery can finish a lost response or a legacy staging upload.
 
-Deletion takes effect at once, also for a new image whose signed URL still works: that URL reaches only the temporary key, which is never served. If storage fails, the image can no longer be used but stays in the library, marked **Borttagningen misslyckades**, until the owner tries again. A small database record of each deleted version stays forever, so version numbers are not reused and a late upload cannot bring the image back.
+Removal immediately hides an unused version. Its tombstone preserves numbering and blocks late uploads. The reservation expiry then records the earliest purge time, 90 days after removal. A ten-minute task locks and rechecks expired intents and tombstones before deletion. Failures remain retryable in the library. Keep any version used by a draft or publication.
 
 `media/store.ts` owns these rules, and `tests/integration/media*.test.ts` checks them.
 

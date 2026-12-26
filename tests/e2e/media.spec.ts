@@ -3,7 +3,14 @@ import { readFile } from "node:fs/promises";
 import { createDatabase } from "../../src/db/client";
 import { mediaVersions } from "../../src/db/schema";
 import { eq } from "drizzle-orm";
-import { libraryImage } from "../support/library-image";
+import { execFileSync } from "node:child_process";
+function libraryImage(alt: string, credit: string) {
+  return execFileSync(
+    "bun",
+    ["tests/support/seed-library-image.ts", alt, credit],
+    { encoding: "utf8" },
+  ).trim();
+}
 import { adminNavigationLink } from "./admin-navigation";
 import { ownerContent, signIn } from "./sign-in";
 
@@ -11,7 +18,7 @@ test("owner edits library metadata and selects an image for a contact", async ({
   page,
   browser,
 }, info) => {
-  const imageId = await libraryImage("Privat uppladdningsprov", "");
+  const imageId = libraryImage("Privat uppladdningsprov", "");
   await page.goto("/admin/login/");
   await signIn(page);
   await (await adminNavigationLink(page, "Bilder")).click();
@@ -110,8 +117,11 @@ test("owner chooses replacement deliberately, sees usage protection and deletes 
   ).json();
   expect(
     (
-      await page.request.put(prepared.uploadUrl, {
-        headers: { "Content-Type": "image/webp" },
+      await page.request.put("/api/admin/media/upload/" + prepared.id + "/", {
+        headers: {
+          "Content-Type": "image/webp",
+          Origin: process.env.APP_ORIGIN!,
+        },
         data: bytes,
       })
     ).status(),
@@ -192,15 +202,12 @@ test("owner chooses replacement deliberately, sees usage protection and deletes 
 test("a deletion that storage could not finish can be tried again", async ({
   page,
 }, info) => {
-  const id = await libraryImage(
-    `Misslyckad borttagning ${info.project.name}`,
-    "",
-  );
+  const id = libraryImage(`Misslyckad borttagning ${info.project.name}`, "");
   const database = createDatabase(process.env.DATABASE_URL!);
   try {
     await database.db
       .update(mediaVersions)
-      .set({ ready: false, deletionPending: true })
+      .set({ ready: false, deletionPending: true, expiresAt: new Date(0) })
       .where(eq(mediaVersions.id, id));
   } finally {
     await database.close();
@@ -215,4 +222,36 @@ test("a deletion that storage could not finish can be tried again", async ({
   await page.getByRole("button", { name: "Försök ta bort igen" }).click();
   await expect(page.getByRole("status")).toContainText("Bilden är borttagen.");
   await expect(image).toHaveCount(0);
+});
+
+test("owner uploads a file from the library through the same-origin API", async ({
+  page,
+}, info) => {
+  await page.goto("/admin/login/");
+  await signIn(page);
+  await (await adminNavigationLink(page, "Bilder")).click();
+  await page
+    .getByRole("button", { name: "Ladda upp en bild", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Ladda upp en bild" });
+  await dialog
+    .getByLabel(/Bildfil/)
+    .setInputFiles("scripts/media-import/christmas-concert.webp");
+  await dialog
+    .getByLabel("Bildbeskrivning")
+    .fill("API-uppladdning " + info.project.name);
+  const sent = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PUT" &&
+      response.url().includes("/api/admin/media/upload/"),
+  );
+  await dialog
+    .getByRole("button", { name: "Ladda upp och kontrollera" })
+    .click();
+  const result = await sent;
+  expect(new URL(result.url()).origin).toBe(new URL(page.url()).origin);
+  expect(result.status()).toBe(200);
+  await expect(page.getByRole("status")).toContainText(
+    "Bilden är kontrollerad och sparad i biblioteket.",
+  );
 });
