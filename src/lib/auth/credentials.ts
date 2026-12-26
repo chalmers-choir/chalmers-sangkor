@@ -23,15 +23,7 @@ export function isSessionToken(value: unknown): value is string {
 export async function startSession(
   db: Pick<PublicationDatabase, "insert">,
   actorId: string,
-  {
-    hubAuthorized = false,
-    hubSessionId,
-    hubLoginStartedAt,
-  }: {
-    hubAuthorized?: boolean;
-    hubSessionId?: string;
-    hubLoginStartedAt?: Date;
-  } = {},
+  { hubAuthorized = false } = {},
 ) {
   const token = sessionToken();
   const createdAt = new Date();
@@ -42,8 +34,6 @@ export async function startSession(
     expiresAt,
     createdAt,
     hubAuthorized,
-    hubSessionId,
-    hubLoginStartedAt,
   });
   return { token, expiresAt };
 }

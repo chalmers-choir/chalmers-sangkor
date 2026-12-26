@@ -2,7 +2,6 @@ import "server-only";
 import type { NextRequest } from "next/server";
 import {
   isLoginTransaction,
-  loginLifetimeMs,
   type LoginTransaction,
 } from "@chalmers-choir/auth";
 
@@ -12,8 +11,7 @@ import { log } from "@/lib/log";
 
 import { adminReturnPath } from "./admin-return-path";
 import { authCookies, sessionCookie } from "./cookie-settings";
-import { startSession, credentialDigest } from "./credentials";
-import { consumeLogin, ensureLoginNotRevoked } from "./replay";
+import { startSession } from "./credentials";
 import { hubClient } from "./hub-client";
 import { hubGrantsWebsiteAdmin } from "./hub-website-access";
 import { hubOidcSettings } from "./hub-oidc-settings";
@@ -109,15 +107,6 @@ export async function finishHubSignIn(request: NextRequest) {
     return redirect(loginProblem("failed", returnTo), cleared);
   }
   if (request.nextUrl.searchParams.has("error")) {
-    try {
-      await consumeLogin(
-        serverDatabase(),
-        credentialDigest(transaction.state),
-        transaction.startedAt + loginLifetimeMs,
-      );
-    } catch {
-      // The signed transaction is still cleared, without exposing database errors.
-    }
     log.warn("auth.sign_in_failed", {
       method: "hub",
       reason: "refused_by_hub",
@@ -140,7 +129,6 @@ export async function finishHubSignIn(request: NextRequest) {
         ? profile.name.trim()
         : "CSK Hub";
     const session = await serverDatabase().transaction(async (tx) => {
-      await ensureLoginNotRevoked(tx, identity, transaction.startedAt);
       const [actor] = await tx
         .insert(adminActor)
         .values({
@@ -153,11 +141,7 @@ export async function finishHubSignIn(request: NextRequest) {
           set: { displayName },
         })
         .returning({ id: adminActor.id });
-      const started = await startSession(tx, actor.id, {
-        hubAuthorized: true,
-        hubSessionId: identity.sid,
-        hubLoginStartedAt: new Date(transaction.startedAt),
-      });
+      const started = await startSession(tx, actor.id, { hubAuthorized: true });
       return { ...started, actorId: actor.id };
     });
     log.audit("auth.signed_in", { method: "hub", actorId: session.actorId });

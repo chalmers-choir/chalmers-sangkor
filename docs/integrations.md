@@ -14,7 +14,7 @@ At sign-in, Hub's UserInfo must contain `"admin"` in the claim `https://chalmers
 
 **Losing access can still take up to eight hours.** The role is checked at sign-in and the session then lasts eight hours, also if Hub goes down. To remove someone at once, first remove their role in Hub, then [end all sessions](operations.md#revoke-sessions). [ADR 0002](adr/0002-hub-sign-in-with-emergency-access.md) explains the trade-off.
 
-The site uses `@chalmers-choir/auth` from the immutable Git snapshot until its npm release. Login state is signed, expires after ten minutes and is consumed in the database. Session cookies are signed with an independent key and old cookies require signing in again. The receiver for verified Hub logout tokens is `POST /api/admin/oidc/backchannel-logout/`; do not register it in Hub until Hub delivery and role-change revocation have been verified. Keep the current eight-hour cap until then.
+The site uses `@chalmers-choir/auth` from the immutable Git snapshot until its npm release. Login state is signed, expires after ten minutes, and is cleared after a callback. The Hub authorization code is single-use. Session cookies are signed with an independent key and old cookies require signing in again. Back-channel logout delivery, replay storage and session revocation are deferred to a separate change. Keep the current eight-hour cap until Hub logout is verified.
 
 If Hub is down, nobody new can sign in through it. Use [emergency owner access](operations.md#emergency-owner-access) if something must be published.
 

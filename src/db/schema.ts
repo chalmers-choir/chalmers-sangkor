@@ -7,7 +7,6 @@ import {
   index,
   uniqueIndex,
   pgTable,
-  primaryKey,
   text,
   timestamp,
   uuid,
@@ -42,35 +41,12 @@ export const adminSession = pgTable(
       .notNull()
       .references(() => adminActor.id, { onDelete: "cascade" }),
     hubAuthorized: boolean("hub_authorized").notNull().default(false),
-    hubSessionId: text("hub_session_id"),
-    hubLoginStartedAt: timestamp("hub_login_started_at", {
-      withTimezone: true,
-    }),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
   (table) => [index("admin_session_actor_idx").on(table.actorId)],
-);
-
-// Login state digests and verified logout identifiers are claimed atomically.
-export const adminLoginReplay = pgTable("admin_login_replay", {
-  digest: text("digest").primaryKey(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-});
-
-export const adminLogoutReplay = pgTable(
-  "admin_logout_replay",
-  {
-    issuer: text("issuer").notNull(),
-    jti: text("jti").notNull(),
-    subject: text("subject"),
-    sid: text("sid"),
-    issuedAt: timestamp("issued_at", { withTimezone: true }).notNull(),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  },
-  (table) => [primaryKey({ columns: [table.issuer, table.jti] })],
 );
 
 export const adminSignInCode = pgTable(
