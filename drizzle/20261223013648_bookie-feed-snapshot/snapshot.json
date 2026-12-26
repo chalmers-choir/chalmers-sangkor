@@ -1,0 +1,92 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "80a85e10-3f7c-4d82-a4b3-26605ca3a5be",
+  "prevIds": ["4c4138b6-282d-4100-a3ce-3f95af5db13a"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "bookie_feed_snapshot"],
+      "writes": [
+        "s|tbl|public.bookie_feed_snapshot",
+        "n|tbl|public.bookie_feed_snapshot",
+        "e|tbl|public.bookie_feed_snapshot",
+        "n|rel|public.bookie_feed_snapshot",
+        "n|type|public.bookie_feed_snapshot",
+        "n|rel|public.bookie_feed_snapshot_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "bookie_feed_snapshot",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookie_feed_snapshot",
+        "name": "origin",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookie_feed_snapshot",
+        "name": "concerts",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookie_feed_snapshot",
+        "name": "synced_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bookie_feed_snapshot",
+        "name": "bookie_feed_snapshot_pkey",
+        "columns": ["origin"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}
