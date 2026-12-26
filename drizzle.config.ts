@@ -8,6 +8,4 @@ export default defineConfig({
   out: "./drizzle",
   dialect: "postgresql",
   ...(url && { dbCredentials: { url } }),
-  strict: true,
-  verbose: true,
 });

@@ -1,0 +1,42 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "334f5ba9-8899-4dee-ac10-b1dd03e3cef4",
+  "prevIds": ["982e8dca-937c-452c-b09d-6001db62eb49"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "admin_session",
+        "hub_authorized"
+      ],
+      "writes": [
+        "s|col|public.admin_session.hub_authorized",
+        "n|col|public.admin_session.hub_authorized",
+        "e|col|public.admin_session.hub_authorized"
+      ],
+      "reads": ["n|tbl|public.admin_session", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_session",
+        "name": "hub_authorized",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

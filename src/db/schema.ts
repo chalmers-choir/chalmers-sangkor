@@ -75,10 +75,11 @@ export const websiteAdministrator = pgTable(
       .unique()
       .references(() => adminActor.id, { onDelete: "restrict" }),
   },
-  (table) => [
+  () => [
+    // Preserve the qualified check expression in the converted migration history.
     check(
       "website_administrator_single_owner",
-      sql`${table.permission} = 'owner'`,
+      sql`"website_administrator"."permission" = 'owner'`,
     ),
   ],
 );

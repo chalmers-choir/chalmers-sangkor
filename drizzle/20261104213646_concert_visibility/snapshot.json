@@ -1,0 +1,76 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a97b2117-af38-4b48-82f8-63bfd72a24b0",
+  "prevIds": ["70f03281-301e-4f1d-bd5b-f64eb1355230"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "publication_unit", "hidden"],
+      "writes": [
+        "s|col|public.publication_unit.hidden",
+        "n|col|public.publication_unit.hidden",
+        "e|col|public.publication_unit.hidden"
+      ],
+      "reads": ["n|tbl|public.publication_unit", "n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "publication_unit",
+        "publication_concert_slug_idx"
+      ],
+      "writes": [
+        "s|idx|public.publication_concert_slug_idx",
+        "n|idx|public.publication_concert_slug_idx",
+        "e|idx|public.publication_concert_slug_idx",
+        "n|rel|public.publication_concert_slug_idx"
+      ],
+      "reads": ["n|tbl|public.publication_unit", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "publication_unit",
+        "name": "hidden",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "publication_unit",
+        "name": "publication_concert_slug_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "(\"working\"->>'slug')",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"publication_unit\".\"kind\" = 'concert'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

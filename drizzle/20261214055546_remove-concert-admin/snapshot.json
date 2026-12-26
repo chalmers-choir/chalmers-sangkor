@@ -1,0 +1,186 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4c4138b6-282d-4100-a3ce-3f95af5db13a",
+  "prevIds": ["334f5ba9-8899-4dee-ac10-b1dd03e3cef4"],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": ["table", "public", "performances"],
+      "writes": [
+        "s|fk|public.performances.performances_concert_id_concerts_id_fk",
+        "n|fk|public.performances.performances_concert_id_concerts_id_fk",
+        "e|fk|public.performances.performances_concert_id_concerts_id_fk",
+        "n|con|public.performances.performances_concert_id_concerts_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.performances",
+        "n|sch|public",
+        "e|col|public.performances.concert_id"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": ["table", "public", "concerts"],
+      "writes": [
+        "s|tbl|public.concerts",
+        "n|tbl|public.concerts",
+        "e|tbl|public.concerts",
+        "n|rel|public.concerts",
+        "n|type|public.concerts"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": ["table", "public", "performances"],
+      "writes": [
+        "s|tbl|public.performances",
+        "n|tbl|public.performances",
+        "e|tbl|public.performances",
+        "n|rel|public.performances",
+        "n|type|public.performances"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "publication_unit",
+        "publication_concert_slug_idx"
+      ],
+      "writes": [
+        "s|idx|public.publication_concert_slug_idx",
+        "n|idx|public.publication_concert_slug_idx",
+        "e|idx|public.publication_concert_slug_idx",
+        "n|rel|public.publication_concert_slug_idx"
+      ],
+      "reads": ["e|tbl|public.publication_unit", "n|sch|public"],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": ["enum", "public", "publication_status"],
+      "writes": [
+        "s|enum|public.publication_status",
+        "n|enum|public.publication_status",
+        "e|enum|public.publication_status",
+        "n|type|public.publication_status"
+      ],
+      "reads": ["n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"concerts\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"performances\"]"
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"publication_status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"concerts\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"concerts\",\"slug\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"concerts\",\"title\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"concerts\",\"description\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"concerts\",\"venue\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"concerts\",\"address\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"concerts\",\"ticket_url\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"concerts\",\"image_path\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"concerts\",\"image_credit\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"concerts\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"concerts\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"concerts\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"performances\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"performances\",\"concert_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"performances\",\"starts_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"concerts\",\"publication_unit_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"performances_concert_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"publication_concert_slug_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"performances\",\"performances_concert_id_concerts_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"concerts\",\"concerts_publication_unit_id_publication_unit_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"concerts\",\"concerts_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"performances\",\"performances_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"concerts\",\"concerts_slug_unique\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"concerts\",\"concerts_publication_unit_id_unique\"]"
+    }
+  ]
+}

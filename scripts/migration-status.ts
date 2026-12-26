@@ -1,5 +1,3 @@
-import { sql } from "drizzle-orm";
-
 import { createDatabase } from "../src/db/client";
 
 // The application role cannot read the Drizzle ledger.
@@ -13,7 +11,13 @@ export async function checkMigrationMarkers() {
   }
   const { db, close } = createDatabase(process.env.DATABASE_URL);
   try {
-    const [row] = await db.execute(sql`
+    const [row] = await db.$client<
+      {
+        hub_access: boolean;
+        legacy_removed: boolean;
+        feed_snapshot: boolean;
+      }[]
+    >`
       select exists (
         select from information_schema.columns
         where table_schema = 'public' and table_name = 'admin_session'
@@ -23,7 +27,7 @@ export async function checkMigrationMarkers() {
       to_regclass('public.performances') is null and
       to_regtype('public.publication_status') is null as legacy_removed,
       to_regclass('public.bookie_feed_snapshot') is not null as feed_snapshot
-    `);
+    `;
     console.log(
       "0008 Hub authorization column:",
       row.hub_access ? "present" : "missing or inaccessible",

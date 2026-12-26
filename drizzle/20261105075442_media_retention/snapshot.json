@@ -1,0 +1,73 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ffe39546-a3bf-4acd-a13d-813274a85c74",
+  "prevIds": ["a97b2117-af38-4b48-82f8-63bfd72a24b0"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "media_version",
+        "deletion_pending"
+      ],
+      "writes": [
+        "s|col|public.media_version.deletion_pending",
+        "n|col|public.media_version.deletion_pending",
+        "e|col|public.media_version.deletion_pending"
+      ],
+      "reads": ["n|tbl|public.media_version", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "media_version",
+        "cleanup_complete"
+      ],
+      "writes": [
+        "s|col|public.media_version.cleanup_complete",
+        "n|col|public.media_version.cleanup_complete",
+        "e|col|public.media_version.cleanup_complete"
+      ],
+      "reads": ["n|tbl|public.media_version", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "media_version",
+        "name": "deletion_pending",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "media_version",
+        "name": "cleanup_complete",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

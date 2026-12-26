@@ -1,0 +1,105 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "43a69eb5-3a23-451b-a74a-468de64428e1",
+  "prevIds": ["bf678a97-51ba-4f60-adbf-3d310910961a"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "concerts",
+        "publication_unit_id"
+      ],
+      "writes": [
+        "s|col|public.concerts.publication_unit_id",
+        "n|col|public.concerts.publication_unit_id",
+        "e|col|public.concerts.publication_unit_id"
+      ],
+      "reads": ["n|tbl|public.concerts", "n|sch|public"]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": ["table", "public", "concerts"],
+      "writes": [
+        "s|uq|public.concerts.concerts_publication_unit_id_unique",
+        "n|uq|public.concerts.concerts_publication_unit_id_unique",
+        "e|uq|public.concerts.concerts_publication_unit_id_unique",
+        "n|con|public.concerts.concerts_publication_unit_id_unique",
+        "n|rel|public.concerts_publication_unit_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.concerts",
+        "n|sch|public",
+        "n|col|public.concerts.publication_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "concerts"],
+      "writes": [
+        "s|fk|public.concerts.concerts_publication_unit_id_publication_unit_id_fk",
+        "n|fk|public.concerts.concerts_publication_unit_id_publication_unit_id_fk",
+        "e|fk|public.concerts.concerts_publication_unit_id_publication_unit_id_fk",
+        "n|con|public.concerts.concerts_publication_unit_id_publication_unit_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.concerts",
+        "n|sch|public",
+        "n|tbl|public.publication_unit",
+        "n|sch|public",
+        "n|col|public.concerts.publication_unit_id",
+        "n|col|public.publication_unit.id",
+        "e|uniqueness|public.publication_unit.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concerts",
+        "name": "publication_unit_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concerts",
+        "name": "concerts_publication_unit_id_publication_unit_id_fk",
+        "nameExplicit": false,
+        "columns": ["publication_unit_id"],
+        "schemaTo": "public",
+        "tableTo": "publication_unit",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concerts",
+        "name": "concerts_publication_unit_id_unique",
+        "nameExplicit": false,
+        "columns": ["publication_unit_id"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

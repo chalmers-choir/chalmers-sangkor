@@ -6,7 +6,7 @@ Built with Next.js, PostgreSQL (Drizzle), private S3-compatible storage, Tailwin
 
 ## Quick start
 
-Requires Bun 1.5.0+, Node.js 22.14+ and Docker.
+Requires Bun 1.5.0+, Node.js 26 LTS for local tooling, and Docker. The production image runs Next.js on Bun, not Node.js.
 
 ```sh
 bun install --frozen-lockfile

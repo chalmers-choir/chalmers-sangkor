@@ -1,0 +1,359 @@
+{
+  "type": "base",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "92a60cc7-bf4f-47d0-9085-0b23cc8022e9",
+  "prevIds": ["00000000-0000-0000-0000-000000000000"],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "publication_status"],
+      "writes": [
+        "s|enum|public.publication_status",
+        "n|enum|public.publication_status",
+        "e|enum|public.publication_status",
+        "n|type|public.publication_status"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "concerts"],
+      "writes": [
+        "s|tbl|public.concerts",
+        "n|tbl|public.concerts",
+        "e|tbl|public.concerts",
+        "n|rel|public.concerts",
+        "n|type|public.concerts",
+        "n|rel|public.concerts_pkey",
+        "n|rel|public.concerts_slug_unique"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.publication_status"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "performances"],
+      "writes": [
+        "s|tbl|public.performances",
+        "n|tbl|public.performances",
+        "e|tbl|public.performances",
+        "n|rel|public.performances",
+        "n|type|public.performances",
+        "n|rel|public.performances_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "performances",
+        "performances_concert_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.performances_concert_id_idx",
+        "n|idx|public.performances_concert_id_idx",
+        "e|idx|public.performances_concert_id_idx",
+        "n|rel|public.performances_concert_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.performances",
+        "n|sch|public",
+        "n|col|public.performances.concert_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "performances"],
+      "writes": [
+        "s|fk|public.performances.performances_concert_id_concerts_id_fk",
+        "n|fk|public.performances.performances_concert_id_concerts_id_fk",
+        "e|fk|public.performances.performances_concert_id_concerts_id_fk",
+        "n|con|public.performances.performances_concert_id_concerts_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.performances",
+        "n|sch|public",
+        "n|tbl|public.concerts",
+        "n|sch|public",
+        "n|col|public.performances.concert_id",
+        "n|col|public.concerts.id",
+        "e|uniqueness|public.concerts.id"
+      ]
+    }
+  ],
+  "ddl": [
+    {
+      "schema": "public",
+      "name": "concerts",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "performances",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "publication_status",
+      "values": ["draft", "published"],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "table": "concerts",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "concerts",
+      "name": "slug",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "concerts",
+      "name": "title",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "concerts",
+      "name": "description",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "concerts",
+      "name": "venue",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "concerts",
+      "name": "address",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "concerts",
+      "name": "ticket_url",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "concerts",
+      "name": "image_path",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "concerts",
+      "name": "image_credit",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "concerts",
+      "name": "status",
+      "type": "publication_status",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'draft'",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "concerts",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "concerts",
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "performances",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "performances",
+      "name": "concert_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "performances",
+      "name": "starts_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "performances",
+      "name": "performances_concert_id_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "concert_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "performances",
+      "name": "performances_concert_id_concerts_id_fk",
+      "nameExplicit": false,
+      "columns": ["concert_id"],
+      "schemaTo": "public",
+      "tableTo": "concerts",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "concerts",
+      "name": "concerts_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "performances",
+      "name": "performances_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "concerts",
+      "name": "concerts_slug_unique",
+      "nameExplicit": false,
+      "columns": ["slug"],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    }
+  ]
+}
