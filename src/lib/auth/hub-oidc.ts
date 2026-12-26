@@ -1,19 +1,31 @@
 import "server-only";
 import type { NextRequest } from "next/server";
-import { fetchWithRequestId } from "@chalmers-choir/logging";
-import * as oidc from "openid-client";
+import {
+  isLoginTransaction,
+  loginLifetimeMs,
+  type LoginTransaction,
+} from "@chalmers-choir/auth";
 
 import { adminActor } from "@/db/schema";
 import { serverDatabase } from "@/db/server";
 import { log } from "@/lib/log";
 
 import { adminReturnPath } from "./admin-return-path";
-import { isSessionToken, startSession } from "./credentials";
+import { authCookies, sessionCookie } from "./cookie-settings";
+import { startSession, credentialDigest } from "./credentials";
+import { consumeLogin, ensureLoginNotRevoked } from "./replay";
+import { hubClient } from "./hub-client";
 import { hubGrantsWebsiteAdmin } from "./hub-website-access";
 import { hubOidcSettings } from "./hub-oidc-settings";
-import { sessionCookie, siteUrl } from "./server";
 
-const callbackPath = "/api/admin/oidc/callback/";
+type WebsiteLogin = { transaction: LoginTransaction; returnTo: string };
+function isWebsiteLogin(value: unknown): value is WebsiteLogin {
+  if (!value || typeof value !== "object") return false;
+  const login = value as Partial<WebsiteLogin>;
+  return (
+    typeof login.returnTo === "string" && isLoginTransaction(login.transaction)
+  );
+}
 
 function loginProblem(hub: "failed" | "denied", returnTo = "/admin/") {
   const search = new URLSearchParams({ hub });
@@ -21,13 +33,7 @@ function loginProblem(hub: "failed" | "denied", returnTo = "/admin/") {
   return `/admin/login/?${search}`;
 }
 
-function transactionCookieName() {
-  return siteUrl().protocol === "https:"
-    ? "__Host-sangkor_oidc"
-    : "sangkor_oidc";
-}
-
-function redirect(location: string, transaction?: string) {
+function redirect(location: string, cookie?: string) {
   const response = new Response(null, {
     status: 303,
     headers: {
@@ -36,35 +42,8 @@ function redirect(location: string, transaction?: string) {
       "Referrer-Policy": "no-referrer",
     },
   });
-  if (transaction !== undefined) {
-    const secure = siteUrl().protocol === "https:" ? "; Secure" : "";
-    const maxAge = transaction ? 600 : 0;
-    response.headers.append(
-      "Set-Cookie",
-      `${transactionCookieName()}=${transaction}; Max-Age=${maxAge}; Path=/; HttpOnly; SameSite=Lax${secure}`,
-    );
-  }
+  if (cookie) response.headers.append("Set-Cookie", cookie);
   return response;
-}
-
-async function discoverHub(
-  settings: NonNullable<ReturnType<typeof hubOidcSettings>>,
-) {
-  const config = await oidc.discovery(
-    settings.url,
-    settings.clientId,
-    { token_endpoint_auth_method: "client_secret_basic" },
-    oidc.ClientSecretBasic(settings.clientSecret),
-    {
-      timeout: 10,
-      execute: [oidc.enableNonRepudiationChecks],
-      [oidc.customFetch]: fetchWithRequestId as oidc.CustomFetch,
-    },
-  );
-  if (config.serverMetadata().issuer !== settings.issuer) {
-    throw new Error("CSK Hub discovery issuer mismatch");
-  }
-  return config;
 }
 
 export async function beginHubSignIn(destination: unknown) {
@@ -79,92 +58,81 @@ export async function beginHubSignIn(destination: unknown) {
   }
 
   try {
-    const config = await discoverHub(settings);
-    const verifier = oidc.randomPKCECodeVerifier();
-    const state = oidc.randomState();
-    const nonce = oidc.randomNonce();
-    const authorization = oidc.buildAuthorizationUrl(config, {
-      redirect_uri: new URL(callbackPath, siteUrl()).href,
-      scope: "openid profile",
-      code_challenge: await oidc.calculatePKCECodeChallenge(verifier),
-      code_challenge_method: "S256",
-      state,
-      nonce,
-    });
-
-    const destination = Buffer.from(returnTo).toString("base64url");
+    const { authorization, transaction } = await hubClient(settings).begin();
+    const cookies = authCookies();
+    const signed = cookies.seal(
+      "login",
+      { transaction, returnTo },
+      transaction.startedAt,
+    );
     return redirect(
       authorization.href,
-      [verifier, state, nonce, destination].join("."),
+      cookies.set("login", signed, transaction.startedAt),
     );
-  } catch (error) {
-    log.error("auth.sign_in_failed", {
-      method: "hub",
-      reason: "start_failed",
-      err: error,
-    });
+  } catch {
+    log.warn("auth.sign_in_failed", { method: "hub", reason: "start_failed" });
     return redirect(loginProblem("failed", returnTo));
   }
 }
 
 export async function finishHubSignIn(request: NextRequest) {
   const settings = hubOidcSettings();
+  const cookies = authCookies();
+  const cleared = cookies.clear("login");
   if (!settings) {
     log.warn("auth.sign_in_failed", {
       method: "hub",
       reason: "not_configured",
     });
-    return redirect(loginProblem("failed"));
+    return redirect(loginProblem("failed"), cleared);
   }
-
-  const transaction = request.cookies.get(transactionCookieName())?.value;
-  const [verifier, state, nonce, destination, extra] =
-    transaction?.split(".") ?? [];
-  if (extra !== undefined || ![verifier, state, nonce].every(isSessionToken)) {
-    log.warn("auth.sign_in_failed", { method: "hub", reason: "expired" });
-    return redirect(loginProblem("failed"), "");
-  }
-
-  const returnTo = adminReturnPath(
-    Buffer.from(destination ?? "", "base64url").toString(),
+  const login = cookies.open(
+    "login",
+    cookies.read("login", request.headers.get("cookie")),
+    isWebsiteLogin,
   );
-  const callback = new URL(callbackPath, siteUrl());
-  callback.search = request.nextUrl.search;
-  if (callback.searchParams.get("state") !== state) {
+  if (!login) {
+    log.warn("auth.sign_in_failed", {
+      method: "hub",
+      reason: "expired_or_invalid",
+    });
+    return redirect(loginProblem("failed"), cleared);
+  }
+
+  const { transaction } = login.data;
+  const returnTo = adminReturnPath(login.data.returnTo);
+  if (request.nextUrl.searchParams.get("state") !== transaction.state) {
     log.warn("auth.sign_in_failed", {
       method: "hub",
       reason: "state_mismatch",
     });
-    return redirect(loginProblem("failed", returnTo), "");
+    return redirect(loginProblem("failed", returnTo), cleared);
   }
-  const hubError = callback.searchParams.get("error");
-  if (hubError !== null) {
+  if (request.nextUrl.searchParams.has("error")) {
+    try {
+      await consumeLogin(
+        serverDatabase(),
+        credentialDigest(transaction.state),
+        transaction.startedAt + loginLifetimeMs,
+      );
+    } catch {
+      // The signed transaction is still cleared, without exposing database errors.
+    }
     log.warn("auth.sign_in_failed", {
       method: "hub",
       reason: "refused_by_hub",
-      hubError: hubError.slice(0, 50),
     });
-    return redirect(loginProblem("failed", returnTo), "");
+    return redirect(loginProblem("failed", returnTo), cleared);
   }
 
   try {
-    const config = await discoverHub(settings);
-    const tokens = await oidc.authorizationCodeGrant(config, callback, {
-      pkceCodeVerifier: verifier,
-      expectedState: state,
-      expectedNonce: nonce,
-    });
-    const claims = tokens.claims();
-    if (!claims?.sub) throw new Error("Missing Hub subject");
-
-    const profile = await oidc.fetchUserInfo(
-      config,
-      tokens.access_token,
-      claims.sub,
+    const { identity, profile } = await hubClient(settings).finish(
+      request.nextUrl.search,
+      transaction,
     );
-    if (!hubGrantsWebsiteAdmin(profile)) {
+    if (!profile || !hubGrantsWebsiteAdmin(profile)) {
       log.audit("auth.sign_in_denied", { method: "hub" });
-      return redirect(loginProblem("denied", returnTo), "");
+      return redirect(loginProblem("denied", returnTo), cleared);
     }
 
     const displayName =
@@ -172,11 +140,12 @@ export async function finishHubSignIn(request: NextRequest) {
         ? profile.name.trim()
         : "CSK Hub";
     const session = await serverDatabase().transaction(async (tx) => {
+      await ensureLoginNotRevoked(tx, identity, transaction.startedAt);
       const [actor] = await tx
         .insert(adminActor)
         .values({
-          providerIssuer: claims.iss,
-          providerSubject: claims.sub,
+          providerIssuer: identity.issuer,
+          providerSubject: identity.subject,
           displayName,
         })
         .onConflictDoUpdate({
@@ -184,23 +153,26 @@ export async function finishHubSignIn(request: NextRequest) {
           set: { displayName },
         })
         .returning({ id: adminActor.id });
-      const started = await startSession(tx, actor.id, { hubAuthorized: true });
+      const started = await startSession(tx, actor.id, {
+        hubAuthorized: true,
+        hubSessionId: identity.sid,
+        hubLoginStartedAt: new Date(transaction.startedAt),
+      });
       return { ...started, actorId: actor.id };
     });
     log.audit("auth.signed_in", { method: "hub", actorId: session.actorId });
 
-    const response = redirect(returnTo, "");
+    const response = redirect(returnTo, cleared);
     response.headers.append(
       "Set-Cookie",
       sessionCookie(session.token, session.expiresAt),
     );
     return response;
-  } catch (error) {
-    log.error("auth.sign_in_failed", {
+  } catch {
+    log.warn("auth.sign_in_failed", {
       method: "hub",
       reason: "exchange_failed",
-      err: error,
     });
-    return redirect(loginProblem("failed", returnTo), "");
+    return redirect(loginProblem("failed", returnTo), cleared);
   }
 }

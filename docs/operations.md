@@ -70,6 +70,8 @@ Owners normally sign in through [CSK Hub](integrations.md#sign-in-with-csk-hub).
 
 Only someone with access to the container can issue a code. The log records each sign-in with its method, so `auth.signed_in` with `"method":"code"` should always match a known emergency.
 
+The deployment must configure a distinct `COOKIE_SECRET` before rolling out the shared auth package. Rotating it invalidates signed session and login cookies, including emergency sessions; use a fresh sign-in code afterwards.
+
 ### Revoke sessions
 
 `owner revoke-all-sessions` takes effect on the next request. Everyone who still has access signs in again. Use it when someone must lose access at once, after removing their role in Hub, or when a session may have leaked.

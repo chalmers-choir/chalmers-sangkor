@@ -31,7 +31,12 @@ export function createFeatureChecks(
 ): Check[] {
   const origin = env.APP_ORIGIN;
   const bookie = bookieOrigin(env.BOOKIE_URL);
-  const hub = env.OIDC_CLIENT_ID && env.OIDC_CLIENT_SECRET && env.OIDC_ISSUER;
+  const hub =
+    env.OIDC_CLIENT_ID &&
+    env.OIDC_CLIENT_SECRET &&
+    env.OIDC_ISSUER &&
+    env.COOKIE_SECRET;
+  const issuer = hub ? env.OIDC_ISSUER : undefined;
   return [
     {
       feature: "database",
@@ -45,8 +50,8 @@ export function createFeatureChecks(
     { feature: "storage", run: storageAnswers },
     {
       feature: "hub-sign-in",
-      run: hub
-        ? answers(`${hub}/.well-known/openid-configuration`, init)
+      run: issuer
+        ? answers(`${issuer}/.well-known/openid-configuration`, init)
         : undefined,
     },
     {

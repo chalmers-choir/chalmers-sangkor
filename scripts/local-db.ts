@@ -1,5 +1,12 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { mkdir, open, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  appendFile,
+  mkdir,
+  open,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { createServer } from "node:net";
 import { resolve, join } from "node:path";
 
@@ -177,6 +184,14 @@ try {
   operationLock = await open(join(root, "operation.lock"), "wx", 0o600);
   const state = await readState();
   if (action === "up" && state && (await isRunning(state))) {
+    await verify(state);
+    const settingsFile = join(root, "runtime.env");
+    const settings = await readFile(settingsFile, "utf8");
+    if (!/^COOKIE_SECRET=/m.test(settings))
+      await appendFile(
+        settingsFile,
+        `\nCOOKIE_SECRET=${randomBytes(32).toString("hex")}\n`,
+      );
     console.log(`Already running; application port ${state.appPort}.`);
   } else if (action === "up") {
     // Stopped containers have lost their data, which was in memory, and their ports.
@@ -224,7 +239,7 @@ try {
       });
       await writeFile(
         join(root, "runtime.env"),
-        `CHOIR_DISPOSABLE_DATABASE=true\nDATABASE_URL=postgres://choir:${password}@127.0.0.1:${databasePort}/choir\nCHOIR_DEV_SIGN_IN=true\nAPP_ORIGIN=http://127.0.0.1:${appPort}\nPORT=${appPort}\n` +
+        `CHOIR_DISPOSABLE_DATABASE=true\nDATABASE_URL=postgres://choir:${password}@127.0.0.1:${databasePort}/choir\nCHOIR_DEV_SIGN_IN=true\nCOOKIE_SECRET=${randomBytes(32).toString("hex")}\nAPP_ORIGIN=http://127.0.0.1:${appPort}\nPORT=${appPort}\n` +
           (await startStorage(storageContainer, token)),
         { mode: 0o600, flag: "wx" },
       );

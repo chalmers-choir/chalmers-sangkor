@@ -1,5 +1,6 @@
 // Shared by the server and the owner CLI, so it must not import server-only code.
-import { createHash, randomBytes, randomInt } from "node:crypto";
+import { randomInt } from "node:crypto";
+import { sessionDigest, sessionToken } from "@chalmers-choir/auth";
 import { eq } from "drizzle-orm";
 import type { PublicationDatabase } from "@/lib/publication/store";
 import { adminSession, adminSignInCode } from "@/db/schema";
@@ -13,26 +14,36 @@ export const sessionLifetimeMs = 8 * 60 * 60 * 1000;
 export const signInCodeLifetimeMs = 15 * 60 * 1000;
 
 /** Stored form of a session token or sign-in code. Raw values are never persisted. */
-export function credentialDigest(credential: string) {
-  return createHash("sha256").update(credential).digest("hex");
-}
+export const credentialDigest = sessionDigest;
 
-export function isSessionToken(value: string) {
-  return /^[A-Za-z0-9_-]{43}$/.test(value);
+export function isSessionToken(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{43}$/.test(value);
 }
 
 export async function startSession(
   db: Pick<PublicationDatabase, "insert">,
   actorId: string,
-  { hubAuthorized = false } = {},
+  {
+    hubAuthorized = false,
+    hubSessionId,
+    hubLoginStartedAt,
+  }: {
+    hubAuthorized?: boolean;
+    hubSessionId?: string;
+    hubLoginStartedAt?: Date;
+  } = {},
 ) {
-  const token = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + sessionLifetimeMs);
+  const token = sessionToken();
+  const createdAt = new Date();
+  const expiresAt = new Date(createdAt.getTime() + sessionLifetimeMs);
   await db.insert(adminSession).values({
     tokenDigest: credentialDigest(token),
     actorId,
     expiresAt,
+    createdAt,
     hubAuthorized,
+    hubSessionId,
+    hubLoginStartedAt,
   });
   return { token, expiresAt };
 }
