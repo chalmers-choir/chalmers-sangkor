@@ -9,7 +9,7 @@ import { choirContract } from "../../src/features/choirs/contract";
 import { originalHeroImage } from "../../src/features/front-page/seed";
 import { originalChoirImages } from "../../src/features/choirs/seed";
 import { mediaStore } from "../../src/features/media/store";
-import { privateStorage } from "../../src/features/media/storage";
+import { mediaStorage } from "../../src/features/media/storage";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 
@@ -42,7 +42,7 @@ test("repeated seed preserves edited units after their original images are retir
     });
     kk = await choir.publish("choir:kk", kk.version);
     kk = await choir.publish("choir:kk", kk.version);
-    const library = mediaStore(connection.db, privateStorage);
+    const library = mediaStore(connection.db, mediaStorage());
     for (const id of [originalHeroImage.id, originalChoirImages[0].id])
       expect((await library.remove(id)).removed).toBe(true);
     const seed = Bun.spawn(["bun", "scripts/seed.ts"], {
@@ -56,7 +56,7 @@ test("repeated seed preserves edited units after their original images are retir
     for (const id of [originalHeroImage.id, originalChoirImages[0].id]) {
       const retired = await library.pending(id);
       expect(retired.deletionPending).toBe(true);
-      expect(await privateStorage.get(retired.pathname)).toBeNull();
+      expect(retired.fileId).toBeNull();
     }
     const missingId = `choir:missing-${crypto.randomUUID()}`;
     await expect(

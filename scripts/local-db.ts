@@ -155,7 +155,7 @@ async function startStorage(container: string, token: string) {
   if (!node) throw new Error("Disposable Garage did not become ready.");
   await garage("layout", "assign", "-z", "dc1", "-c", "1G", node);
   await garage("layout", "apply", "--version", "1");
-  const bucket = "chalmers-sangkor";
+  const bucket = "chalmers-sangkor-local";
   const keyId = "GK" + randomBytes(12).toString("hex");
   const secret = randomBytes(32).toString("hex");
   await garage("bucket", "create", bucket);
@@ -239,7 +239,7 @@ try {
       });
       await writeFile(
         join(root, "runtime.env"),
-        `CHOIR_DISPOSABLE_DATABASE=true\nDATABASE_URL=postgres://choir:${password}@127.0.0.1:${databasePort}/choir\nCHOIR_DEV_SIGN_IN=true\nCOOKIE_SECRET=${randomBytes(32).toString("hex")}\nAPP_ORIGIN=http://127.0.0.1:${appPort}\nPORT=${appPort}\n` +
+        `CHOIR_DISPOSABLE_DATABASE=true\nENVIRONMENT=development\nDATABASE_URL=postgres://choir:${password}@127.0.0.1:${databasePort}/choir\nCHOIR_DEV_SIGN_IN=true\nCOOKIE_SECRET=${randomBytes(32).toString("hex")}\nAPP_ORIGIN=http://127.0.0.1:${appPort}\nPORT=${appPort}\n` +
           (await startStorage(storageContainer, token)),
         { mode: 0o600, flag: "wx" },
       );

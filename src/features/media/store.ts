@@ -1,5 +1,4 @@
 import { and, eq, or, sql, type SQLWrapper } from "drizzle-orm";
-import type { log as serverLog } from "@/lib/log";
 import sharp from "sharp";
 import { choirs } from "@/content/site";
 import { media, mediaVersions, publicationUnits } from "@/db/schema";
@@ -17,7 +16,8 @@ import {
 } from "./contract";
 import { imageDelivery } from "./delivery";
 import { hasImagePlacement } from "./placements";
-import type { ImageStorage } from "./storage";
+import type { Storage } from "@chalmers-choir/storage";
+import { managedImages } from "./storage";
 
 function editorial(value: unknown, required = true) {
   if (!required && value === undefined) return "";
@@ -36,7 +36,6 @@ function editorial(value: unknown, required = true) {
 const exposed = {
   // Retained tombstones still count: deleting an old original never renumbers choices.
   fileVersion: sql<number>`(select count(*)::integer from media_version as sibling where sibling.media_id = "media_version"."media_id" and (sibling.created_at, sibling.id) <= ("media_version"."created_at", "media_version"."id"))`,
-  deletionPending: mediaVersions.deletionPending,
   id: mediaVersions.id,
   mediaId: mediaVersions.mediaId,
   alt: mediaVersions.alt,
@@ -79,41 +78,24 @@ async function imageUsage(
   );
 }
 
-/** Legacy pending uploads remain recoverable while old tickets drain. */
-export function uploadPathname(id: string) {
-  return `uploads/${id}`;
-}
-
-/** `log` is passed in because Node.js, which runs the browser tests, can't load the logging package. */
-export function mediaStore(
-  db: PublicationDatabase,
-  storage: ImageStorage,
-  log: Pick<typeof serverLog, "warn" | "error"> = console,
-  retentionMs = 0,
-) {
+export function mediaStore(db: PublicationDatabase, objects: Storage) {
+  const files = managedImages(db, objects);
   const library = {
     async cleanup() {
-      const due = await db
-        .select({ id: mediaVersions.id })
-        .from(mediaVersions)
+      // Expired reservations have no file reference and are no longer completable.
+      await db
+        .update(mediaVersions)
+        .set({ deletionPending: true })
         .where(
           and(
             eq(mediaVersions.ready, false),
-            eq(mediaVersions.cleanupComplete, false),
-            sql`${mediaVersions.expiresAt} < now() - interval '30 minutes'`,
+            eq(mediaVersions.deletionPending, false),
+            sql`${mediaVersions.expiresAt} <= now()`,
           ),
-        )
-        .orderBy(mediaVersions.expiresAt)
-        .limit(25);
-      for (const { id } of due) {
-        try {
-          await library.remove(id);
-        } catch (error) {
-          log.error("media.cleanup_failed", { imageId: id, err: error });
-        }
-      }
-      return due.length;
+        );
+      return files.cleanup();
     },
+    check: files.check,
     async prepare(
       input: {
         alt: unknown;
@@ -139,12 +121,6 @@ export function mediaStore(
         );
       const id = identity?.id ?? crypto.randomUUID();
       let mediaId = identity?.mediaId ?? crypto.randomUUID();
-      const extension = {
-        "image/jpeg": "jpg",
-        "image/png": "png",
-        "image/webp": "webp",
-      }[contentType as (typeof imageTypes)[number]];
-      const pathname = `images/${id}.${extension}`;
       await db.transaction(async (tx) => {
         if (input.replaces !== undefined) {
           if (
@@ -170,7 +146,6 @@ export function mediaStore(
           .values({
             id,
             mediaId,
-            pathname,
             contentType: contentType as string,
             size: input.size as number,
             alt,
@@ -179,7 +154,7 @@ export function mediaStore(
           })
           .onConflictDoNothing();
       });
-      return { id, pathname };
+      return { id };
     },
     async pending(id: string) {
       if (!/^[a-f0-9-]{36}$/.test(id))
@@ -191,52 +166,27 @@ export function mediaStore(
       if (!row) throw new PublicationError("Bilden saknas.", 404);
       return row;
     },
-    async complete(id: string, pathname: string, upload?: Request) {
-      // The caller is an authorized owner, after uploading, or a server-side import.
-      // Lock before reading bytes so concurrent checks commit once.
-      await db.transaction(async (tx) => {
-        if (!/^[a-f0-9-]{36}$/.test(id))
-          throw new PublicationError("Ogiltig uppladdning.", 422);
-        const [row] = await tx
-          .select()
-          .from(mediaVersions)
-          .where(eq(mediaVersions.id, id))
-          .for("update");
-        if (!row || row.pathname !== pathname)
-          throw new PublicationError(
-            "Uppladdningen stämmer inte med beställningen.",
-            422,
-          );
-        // A late check must not bring a deleted image back.
-        if (row.deletionPending) return;
-        if (row.ready) return;
-        if (
-          upload &&
-          (row.expiresAt.getTime() <= Date.now() ||
-            upload.headers.has("content-encoding") ||
-            upload.headers.get("content-type") !== row.contentType ||
-            !upload.body)
-        )
-          throw new PublicationError("Ogiltig uppladdning.", 422);
-        // Prefer authenticated bytes, then recover a legacy staging object or a verified write.
-        // Without one (a server-side import), check the original where it already is.
-        const staged = upload
-          ? {
-              statusCode: 200,
-              stream: upload.body,
-              blob: { contentType: row.contentType },
-            }
-          : storage.put
-            ? await storage.get(uploadPathname(row.id))
-            : null;
-        const result =
-          staged?.statusCode === 200 ? staged : await storage.get(row.pathname);
-        if (!result || result.statusCode !== 200 || !result.stream)
-          throw new PublicationError(
-            "Originalet är inte tillgängligt ännu. Försök kontrollera igen.",
-            409,
-          );
-        const reader = result.stream.getReader();
+    async complete(id: string, upload?: Request) {
+      const row = await library.pending(id);
+      if (row.deletionPending)
+        throw new PublicationError("Bilden är borttagen.", 409);
+      if (row.ready) return;
+      if (!upload)
+        throw new PublicationError(
+          "Originalet är inte tillgängligt ännu. Ladda upp igen.",
+          409,
+        );
+      if (
+        row.expiresAt.getTime() <= Date.now() ||
+        upload.headers.has("content-encoding") ||
+        upload.headers.get("content-type") !== row.contentType ||
+        !upload.body
+      )
+        throw new PublicationError("Ogiltig uppladdning.", 422);
+      const { data, width, height } = await db.transaction(async (tx) => {
+        // Bound peak decode memory across concurrent application processes.
+        await tx.execute(sql`select pg_advisory_xact_lock(72162401)`);
+        const reader = upload.body!.getReader();
         const data = Buffer.alloc(row.size);
         let size = 0;
         try {
@@ -253,8 +203,6 @@ export function mediaStore(
         }
         if (size !== row.size)
           throw new PublicationError("Originalets storlek stämmer inte.", 422);
-        // Bound peak decode memory across concurrent application processes.
-        await tx.execute(sql`select pg_advisory_xact_lock(72162401)`);
         let width: number, height: number;
         try {
           const decoder = sharp(data, {
@@ -270,7 +218,6 @@ export function mediaStore(
           if (
             !actualType ||
             actualType !== row.contentType ||
-            result.blob.contentType !== row.contentType ||
             (metadata.pages ?? 1) !== 1 ||
             !metadata.width ||
             !metadata.height ||
@@ -288,34 +235,39 @@ export function mediaStore(
             422,
           );
         }
-        if (staged === result)
-          // Publish exactly the checked bytes; the upload URL can't reach this key.
-          await storage.put!(row.pathname, data, row.contentType);
-        await tx
-          .update(mediaVersions)
-          .set({ ready: true, width, height })
-          .where(eq(mediaVersions.id, id));
+        return { data, width, height };
       });
-      if (storage.put && storage.del)
-        await storage.del(uploadPathname(id)).catch((error: unknown) => {
-          // A leftover upload is never served; the next cleanup can retry.
-          log.warn("media.upload_not_deleted", { imageId: id, err: error });
+      // The shared package writes and verifies bytes before its attach transaction.
+      // A concurrent retry may have attached the same reservation already.
+      const alreadyCompleted = new Error("Upload already completed");
+      try {
+        await files.save(data, row.contentType, async (tx, fileId) => {
+          const [current] = await tx
+            .select()
+            .from(mediaVersions)
+            .where(eq(mediaVersions.id, id))
+            .for("update");
+          if (
+            !current ||
+            current.deletionPending ||
+            current.expiresAt.getTime() <= Date.now()
+          )
+            throw new PublicationError("Ogiltig uppladdning.", 422);
+          if (current.ready) throw alreadyCompleted;
+          await tx
+            .update(mediaVersions)
+            .set({ ready: true, fileId, width, height })
+            .where(eq(mediaVersions.id, id));
         });
+      } catch (error) {
+        if (error !== alreadyCompleted) throw error;
+      }
     },
     async list(): Promise<LibraryImage[]> {
       const rows = await db
         .select(exposed)
         .from(mediaVersions)
-        .where(
-          or(
-            eq(mediaVersions.ready, true),
-            and(
-              eq(mediaVersions.deletionPending, true),
-              eq(mediaVersions.cleanupComplete, false),
-              sql`${mediaVersions.expiresAt} <= now()`,
-            ),
-          ),
-        )
+        .where(eq(mediaVersions.ready, true))
         .orderBy(mediaVersions.createdAt);
       return Promise.all(
         rows.map(async (row) => ({
@@ -346,81 +298,37 @@ export function mediaStore(
         );
       return { ...row, usage: await imageUsage(db, id) };
     },
-    /**
-     * Makes the image unusable, then deletes its files. If storage fails, `removed` is false and the
-     * image stays in the library, so that the owner can try again.
-     */
     async remove(id: string) {
       if (!/^[a-f0-9-]{36}$/.test(id))
         throw new PublicationError("Bilden saknas.", 404);
-      await db.transaction(async (tx) => {
+      return db.transaction(async (tx) => {
         const [row] = await tx
           .select()
           .from(mediaVersions)
           .where(eq(mediaVersions.id, id))
           .for("update");
         if (!row) throw new PublicationError("Bilden saknas.", 404);
-        // Publication/save/import holds a share lock on this same version.
-        // Once the tombstone commits, no new reference or callback can revive it.
+        if (row.deletionPending) return { removed: true };
+        // Saved and published placements share-lock this row before attaching it.
         if ((await imageUsage(tx, id)).length)
           throw new PublicationError(
             "Bilden används i ett utkast eller en publicering. Byt bild där först.",
             409,
           );
-        if (
-          !row.ready &&
-          !row.deletionPending &&
-          row.expiresAt.getTime() > Date.now()
-        )
+        if (!row.ready && row.expiresAt.getTime() > Date.now())
           throw new PublicationError(
             "Uppladdningen pågår. Vänta tills den har löpt ut.",
             409,
           );
         await tx
           .update(mediaVersions)
-          .set({
-            ready: false,
-            deletionPending: true,
-            cleanupComplete: false,
-            // Once tombstoned the reservation expiry becomes the earliest safe purge time.
-            expiresAt: row.deletionPending
-              ? row.expiresAt
-              : new Date(Date.now() + (row.ready ? retentionMs : 0)),
-          })
+          .set({ ready: false, fileId: null, deletionPending: true })
           .where(eq(mediaVersions.id, id));
-      });
-      return db.transaction(async (tx) => {
-        // One attempt at a time, so that their results are saved in order.
-        const [row] = await tx
-          .select()
-          .from(mediaVersions)
-          .where(eq(mediaVersions.id, id))
-          .for("update");
-        if (!row?.deletionPending)
-          throw new PublicationError("Bilden kan inte tas bort.", 409);
-        if (row.expiresAt.getTime() > Date.now()) return { removed: true };
-        if (row.cleanupComplete) return { removed: true };
-        if ((await imageUsage(tx, id)).length)
-          throw new PublicationError("Bilden används.", 409);
-        let cleanupComplete = false;
-        try {
-          if (!storage.del) throw new Error("Storage cleanup unavailable");
-          await storage.del(row.pathname);
-          // The upload URL may still work, but it reaches only this key, which is never served.
-          await storage.del(uploadPathname(id));
-          cleanupComplete = true;
-        } catch (error) {
-          // Retain the server-owned key for an authorized retry.
-          log.error("media.not_deleted", { imageId: id, err: error });
-        }
-        await tx
-          .update(mediaVersions)
-          .set({ cleanupComplete })
-          .where(eq(mediaVersions.id, id));
-        return { removed: cleanupComplete };
+        if (row.fileId) await files.retire(tx, row.fileId);
+        return { removed: true };
       });
     },
-    ...imageDelivery(db, storage),
+    ...imageDelivery(db, files),
   };
   return library;
 }

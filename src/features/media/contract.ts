@@ -28,8 +28,6 @@ export function imageChoiceLabel(image: LibraryImage) {
 export type LibraryImage = {
   fileVersion?: number;
   usage?: ImageUsage[];
-  /** Deleted, but storage failed to remove the file. The owner can try again. */
-  deletionPending?: boolean;
   id: string;
   mediaId: string;
   alt: string;

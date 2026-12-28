@@ -1,3 +1,4 @@
+import { fixtureObjects, imageUpload } from "../support/media-upload";
 import { inArray } from "drizzle-orm";
 import { mediaVersions } from "../../src/db/schema";
 import { expect, test } from "bun:test";
@@ -10,23 +11,7 @@ test("only completed, decoded images enter the reusable library; completion retr
   const connection = createDatabase(process.env.DATABASE_URL!);
   const createdIds: string[] = [];
   const bytes = await readFile("scripts/media-import/christmas-concert.webp");
-  const blobs = new Map<string, Buffer>();
-  const storage = {
-    async get(path: string) {
-      const data = blobs.get(path);
-      return data
-        ? {
-            statusCode: 200 as const,
-            stream: new Blob([new Uint8Array(data)]).stream(),
-            blob: {
-              contentType: "image/webp",
-              size: data.length,
-              etag: '"test"',
-            },
-          }
-        : null;
-    },
-  };
+  const storage = fixtureObjects(connection.db);
   const library = mediaStore(connection.db, storage);
   try {
     const pending = await library.prepare({
@@ -39,10 +24,9 @@ test("only completed, decoded images enter the reusable library; completion retr
     expect(
       (await library.list()).some((image) => image.id === pending.id),
     ).toBe(false);
-    blobs.set(pending.pathname, bytes);
     await Promise.all([
-      library.complete(pending.id, pending.pathname),
-      library.complete(pending.id, pending.pathname),
+      library.complete(pending.id, imageUpload(bytes)),
+      library.complete(pending.id, imageUpload(bytes)),
     ]);
     const images = (await library.list()).filter(
       (image) => image.id === pending.id,
@@ -55,15 +39,14 @@ test("only completed, decoded images enter the reusable library; completion retr
       height: 683,
       contentType: "image/webp",
     });
-    expect(JSON.stringify(images)).not.toContain(pending.pathname);
-    await expect(
-      library.complete(pending.id, "other-object"),
-    ).rejects.toThrow();
+    expect(JSON.stringify(images)).not.toContain("fileId");
+    await library.complete(pending.id);
   } finally {
     if (createdIds.length)
       await connection.db
         .delete(mediaVersions)
         .where(inArray(mediaVersions.id, createdIds));
+    await storage.dispose();
     await connection.close();
   }
 });
@@ -72,15 +55,8 @@ test("malformed bytes, claimed types and oversize images never become selectable
   const connection = createDatabase(process.env.DATABASE_URL!);
   const createdIds: string[] = [];
   let bytes = Buffer.from("not an image");
-  const library = mediaStore(connection.db, {
-    async get() {
-      return {
-        statusCode: 200,
-        stream: new Blob([new Uint8Array(bytes)]).stream(),
-        blob: { contentType: "image/webp", etag: "test" },
-      };
-    },
-  });
+  const storage = fixtureObjects(connection.db);
+  const library = mediaStore(connection.db, storage);
   try {
     const pending = await library.prepare({
       alt: "En bild",
@@ -90,7 +66,7 @@ test("malformed bytes, claimed types and oversize images never become selectable
     });
     createdIds.push(pending.id);
     await expect(
-      library.complete(pending.id, pending.pathname),
+      library.complete(pending.id, imageUpload(bytes)),
     ).rejects.toThrow("avkodas");
     expect(
       (await library.list()).some((image) => image.id === pending.id),
@@ -113,13 +89,14 @@ test("malformed bytes, claimed types and oversize images never become selectable
     ).rejects.toThrow();
     bytes = Buffer.alloc(20);
     await expect(
-      library.complete(pending.id, pending.pathname),
+      library.complete(pending.id, imageUpload(bytes)),
     ).rejects.toThrow("stor");
   } finally {
     if (createdIds.length)
       await connection.db
         .delete(mediaVersions)
         .where(inArray(mediaVersions.id, createdIds));
+    await storage.dispose();
     await connection.close();
   }
 });
@@ -133,16 +110,8 @@ test("draft bytes are owner-only; hiding a unit revokes current delivery without
   const connection = createDatabase(process.env.DATABASE_URL!);
   const createdIds: string[] = [];
   const bytes = await readFile("scripts/media-import/christmas-concert.webp");
-  const library = mediaStore(connection.db, {
-    async get(_path, etag) {
-      return {
-        statusCode: etag === '"test"' ? 304 : 200,
-        stream:
-          etag === '"test"' ? null : new Blob([new Uint8Array(bytes)]).stream(),
-        blob: { contentType: "image/webp", etag: '"test"' },
-      };
-    },
-  });
+  const storage = fixtureObjects(connection.db);
+  const library = mediaStore(connection.db, storage);
   try {
     async function image() {
       const pending = await library.prepare({
@@ -152,7 +121,7 @@ test("draft bytes are owner-only; hiding a unit revokes current delivery without
         size: bytes.length,
       });
       createdIds.push(pending.id);
-      await library.complete(pending.id, pending.pathname);
+      await library.complete(pending.id, imageUpload(bytes));
       return pending.id;
     }
     const first = await image(),
@@ -176,18 +145,18 @@ test("draft bytes are owner-only; hiding a unit revokes current delivery without
       credit: "Ny fotograf",
     });
     expect(await library.delivery(second, false)).toBeNull();
-    expect((await library.delivery(second, true))?.statusCode).toBe(200);
-    expect(await library.delivery(second, false, '"test"')).toBeNull();
+    const preview = await library.delivery(second, true);
+    expect(preview?.statusCode).toBe(200);
+    const etag = preview!.blob.etag;
+    expect(await library.delivery(second, false, etag)).toBeNull();
     state = await store.publish(id, state.version);
-    expect((await library.delivery(second, false, '"test"'))?.statusCode).toBe(
-      304,
-    );
+    expect((await library.delivery(second, false, etag))?.statusCode).toBe(304);
     expect(await library.delivery(first, false)).toBeNull();
     state = await store.visibility(id, state.version, true);
     expect(state.working.image).toBe(`/media/${second}/`);
     expect(state.current?.credit).toBe("Ny fotograf");
     expect(await library.delivery(first, false)).toBeNull();
-    expect(await library.delivery(second, false, '"test"')).toBeNull();
+    expect(await library.delivery(second, false, etag)).toBeNull();
     await expect(
       store.save(id, state.version, {
         ...state.working,
@@ -199,6 +168,7 @@ test("draft bytes are owner-only; hiding a unit revokes current delivery without
       await connection.db
         .delete(mediaVersions)
         .where(inArray(mediaVersions.id, createdIds));
+    await storage.dispose();
     await connection.close();
   }
 });
@@ -207,14 +177,12 @@ test("a transient storage failure can be recovered without a duplicate entry; un
   const connection = createDatabase(process.env.DATABASE_URL!);
   const bytes = await readFile("scripts/media-import/christmas-concert.webp");
   let unavailable = true;
+  const storage = fixtureObjects(connection.db);
   const library = mediaStore(connection.db, {
-    async get() {
+    ...storage,
+    async write(...args) {
       if (unavailable) throw new Error("Temporary storage outage");
-      return {
-        statusCode: 200,
-        stream: new Blob([new Uint8Array(bytes)]).stream(),
-        blob: { contentType: "image/webp", etag: '"recovered"' },
-      };
+      return storage.write(...args);
     },
   });
   const pending = await library.prepare({
@@ -225,13 +193,13 @@ test("a transient storage failure can be recovered without a duplicate entry; un
   });
   try {
     await expect(
-      library.complete(pending.id, pending.pathname),
+      library.complete(pending.id, imageUpload(bytes)),
     ).rejects.toThrow("outage");
     expect(
       (await library.list()).some((image) => image.id === pending.id),
     ).toBe(false);
     unavailable = false;
-    await library.complete(pending.id, pending.pathname);
+    await library.complete(pending.id, imageUpload(bytes));
     const first = (await library.list()).find(
       (image) => image.id === pending.id,
     )!;
@@ -247,7 +215,7 @@ test("a transient storage failure can be recovered without a duplicate entry; un
         credit: "Invented attribution",
       }),
     ).rejects.toThrow("ändrats");
-    await library.complete(pending.id, pending.pathname);
+    await library.complete(pending.id, imageUpload(bytes));
     expect(
       (await library.list()).find((image) => image.id === pending.id),
     ).toEqual(edited);
@@ -255,6 +223,7 @@ test("a transient storage failure can be recovered without a duplicate entry; un
     await connection.db
       .delete(mediaVersions)
       .where(inArray(mediaVersions.id, [pending.id]));
+    await storage.dispose();
     await connection.close();
   }
 });

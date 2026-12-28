@@ -3,6 +3,7 @@ import { createDatabase } from "../src/db/client";
 import {
   bookieFeedSnapshots,
   mediaVersions,
+  storedFiles,
   publicationUnits,
 } from "../src/db/schema";
 
@@ -16,6 +17,7 @@ try {
   await db.execute(sql`select 1`);
   await db.select().from(publicationUnits).limit(1);
   await db.select().from(mediaVersions).limit(1);
+  await db.select().from(storedFiles).limit(1);
   const snapshots = await db.select().from(bookieFeedSnapshots);
   console.log("Postgres connection and migrated Drizzle tables are healthy.");
   for (const { origin, syncedAt } of snapshots)

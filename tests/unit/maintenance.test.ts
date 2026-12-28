@@ -95,17 +95,24 @@ test("closing simple input at confirmation exits safely", () => {
 test("startup requires storage and rejects malformed optional settings", () => {
   const env = {
     DATABASE_URL: "postgres://localhost/site",
-    APP_ORIGIN: "https://site.example",
+    APP_ORIGIN: "https://staging.chalmerssangkor.se",
+    ENVIRONMENT: "staging",
     COOKIE_SECRET: "c".repeat(32),
-    S3_ENDPOINT: "https://s3.example",
+    S3_ENDPOINT: "https://staging-s3.chalmerssangkor.se",
     S3_REGION: "garage",
-    S3_BUCKET: "site",
+    S3_BUCKET: "chalmers-sangkor",
     S3_ACCESS_KEY_ID: "id",
     S3_SECRET_ACCESS_KEY: "private",
   };
   expect(startupReport(env).join("\n")).toContain("✗ Concerts from Bookie");
   expect(startupReport(env).join("\n")).not.toContain("private");
   expect(() => startupReport({ ...env, S3_BUCKET: "" })).toThrow("S3_BUCKET");
+  expect(() => startupReport({ ...env, S3_BUCKET: "bookie" })).toThrow(
+    "S3_BUCKET",
+  );
+  expect(featureReport({ ...env, S3_BUCKET: "bookie" })).toContain(
+    "invalid storage binding",
+  );
   expect(() => startupReport({ ...env, COOKIE_SECRET: "" })).toThrow(
     "COOKIE_SECRET",
   );

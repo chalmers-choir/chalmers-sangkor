@@ -110,7 +110,15 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
     setPending(true);
     setError("");
     try {
-      await changeImage({ operation: "recover", id });
+      const checked = await fetch("/api/admin/media/upload/" + id + "/", {
+        method: "PUT",
+        redirect: "error",
+        credentials: "same-origin",
+        body: file,
+        headers: { "Content-Type": file?.type ?? "" },
+      });
+      if (!checked.ok)
+        throw new Error("Uppladdningen kunde inte slutföras. Ladda upp igen.");
       await refreshLibrary();
       finishUpload();
     } catch (error) {
@@ -188,10 +196,6 @@ export function ImageLibrary({ initial }: { initial: LibraryImage[] }) {
               );
               setLibraryMessage("Bilden är borttagen.");
             }}
-            onRemovalFailed={async () => {
-              setLibraryMessage("");
-              await refreshLibrary();
-            }}
             onReplace={() => {
               setReplaces(image.id);
               setAlt(image.alt);
@@ -232,13 +236,11 @@ function ImageMetadata({
   image,
   onSaved,
   onRemoved,
-  onRemovalFailed,
   onReplace,
 }: {
   image: LibraryImage;
   onSaved: (next: LibraryImage) => void;
   onRemoved: () => void;
-  onRemovalFailed: () => Promise<void>;
   onReplace: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -272,9 +274,9 @@ function ImageMetadata({
     }
   }
 
-  // The first click asks for confirmation; a failed deletion retries at once.
+  // The first click asks for confirmation.
   async function remove() {
-    if (!image.deletionPending && !confirmRemoval) {
+    if (!confirmRemoval) {
       setConfirmRemoval(true);
       return;
     }
@@ -282,13 +284,8 @@ function ImageMetadata({
     setPending(true);
     setMessage("");
     try {
-      const result = await changeImage({ operation: "remove", id: image.id });
-      if (result.removed) {
-        onRemoved();
-        return;
-      }
-      setMessage("Bildfilen kunde inte tas bort. Försök igen om en stund.");
-      await onRemovalFailed();
+      await changeImage({ operation: "remove", id: image.id });
+      onRemoved();
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "Kunde inte ta bort bilden.",
@@ -305,24 +302,17 @@ function ImageMetadata({
       className="overflow-hidden rounded-xl border border-[#e0e5dc] bg-white"
     >
       <div>
-        {!image.deletionPending && (
-          <Image
-            className="aspect-[4/3] w-full object-cover"
-            src={imageAddress(image.id, true)}
-            alt=""
-            width={96}
-            height={64}
-            unoptimized
-          />
-        )}
+        <Image
+          className="aspect-[4/3] w-full object-cover"
+          src={imageAddress(image.id, true)}
+          alt=""
+          width={96}
+          height={64}
+          unoptimized
+        />
       </div>
       <div className="flex items-center gap-2 p-3">
-        <div className="min-w-0 flex-1 text-sm">
-          {image.alt}
-          {image.deletionPending && (
-            <p className="text-muted-foreground">Borttagningen misslyckades</p>
-          )}
-        </div>
+        <div className="min-w-0 flex-1 text-sm">{image.alt}</div>
         <div>
           <Dialog
             open={open}
@@ -357,25 +347,21 @@ function ImageMetadata({
                   void save();
                 }}
               >
-                {!image.deletionPending && (
-                  <Image
-                    className="w-full rounded-lg"
-                    src={imageAddress(image.id, true)}
-                    alt={image.alt}
-                    width={360}
-                    height={240}
-                    unoptimized
-                  />
-                )}
+                <Image
+                  className="w-full rounded-lg"
+                  src={imageAddress(image.id, true)}
+                  alt={image.alt}
+                  width={360}
+                  height={240}
+                  unoptimized
+                />
                 <div className="space-y-1 text-sm">
                   <p className="font-medium">
-                    {image.deletionPending
-                      ? "Borttagningen misslyckades"
-                      : `Bildversion ${image.fileVersion ?? 1}`}
+                    {`Bildversion ${image.fileVersion ?? 1}`}
                   </p>
                   <p className="text-muted-foreground">
-                    {image.width} × {image.height} px · {image.contentType}
-                    {!image.deletionPending && " · Originalet behålls"}
+                    {image.width} × {image.height} px · {image.contentType}·
+                    Originalet behålls
                   </p>
                 </div>
 
@@ -396,10 +382,7 @@ function ImageMetadata({
                   </p>
                 )}
 
-                <fieldset
-                  disabled={pending || image.deletionPending}
-                  className="space-y-4"
-                >
+                <fieldset disabled={pending} className="space-y-4">
                   <legend className="sr-only">Bilduppgifter</legend>
                   <Field>
                     <FieldLabel htmlFor={`alt-${image.id}`}>
@@ -443,12 +426,6 @@ function ImageMetadata({
 
                 {!inUse && (
                   <div className="space-y-2 border-t pt-4">
-                    {image.deletionPending && (
-                      <p className="text-sm">
-                        Bilden kan inte längre användas, men filen finns kvar i
-                        lagringen.
-                      </p>
-                    )}
                     {confirmRemoval && (
                       <p className="text-sm">
                         Ta bort bilden permanent? Det går inte att ångra.
@@ -461,11 +438,9 @@ function ImageMetadata({
                         disabled={pending}
                         onClick={remove}
                       >
-                        {image.deletionPending
-                          ? "Försök ta bort igen"
-                          : confirmRemoval
-                            ? "Ja, ta bort bilden"
-                            : "Ta bort bilden"}
+                        {confirmRemoval
+                          ? "Ja, ta bort bilden"
+                          : "Ta bort bilden"}
                       </Button>
                       {confirmRemoval && (
                         <Button

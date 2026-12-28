@@ -33,7 +33,7 @@ export function ImageSelect({
   /** Shows the chosen image under the list. */
   preview?: boolean;
 }) {
-  const choices = images.filter((image) => !image.deletionPending);
+  const choices = images;
 
   return (
     <Field>
@@ -47,6 +47,9 @@ export function ImageSelect({
       >
         {noneLabel !== undefined && (
           <NativeSelectOption value="">{noneLabel}</NativeSelectOption>
+        )}
+        {value.startsWith("/images/") && (
+          <NativeSelectOption value={value}>Standardbild</NativeSelectOption>
         )}
         {choices.map((image) => (
           <NativeSelectOption key={image.id} value={imageAddress(image.id)}>
