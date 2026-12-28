@@ -3,6 +3,8 @@ import sharp from "sharp";
 import { randomBytes, createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { eq } from "drizzle-orm";
+import { mediaVersions } from "../../src/db/schema";
+import { StorageError } from "@chalmers-choir/storage";
 import { createDatabase } from "../../src/db/client";
 
 import type { ChoirContent } from "../../src/features/choirs/contract";
@@ -12,8 +14,8 @@ import {
   imageAddress,
   type LibraryImage,
 } from "../../src/features/media/contract";
-import { privateStorage } from "../../src/features/media/storage";
-import { mediaStore, uploadPathname } from "../../src/features/media/store";
+import { mediaStorage } from "../../src/features/media/storage";
+import { mediaStore } from "../../src/features/media/store";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 import { contentActions } from "../support/content-actions";
@@ -42,10 +44,24 @@ async function post(path: string, body: unknown, cookie = "", origin = base) {
 }
 
 async function stored(pathname: string) {
-  const object = await privateStorage.get(pathname);
-  return object?.stream
-    ? Buffer.from(await new Response(object.stream).arrayBuffer())
-    : null;
+  try {
+    return Buffer.from(await mediaStorage().read(pathname));
+  } catch (error) {
+    if (error instanceof StorageError && error.kind === "missing") return null;
+    throw error;
+  }
+}
+async function filePath(id: string) {
+  const connection = createDatabase(process.env.DATABASE_URL!);
+  try {
+    const [row] = await connection.db
+      .select({ fileId: mediaVersions.fileId })
+      .from(mediaVersions)
+      .where(eq(mediaVersions.id, id));
+    return row?.fileId ? "files/" + row.fileId : null;
+  } finally {
+    await connection.close();
+  }
 }
 test("media reads, writes and upload reservations reject anonymous/forged sessions before touching storage", async () => {
   const response = await fetch(base + "/api/admin/media/");
@@ -85,7 +101,6 @@ test("owner uploads above 10 MiB go through the owner API and publish only check
   expect(preparedResponse.status).toBe(200);
   const prepared = await preparedResponse.json();
   expect(Object.keys(prepared)).toEqual(["id"]);
-  const pathname = "images/" + prepared.id + ".png";
   const uploadUrl = base + "/api/admin/media/upload/" + prepared.id + "/";
   const headers = { Cookie: cookie, Origin: base, "Content-Type": "image/png" };
   expect((await fetch(uploadUrl, { method: "PUT" })).status).toBe(401);
@@ -106,7 +121,7 @@ test("owner uploads above 10 MiB go through the owner API and publish only check
       })
     ).status,
   );
-  expect(await stored(pathname)).toBeNull();
+  expect(await filePath(prepared.id)).toBeNull();
   expect(
     (
       await fetch(base + "/api/admin/media/" + prepared.id + "/", {
@@ -125,8 +140,9 @@ test("owner uploads above 10 MiB go through the owner API and publish only check
   expect((await post("/api/admin/media/", check)).status).toBe(401);
   for (let attempt = 0; attempt < 2; attempt++)
     expect((await post("/api/admin/media/", check, cookie)).status).toBe(200);
+  const pathname = (await filePath(prepared.id))!;
+  expect(pathname).toStartWith("files/");
   expect(await stored(pathname)).toEqual(bytes);
-  expect(await stored(uploadPathname(prepared.id))).toBeNull();
   // Reusing the upload URL later can't change what was checked and published.
   await fetch(uploadUrl, {
     method: "PUT",
@@ -141,7 +157,6 @@ test("owner uploads above 10 MiB go through the owner API and publish only check
     images.filter((image: { id: string }) => image.id === prepared.id),
   ).toHaveLength(1);
   expect(JSON.stringify(images)).not.toContain(process.env.S3_ENDPOINT!);
-  expect(JSON.stringify(images)).not.toContain(uploadPathname(prepared.id));
   expect(JSON.stringify(images)).not.toContain(pathname);
   const preview = await fetch(base + `/api/admin/media/${prepared.id}/`, {
     headers: { Cookie: cookie },
@@ -220,7 +235,7 @@ test("owner uploads above 10 MiB go through the owner API and publish only check
   }
 });
 
-test("owner deliberately creates a library version; deletion queues until upload expiry and late uploads never resurrect it", async () => {
+test("owner deliberately creates a library version; removal retains private bytes and late uploads never resurrect it", async () => {
   const cookie = await login();
   const bytes = await readFile("scripts/media-import/christmas-concert.webp");
   const input = {
@@ -276,13 +291,14 @@ test("owner deliberately creates a library version; deletion queues until upload
       )
     ).status,
   ).toBe(403);
+  const nextPath = (await filePath(next.id))!;
   const removed = await post(
     "/api/admin/media/",
     { operation: "remove", id: next.id },
     cookie,
   );
   expect(await removed.json()).toEqual({ removed: true });
-  expect(await stored("images/" + next.id + ".webp")).toEqual(bytes);
+  expect(await stored(nextPath)).toEqual(bytes);
   expect(
     (
       await fetch(base + `/api/admin/media/${next.id}/`, {
@@ -310,7 +326,7 @@ test("owner deliberately creates a library version; deletion queues until upload
       )
     ).status,
   ).toBe(409);
-  expect(await stored("images/" + next.id + ".webp")).toEqual(bytes);
+  expect(await stored(nextPath)).toEqual(bytes);
   expect(
     (
       await fetch(base + `/api/admin/media/${next.id}/`, {
@@ -362,15 +378,21 @@ async function fixtureImage(
     contentType: "image/webp",
     size: bytes.length,
   });
-  await privateStorage.put(prepared.pathname, bytes, "image/webp");
-  await library.complete(prepared.id, prepared.pathname);
+  await library.complete(
+    prepared.id,
+    new Request("http://localhost", {
+      method: "PUT",
+      headers: { "content-type": "image/webp" },
+      body: new Uint8Array(bytes),
+    }),
+  );
   return prepared;
 }
 
 test("all four image save paths capture library attribution and keep it on unchanged selections", async () => {
   const cookie = await login();
   const connection = createDatabase(process.env.DATABASE_URL!);
-  const library = mediaStore(connection.db, privateStorage);
+  const library = mediaStore(connection.db, mediaStorage());
   try {
     const label = { alt: "Ny vald bild", credit: "Fotograf vid val" };
     const image = await fixtureImage(library, label.alt, label.credit);
@@ -474,7 +496,7 @@ test("all four image save paths capture library attribution and keep it on uncha
 test("conductor-only placements retain images and grant delivery only when published", async () => {
   const cookie = await login();
   const connection = createDatabase(process.env.DATABASE_URL!);
-  const library = mediaStore(connection.db, privateStorage);
+  const library = mediaStore(connection.db, mediaStorage());
   const unit = "choirs/kk";
   const read = () => readDraft<ChoirContent>(unit, cookie);
 
@@ -591,10 +613,11 @@ test("conductor-only placements retain images and grant delivery only when publi
     expect((await fetch(base + conductorImage)).status).toBe(404);
     expect(await library.publicImageIds()).not.toContain(conductor.id);
 
+    const conductorPath = (await filePath(conductor.id))!;
     const removal = await remove();
     expect(removal.status).toBe(200);
     expect(await removal.json()).toEqual({ removed: true });
-    expect(await stored(conductor.pathname)).not.toBeNull();
+    expect(await stored(conductorPath)).not.toBeNull();
   } finally {
     await connection.close();
   }

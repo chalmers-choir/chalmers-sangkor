@@ -27,7 +27,7 @@ export async function PUT(
         { status: 413 },
       );
     else {
-      await store.complete(id, row.pathname, request);
+      await store.complete(id, request);
       log.info("media.uploaded", { imageId: id, actorId });
       response = Response.json({ ready: true });
     }

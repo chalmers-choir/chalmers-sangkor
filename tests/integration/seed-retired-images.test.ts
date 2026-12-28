@@ -7,9 +7,12 @@ import {
 } from "../../src/features/front-page/contract";
 import { choirContract } from "../../src/features/choirs/contract";
 import { originalHeroImage } from "../../src/features/front-page/seed";
-import { originalChoirImages } from "../../src/features/choirs/seed";
+import {
+  originalChoirImages,
+  originalChoirs,
+} from "../../src/features/choirs/seed";
 import { mediaStore } from "../../src/features/media/store";
-import { privateStorage } from "../../src/features/media/storage";
+import { mediaStorage } from "../../src/features/media/storage";
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 
@@ -25,6 +28,19 @@ test("repeated seed preserves edited units after their original images are retir
       frontPageContract,
     );
     const choir = publicationStore(connection.db, "choir", choirContract);
+    // Each initial choir points to its own image and the library uses its own caption.
+    const library = mediaStore(connection.db, mediaStorage());
+    const images = await library.list();
+    for (const initial of originalChoirs) {
+      const saved = await choir.read("choir:" + initial.id);
+      const image = originalChoirImages.find(
+        (image) => image.choirId === initial.id,
+      )!;
+      expect(saved.current?.image).toBe(`/media/${image.id}/`);
+      expect(images.find((entry) => entry.id === image.id)?.alt).toBe(
+        initial.content.alt,
+      );
+    }
     const replacement = `/media/${originalChoirImages[1].id}/`;
     let hero = await front.read(frontPageId);
     hero = await front.save(frontPageId, hero.version, {
@@ -42,7 +58,6 @@ test("repeated seed preserves edited units after their original images are retir
     });
     kk = await choir.publish("choir:kk", kk.version);
     kk = await choir.publish("choir:kk", kk.version);
-    const library = mediaStore(connection.db, privateStorage);
     for (const id of [originalHeroImage.id, originalChoirImages[0].id])
       expect((await library.remove(id)).removed).toBe(true);
     const seed = Bun.spawn(["bun", "scripts/seed.ts"], {
@@ -56,7 +71,7 @@ test("repeated seed preserves edited units after their original images are retir
     for (const id of [originalHeroImage.id, originalChoirImages[0].id]) {
       const retired = await library.pending(id);
       expect(retired.deletionPending).toBe(true);
-      expect(await privateStorage.get(retired.pathname)).toBeNull();
+      expect(retired.fileId).toBeNull();
     }
     const missingId = `choir:missing-${crypto.randomUUID()}`;
     await expect(

@@ -19,20 +19,17 @@ export async function register() {
   logStop(log);
   if (process.env.NODE_ENV !== "production") return;
   const { mediaStore } = await import("./features/media/store");
-  const { privateStorage } = await import("./features/media/storage");
   const { serverDatabase } = await import("./db/server");
   let running = false;
   setInterval(async () => {
     if (running) return;
     running = true;
     try {
-      const count = await mediaStore(
+      const result = await mediaStore(
         serverDatabase(),
-        privateStorage,
-        log,
-        90 * 86400000,
+        mediaStorage(),
       ).cleanup();
-      if (count) log.info("media.cleanup", { count });
+      if (result.deleted || result.failed) log.info("media.cleanup", result);
     } catch (error) {
       log.error("media.cleanup_failed", { err: error });
     } finally {

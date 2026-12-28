@@ -21,7 +21,7 @@ The site refuses to start if a required setting is missing or any setting is mal
 
 **Database.** Migrations run before the site starts, as a one-shot container from the same image with `bun run db:migrate` and a `DATABASE_URL` whose role owns the schema. The site itself never migrates or seeds.
 
-**Storage.** Keep the bucket private. Configure all five S3 settings, including region garage. Allow only the site's scoped key. Before switching, stop new reservations on the old version, drain the ten-minute tickets and reconcile pending uploads. Keep CORS and public S3 routing until other consumers also drain. Verify paired restore retention fits 90 days, then monitor media.cleanup_failed and media.not_deleted. Check delivery through the owner and public APIs after publishing a test image.
+**Storage.** Keep the bucket private. Configure all five S3 settings, including region garage. Allow only the site's scoped key. Verify paired restore retention fits 90 days, then monitor the shared storage feature checks and cleanup results. Stop the old application before an incompatible schema migration. Check delivery through the owner and public APIs after publishing a test image.
 
 ## First setup
 
@@ -32,7 +32,7 @@ bun cli.ts owner create you@example.com --yes
 bun cli.ts owner sign-in-code you@example.com --yes
 ```
 
-Sign in at `/admin/` and choose **Importera och publicera** on the overview. It imports the initial texts and photos and keeps anything already edited. `bun cli.ts db seed --yes` does the same from the console; clear the cache afterwards. Shared dev runs the same import as `bun run db:seed:demo`, the name every app uses there.
+Sign in at `/admin/` and choose **Importera och publicera** on the overview. It imports the initial texts and photos and keeps anything already edited. `bun cli.ts db seed --yes` does the same from the console; clear the cache afterwards. Shared dev runs the same import as `bun run db:seed:demo`, using the scoped development bucket from the reset migration container.
 
 ## Maintenance menu
 
@@ -97,9 +97,8 @@ The app logs one JSON object per line to standard output, in the [format all CSK
 | `content.refresh_failed`                    | The change is saved, but public pages may show the old version. Refresh from the editor                     |
 | `auth.sign_in_denied`                       | For `hub`, the user lacks the website role. For `code`, it was wrong, used or expired.                      |
 | `banner.not_read`                           | Check the database                                                                                          |
-| `media.not_deleted`                         | Check the bucket, then choose **Försök ta bort igen** in the image library                                  |
 | `statistics.not_read`                       | Read the error. 401 or 403 means that `POSTHOG_API_KEY` or `POSTHOG_PROJECT_ID` is wrong or the key is gone |
-| `media.operation_failed`                    | Check the bucket, its key and CORS                                                                          |
+| `media.operation_failed`                    | Check the bucket and its key                                                                                |
 
 Sign-ins, and changes to pages and images, are logged with IDs only, such as `content.published` and `media.uploaded`.
 

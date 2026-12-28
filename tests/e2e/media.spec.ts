@@ -1,8 +1,5 @@
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { createDatabase } from "../../src/db/client";
-import { mediaVersions } from "../../src/db/schema";
-import { eq } from "drizzle-orm";
 import { execFileSync } from "node:child_process";
 function libraryImage(alt: string, credit: string) {
   return execFileSync(
@@ -197,31 +194,6 @@ test("owner chooses replacement deliberately, sees usage protection and deletes 
       () => document.documentElement.scrollWidth > innerWidth,
     ),
   ).toBe(false);
-});
-
-test("a deletion that storage could not finish can be tried again", async ({
-  page,
-}, info) => {
-  const id = libraryImage(`Misslyckad borttagning ${info.project.name}`, "");
-  const database = createDatabase(process.env.DATABASE_URL!);
-  try {
-    await database.db
-      .update(mediaVersions)
-      .set({ ready: false, deletionPending: true, expiresAt: new Date(0) })
-      .where(eq(mediaVersions.id, id));
-  } finally {
-    await database.close();
-  }
-
-  await page.goto("/admin/login/");
-  await signIn(page);
-  await (await adminNavigationLink(page, "Bilder")).click();
-  const image = page.locator(`[data-image-id="${id}"]`);
-  await expect(image).toContainText("Borttagningen misslyckades");
-  await image.getByRole("button", { name: /Redigera/ }).click();
-  await page.getByRole("button", { name: "Försök ta bort igen" }).click();
-  await expect(page.getByRole("status")).toContainText("Bilden är borttagen.");
-  await expect(image).toHaveCount(0);
 });
 
 test("owner uploads a file from the library through the same-origin API", async ({

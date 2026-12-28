@@ -241,7 +241,7 @@ export function RichTextImageDialog({
       >
         {open && (
           <ImageChoice
-            images={images.filter((image) => !image.deletionPending)}
+            images={images}
             initial={initial}
             onConfirm={onConfirm}
             onCancel={() => onOpenChange(false)}

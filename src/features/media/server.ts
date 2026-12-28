@@ -8,10 +8,10 @@ import {
 } from "@/lib/auth/server";
 import { log } from "@/lib/log";
 import { mediaStore } from "./store";
-import { privateStorage } from "./storage";
+import { mediaStorage } from "./storage";
 
 export function library() {
-  return mediaStore(serverDatabase(), privateStorage, log, 90 * 86400000);
+  return mediaStore(serverDatabase(), mediaStorage());
 }
 
 export async function ownerImages(headers: Headers) {
@@ -68,13 +68,6 @@ export async function deliverImage(
     headers.set("ETag", result.blob.etag);
     headers.set("Content-Type", result.contentType);
     headers.set("Content-Disposition", "inline");
-    if (result.statusCode !== 200 && result.statusCode !== 304) {
-      log.error("media.delivery_failed", {
-        imageId: id,
-        status: result.statusCode,
-      });
-      return new Response(null, { status: 502, headers });
-    }
     if (!preview)
       headers.set(
         "Cache-Control",

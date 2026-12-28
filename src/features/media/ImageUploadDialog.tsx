@@ -73,13 +73,11 @@ export function ImageUploadDialog({
               <NativeSelectOption value="">
                 Ny bild i biblioteket
               </NativeSelectOption>
-              {images
-                .filter((image) => !image.deletionPending)
-                .map((image) => (
-                  <NativeSelectOption key={image.id} value={image.id}>
-                    Ny version av {imageChoiceLabel(image)}
-                  </NativeSelectOption>
-                ))}
+              {images.map((image) => (
+                <NativeSelectOption key={image.id} value={image.id}>
+                  Ny version av {imageChoiceLabel(image)}
+                </NativeSelectOption>
+              ))}
             </NativeSelect>
             <FieldDescription>
               En ny version ändrar inga placeringar. Välj sedan den nya
@@ -133,7 +131,7 @@ export function ImageUploadDialog({
           disabled={pending}
           onClick={() => onRetry(uploadId)}
         >
-          Försök kontrollera originalet igen
+          Försök ladda upp igen
         </Button>
       )}
       {error && (

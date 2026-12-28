@@ -3,9 +3,14 @@ import { mediaVersions, publicationUnits } from "@/db/schema";
 import type { PublicationDatabase } from "@/lib/publication/store";
 import { imageAddress, imageVersion } from "./contract";
 import { hasImagePlacement, imagePlacementAddresses } from "./placements";
-import type { ImageStorage } from "./storage";
+import { StorageError } from "@chalmers-choir/storage";
+import { createHash } from "node:crypto";
+import type { managedImages } from "./storage";
 
-export function imageDelivery(db: PublicationDatabase, storage: ImageStorage) {
+export function imageDelivery(
+  db: PublicationDatabase,
+  files: ReturnType<typeof managedImages>,
+) {
   return {
     async publicImageIds() {
       const placements = await db
@@ -36,7 +41,7 @@ export function imageDelivery(db: PublicationDatabase, storage: ImageStorage) {
         .select()
         .from(mediaVersions)
         .where(eq(mediaVersions.id, id));
-      if (!row?.ready) return null;
+      if (!row?.ready || !row.fileId) return null;
       if (!preview) {
         // Only visible, published content grants public access.
         const [reference] = await db
@@ -51,9 +56,27 @@ export function imageDelivery(db: PublicationDatabase, storage: ImageStorage) {
           .limit(1);
         if (!reference) return null;
       }
-      const result = await storage.get(row.pathname, ifNoneMatch);
-      if (!result) return null;
-      return { ...result, contentType: row.contentType };
+      try {
+        const bytes = await files.read(row.fileId);
+        const etag =
+          '"' + createHash("sha256").update(bytes).digest("hex") + '"';
+        const match = ifNoneMatch
+          ?.split(",")
+          .some(
+            (value) =>
+              value.trim() === "*" || value.trim().replace(/^W\//, "") === etag,
+          );
+        return {
+          statusCode: match ? 304 : 200,
+          stream: match ? null : new Blob([Uint8Array.from(bytes)]).stream(),
+          blob: { etag },
+          contentType: row.contentType,
+        };
+      } catch (error) {
+        if (error instanceof StorageError && error.kind === "missing")
+          return null;
+        throw error;
+      }
     },
   };
 }

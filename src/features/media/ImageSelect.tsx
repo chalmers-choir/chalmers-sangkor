@@ -33,7 +33,7 @@ export function ImageSelect({
   /** Shows the chosen image under the list. */
   preview?: boolean;
 }) {
-  const choices = images.filter((image) => !image.deletionPending);
+  const choices = images;
 
   return (
     <Field>

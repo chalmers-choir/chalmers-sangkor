@@ -1,3 +1,5 @@
+import { applicationStorage } from "@chalmers-choir/storage";
+
 type Settings = Record<string, string | undefined>;
 
 const features = [
@@ -36,7 +38,6 @@ function valid(name: string, value: string, env: Settings) {
   if (
     ![
       "APP_ORIGIN",
-      "S3_ENDPOINT",
       "OIDC_ISSUER",
       "BOOKIE_URL",
       "REVALIDATION_TOKEN_ISSUER",
@@ -79,6 +80,13 @@ export function featureReport(env: Settings) {
       const reasons = [];
       if (missing.length) reasons.push("missing " + missing.join(", "));
       if (invalid.length) reasons.push("invalid " + invalid.join(", "));
+      if (label === "Image storage" && !reasons.length) {
+        try {
+          applicationStorage("chalmers-sangkor", env, { local: "required" });
+        } catch {
+          reasons.push("invalid storage binding");
+        }
+      }
       return reasons.length
         ? `✗ ${label.padEnd(24)} ${reasons.join(" · ")}`
         : `✓ ${label}`;
@@ -106,5 +114,6 @@ export function startupReport(env: Settings) {
     throw new Error(
       "Check settings: " + [...new Set([...missing, ...invalid])].join(", "),
     );
+  applicationStorage("chalmers-sangkor", env, { local: "required" });
   return featureReport(env).split("\n");
 }

@@ -46,7 +46,7 @@ export async function POST(request: Request) {
           },
           { status: 409 },
         );
-      await library().complete(pending.id, pending.pathname);
+      await library().complete(pending.id);
       log.info("media.uploaded", { imageId: pending.id, actorId });
       return Response.json({ ready: true });
     }

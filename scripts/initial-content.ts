@@ -22,6 +22,7 @@ import {
 } from "../src/features/recruitment/contract";
 import { originalRecruitment } from "../src/features/recruitment/seed";
 import { eq } from "drizzle-orm";
+import type { Storage } from "@chalmers-choir/storage";
 import { publicationUnits } from "../src/db/schema";
 import type { PublicationDatabase } from "../src/lib/publication/store";
 import { publicationStore } from "../src/lib/publication/store";
@@ -29,7 +30,10 @@ import { isEmptyRichText } from "../src/lib/rich-text/document";
 
 export async function importInitialContent(
   db: PublicationDatabase,
-  { repairLegacyDescriptions = false } = {},
+  {
+    repairLegacyDescriptions = false,
+    objects,
+  }: { repairLegacyDescriptions?: boolean; objects?: Storage } = {},
 ) {
   const existing = await db
     .select({ id: publicationUnits.id })
@@ -42,8 +46,9 @@ export async function importInitialContent(
     await importChoirImages(
       db,
       missingChoirs.map((choir) => choir.id),
+      objects,
     );
-  if (!ids.has(frontPageId)) await importHeroImage(db);
+  if (!ids.has(frontPageId)) await importHeroImage(db, objects);
   await publicationStore(db, "about", aboutContract).import(
     aboutId,
     originalAbout,

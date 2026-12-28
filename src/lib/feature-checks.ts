@@ -8,14 +8,18 @@ import { sql } from "drizzle-orm";
 
 import { serverDatabase } from "@/db/server";
 import { bookieOrigin } from "@/features/concerts/feed";
-import { checkStorage } from "@/features/media/storage";
+import { managedImages } from "@/features/media/storage";
 
 // Next.js may otherwise answer from its own cache.
 const init: RequestInit = { cache: "no-store" };
 
-async function storageAnswers(signal: AbortSignal) {
+async function storageAnswers(
+  checkStorage: () => Promise<void>,
+  signal: AbortSignal,
+) {
   try {
-    await checkStorage(signal);
+    signal.throwIfAborted();
+    await checkStorage();
   } catch (error) {
     if (error instanceof StorageError) throw new CheckError(error.kind);
     throw error;
@@ -29,6 +33,7 @@ async function storageAnswers(signal: AbortSignal) {
 export function createFeatureChecks(
   env: Record<string, string | undefined>,
 ): Check[] {
+  const checkStorage = managedImages(serverDatabase()).check;
   const origin = env.APP_ORIGIN;
   const bookie = bookieOrigin(env.BOOKIE_URL);
   const hub =
@@ -47,7 +52,10 @@ export function createFeatureChecks(
       feature: "public-address",
       run: origin ? answers(new URL("/api/health/", origin), init) : undefined,
     },
-    { feature: "storage", run: storageAnswers },
+    {
+      feature: "storage",
+      run: (signal) => storageAnswers(checkStorage, signal),
+    },
     {
       feature: "hub-sign-in",
       run: issuer
