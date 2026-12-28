@@ -1,68 +1,28 @@
--- Reset only legacy media placements; retain publication text, visibility, and history.
--- Replace a rich-text image with its caption, if any, so text is not lost.
-CREATE FUNCTION pg_temp.clear_legacy_images(value jsonb) RETURNS jsonb
-LANGUAGE plpgsql AS $$
-DECLARE
-  result jsonb;
+-- Reset existing editorial publications to the initial seed snapshot (bundled default
+-- photos use static URLs, since migrations have no object storage credentials).
+-- Keep new/empty installations unseeded; an owner initializes those as usual.
+DO $$
+DECLARE reset_version integer;
 BEGIN
-  IF jsonb_typeof(value) = 'array' THEN
-    SELECT coalesce(jsonb_agg(pg_temp.clear_legacy_images(element) ORDER BY ordinal), '[]'::jsonb)
-      INTO result FROM jsonb_array_elements(value) WITH ORDINALITY AS a(element, ordinal);
-  ELSIF jsonb_typeof(value) = 'object' THEN
-    IF value->>'type' = 'image' AND value#>>'{attrs,src}' LIKE '/media/%/' THEN
-      IF coalesce(value#>>'{attrs,caption}', '') = '' THEN RETURN '{"type":"paragraph"}'::jsonb; END IF;
-      RETURN jsonb_build_object('type', 'paragraph', 'content', jsonb_build_array(
-        jsonb_build_object('type', 'text', 'text', value#>>'{attrs,caption}')));
-    END IF;
-    SELECT coalesce(jsonb_object_agg(key, pg_temp.clear_legacy_images(val)), '{}'::jsonb)
-      INTO result FROM jsonb_each(value) AS e(key, val);
-    IF result->>'image' LIKE '/media/%/' THEN
-      result := result || '{"image":"","imageAlt":"","imageCredit":"","alt":"","credit":""}'::jsonb;
-    END IF;
-    IF result->>'conductorImage' LIKE '/media/%/' THEN
-      result := result || '{"conductorImage":"","conductorImageAlt":"","conductorImageCredit":""}'::jsonb;
-    END IF;
-  ELSE
-    RETURN value;
+  IF EXISTS (SELECT 1 FROM publication_unit) OR EXISTS (SELECT 1 FROM media_version) THEN
+    -- Reject saves from editors still holding a pre-cutover version.
+    SELECT coalesce(max(version), 0) + 1 INTO reset_version FROM publication_unit;
+    DELETE FROM publication_unit;
+    INSERT INTO publication_unit (id, kind, working, current, paths, version, published_at)
+    SELECT id, kind, content, content, paths, reset_version, now()
+    FROM (VALUES
+      ('about:chalmers-sangkor', 'about', $snapshot${"heading":"En kör att höra till.","body":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Musiken är vår mötesplats. Här har generationer av sångare hittat sin röst, sina vänner och en plats att komma tillbaka till."}]},{"type":"paragraph","content":[{"type":"text","text":"Chalmers Sångkör är Chalmers äldsta förening och en av de största inom studentkåren. I dag är vi över hundra sångare i tre delkörer: Manskören, Damkören och Kammarkören."}]},{"type":"paragraph","content":[{"type":"text","text":"Vi sjunger på Chalmers högtider och mösspåtagningar, gör egna konserter och delar musiken med Göteborg. Men körlivet fortsätter också efter sista ackordet, på resor, sittningar och i vår körlokal Klok."}]},{"type":"paragraph","content":[{"type":"text","text":"Du behöver inte vara student för att vara en del av oss. Det som förenar oss är glädjen i att sjunga tillsammans."}]}]}}$snapshot$::jsonb, $snapshot$["/om-oss/"]$snapshot$::jsonb),
+      ('front-page:home', 'front-page', $snapshot${"title":"Röster som\nför oss\nsamman.","description":"Över hundra röster. Tre körer. En kärlek till musiken som för oss samman, på och utanför scenen.","image":"/images/choir-outdoors.webp","alt":"Chalmers Sångkör sjunger tillsammans under Valborg i Göteborg.","credit":"Eric Ljungberg / CFFC","focal":{"x":53,"y":50},"primary":{"label":"Upplev oss live","href":"/konserter/"},"secondary":{"label":"Sjung med oss","href":"/sok-till-koren/"},"sections":[{"id":"announcements","visible":true},{"id":"concerts","visible":true},{"id":"choirs","visible":true},{"id":"recruitment","visible":true},{"id":"booking","visible":true}]}$snapshot$::jsonb, $snapshot$["/"]$snapshot$::jsonb),
+      ('choir:mk', 'choir', $snapshot${"description":"Djupa basar, ljusa tenorer och en lång sångartradition. Manskören bär med sig musiken från 1870 in i vår tid.","longDescription":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Chalmers Manskörs sångartradition går tillbaka till 1870, då en kör med ett tiotal medlemmar bildades vid Chalmers. År 1894 grundades Chalmers Allmänna Sångarförening, och efter en period då körsången låg nere återupptogs verksamheten 1936. Den 21 januari 1948 bildades den självständiga föreningen Chalmers Sångkör. När Kammarkören bildades 1964 fick den ursprungliga kören namnet Manskören."}]},{"type":"paragraph","content":[{"type":"text","text":"Vårkonserten, mösspåtagningen och Luciafirandet hör till de traditioner som följt kören genom åren. En stor del av 1870-talets repertoar lever kvar än i dag, i någon form."}]}]},"conductorName":"","conductorImage":"","conductorImageAlt":"","conductorImageCredit":"","day":"Tisdagar","image":"/images/men-choir.webp","alt":"Manskören samlad för ett framträdande.","credit":"","conductorAbout":{"type":"doc","content":[]}}$snapshot$::jsonb, $snapshot$["/","/om-oss/","/om-oss/manskoren/","/om-oss/kammarkorens-historia/","/om-oss/manskorens-historia/","/om-oss/damkorens-historia/","/sok-till-koren/"]$snapshot$::jsonb),
+      ('choir:dk', 'choir', $snapshot${"description":"Sopraner och altar med en egen röst. Damkören har sjungit tillsammans sedan 1987, med gult som sin färg.","longDescription":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Damkören kom till efter ett besök hos Florakören i Åbo våren 1986. Intrycket väckte idén om en egen damkör på Chalmers. Den första repetitionen hölls den 14 januari 1987 med ett tiotal sopraner och altar, med Annika Carlson som tillfällig dirigent. Bara två veckor senare gjorde kören sitt första framträdande och på sin första konsert den våren valde den gult som färg."}]},{"type":"paragraph","content":[{"type":"text","text":"Efter tre terminers verksamhet blev Damkören fullvärdig delkör i Chalmers Sångkör. Under åren har den medverkat vid konserter och turnéer, och repertoaren har rymt allt från Benjamin Brittens A Ceremony of Carols till populärmusik och körklassiker. 1997 firades körens tioårsjubileum med en galakonsert på Stora Teatern."}]}]},"conductorName":"","conductorImage":"","conductorImageAlt":"","conductorImageCredit":"","day":"Onsdagar","image":"/images/women-choir.webp","alt":"Damkören tillsammans på scen.","credit":"","conductorAbout":{"type":"doc","content":[]}}$snapshot$::jsonb, $snapshot$["/","/om-oss/","/om-oss/damkoren/","/om-oss/kammarkorens-historia/","/om-oss/manskorens-historia/","/om-oss/damkorens-historia/","/sok-till-koren/"]$snapshot$::jsonb),
+      ('choir:kk', 'choir', $snapshot${"description":"Alla stämmor möts. Kammarkören är vår blandade kör, med plats för både stora klanger och nära musikaliska möten.","longDescription":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Kammarkören växte fram ur arbetet med att skapa en blandad kör på Chalmers. Nio kvinnor sjöng tillsammans med Manskören under Luciafirandet 1958. Efter flera års diskussioner bildades Chalmers Kammarkör vid årsmötet den 2 december 1964, med Gunnar Berg som dirigent. Han ville att kören skulle arbeta seriöst, och repertoaren fick en mer klassisk och körinriktad profil."}]},{"type":"paragraph","content":[{"type":"text","text":"1977 startade Vokalensemblen för att ge fler sångare plats i Chalmers Sångkör. Den fick ett lättare repertoarfokus, medan Kammarkören fortsatte med sin mer seriösa profil. I dag samlar Kammarkören sopraner, altar, tenorer och basar i en blandad ensemble."}]}]},"conductorName":"","conductorImage":"","conductorImageAlt":"","conductorImageCredit":"","day":"Torsdagar","image":"/images/chamber-choir.webp","alt":"Kammarkören sjunger under ledning av sin dirigent.","credit":"","conductorAbout":{"type":"doc","content":[]}}$snapshot$::jsonb, $snapshot$["/","/om-oss/","/om-oss/kammarkoren/","/om-oss/kammarkorens-historia/","/om-oss/manskorens-historia/","/om-oss/damkorens-historia/","/sok-till-koren/"]$snapshot$::jsonb),
+      ('faqs:shared', 'faqs', $snapshot$[{"id":"student","question":"Behöver jag vara student på Chalmers?","answer":"Nej! Hos oss sjunger både studenter och personer som arbetar. Alla som älskar körsång är välkomna att söka."},{"id":"voices","question":"Vilken kör passar min stämma?","answer":"Manskören sjunger tenor och bas, Damkören sopran och alt. Kammarkören är en blandad kör med alla fyra stämmor."},{"id":"rehearsal","question":"När repeterar körerna?","answer":""},{"id":"together","question":"Sjunger de tre körerna tillsammans?","answer":"Ja! Flera gånger om året möts delkörerna i gemensamma konserter, bland annat vår julkonsert."},{"id":"social","question":"Vad gör ni utanför repetitionerna?","answer":"Vi umgås på sittningar, resor och i vår körlokal Klok. Sången följer ofta med, oavsett om vi sitter på en buss eller paddlar kanot."},{"id":"utantill","question":"Vad är Utantill?","answer":"Utantill är vår sångbok med noter till över 150 sånger. Den följer med när vi träffas, så att vi alltid är redo att sjunga tillsammans."}]$snapshot$::jsonb, $snapshot$["/sok-till-koren/"]$snapshot$::jsonb),
+      ('recruitment:joint', 'recruitment', $snapshot${"semester":"Höstterminen 2026","status":"closed","title":"Nästa kapitel kan bli ditt.","description":"Vi tar in nya sångare varje termin. Följ oss på Instagram för att få veta när ansökan till våren öppnar.","applicationText":"Vi tar in nya sångare varje termin. Följ oss på Instagram för att få veta när ansökan till våren öppnar.","applicationUrl":"","interestText":"Vi tar in nya sångare varje termin. Följ oss på Instagram för att få veta när ansökan till våren öppnar.","interestUrl":""}$snapshot$::jsonb, $snapshot$["/","/om-oss/","/sok-till-koren/"]$snapshot$::jsonb),
+      ('contacts:shared', 'contacts', $snapshot${"contacts":[{"purpose":"booking","name":"Einar Oldberg","email":"gigmastare@choir.chs.chalmers.se","phone":"+46 70-928 42 22","image":"","imageAlt":"","imageCredit":"","role":"Boka ett framträdande","title":"Gigmästare"},{"purpose":"concert","name":"Isak Larsson","email":"konsertmastare@choir.chs.chalmers.se","phone":"+46 70-999 85 18","image":"","imageAlt":"","imageCredit":"","role":"Konserter & biljetter","title":"Konsertmästare"}],"variant":"normal"}$snapshot$::jsonb, $snapshot$["/","/kontakta-oss/"]$snapshot$::jsonb)
+    ) AS defaults(id, kind, content, paths);
   END IF;
-  RETURN result;
 END
 $$;
---> statement-breakpoint
-CREATE FUNCTION pg_temp.reset_media(value jsonb, unit_id text) RETURNS jsonb
-LANGUAGE plpgsql AS $$
-DECLARE
-  result jsonb := pg_temp.clear_legacy_images(value);
-BEGIN
-  IF result IS NULL OR result->>'image' IS DISTINCT FROM '' THEN RETURN result; END IF;
-  CASE unit_id
-    WHEN 'front-page:home' THEN
-      RETURN result || '{"image":"/images/choir-outdoors.webp","alt":"Chalmers Sångkör sjunger tillsammans under Valborg i Göteborg.","credit":"Eric Ljungberg / CFFC","focal":{"x":53,"y":50}}'::jsonb;
-    WHEN 'choir:kk' THEN
-      RETURN result || '{"image":"/images/chamber-choir.webp","alt":"Kammarkören sjunger under ledning av sin dirigent.","credit":""}'::jsonb;
-    WHEN 'choir:mk' THEN
-      RETURN result || '{"image":"/images/men-choir.webp","alt":"Manskören samlad för ett framträdande.","credit":""}'::jsonb;
-    WHEN 'choir:dk' THEN
-      RETURN result || '{"image":"/images/women-choir.webp","alt":"Damkören tillsammans på scen.","credit":""}'::jsonb;
-    ELSE RETURN result;
-  END CASE;
-END
-$$;
---> statement-breakpoint
-WITH reset AS (
-  SELECT id, pg_temp.reset_media(working,id) AS working,
-             pg_temp.reset_media(current,id) AS current,
-             pg_temp.reset_media(previous,id) AS previous
-    FROM publication_unit
-)
-UPDATE publication_unit p SET working = reset.working, current = reset.current,
-  previous = reset.previous, version = p.version + 1
-FROM reset WHERE p.id = reset.id AND
-  (p.working IS DISTINCT FROM reset.working OR p.current IS DISTINCT FROM reset.current OR p.previous IS DISTINCT FROM reset.previous);
---> statement-breakpoint
-DROP FUNCTION pg_temp.reset_media(jsonb, text);
---> statement-breakpoint
-DROP FUNCTION pg_temp.clear_legacy_images(jsonb);
 --> statement-breakpoint
 DELETE FROM media_version;
 --> statement-breakpoint
