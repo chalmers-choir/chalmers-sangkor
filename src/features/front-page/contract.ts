@@ -78,8 +78,7 @@ export const frontPageContract = schemaContract(
   "Kontrollera startsidans innehåll.",
   {
     async validateReferences(content, tx) {
-      if (content.image !== "/images/choir-outdoors.webp")
-        await validateImageReference(content.image, tx);
+      await validateImageReference(content.image, tx);
     },
   },
 );

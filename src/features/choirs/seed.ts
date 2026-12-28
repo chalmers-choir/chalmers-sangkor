@@ -4,16 +4,19 @@ import { emptyRichText, richTextFromPlain } from "@/lib/rich-text/document";
 
 export const originalChoirImages = [
   {
+    choirId: "kk",
     id: "12c8ea8a-9d3d-4e69-8c91-81e01525e001",
     mediaId: "12c8ea8a-9d3d-4e69-8c91-81e01525e000",
     file: "chamber-choir.webp",
   },
   {
+    choirId: "mk",
     id: "22c8ea8a-9d3d-4e69-8c91-81e01525e001",
     mediaId: "22c8ea8a-9d3d-4e69-8c91-81e01525e000",
     file: "men-choir.webp",
   },
   {
+    choirId: "dk",
     id: "32c8ea8a-9d3d-4e69-8c91-81e01525e001",
     mediaId: "32c8ea8a-9d3d-4e69-8c91-81e01525e000",
     file: "women-choir.webp",
@@ -34,7 +37,7 @@ export const originalChoirs = choirs.map((c) => ({
     conductorImageCredit: "",
     day: c.day,
     image: imageAddress(
-      originalChoirImages.find((image) => c.image.endsWith(image.file))!.id,
+      originalChoirImages.find((image) => image.choirId === c.id)!.id,
     ),
     alt: c.alt,
     credit: "",

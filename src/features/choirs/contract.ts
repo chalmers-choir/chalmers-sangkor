@@ -52,14 +52,7 @@ export const choirContract = schemaContract(
   "Kontrollera körens uppgifter.",
   {
     async validateReferences(content, tx) {
-      if (
-        ![
-          "/images/chamber-choir.webp",
-          "/images/men-choir.webp",
-          "/images/women-choir.webp",
-        ].includes(content.image)
-      )
-        await validateImageReference(content.image, tx);
+      await validateImageReference(content.image, tx);
       await validateRichTextImages(content.longDescription, tx);
       await validateRichTextImages(content.conductorAbout, tx);
       if (content.conductorImage) {

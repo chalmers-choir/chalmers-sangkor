@@ -48,9 +48,6 @@ export function ImageSelect({
         {noneLabel !== undefined && (
           <NativeSelectOption value="">{noneLabel}</NativeSelectOption>
         )}
-        {value.startsWith("/images/") && (
-          <NativeSelectOption value={value}>Standardbild</NativeSelectOption>
-        )}
         {choices.map((image) => (
           <NativeSelectOption key={image.id} value={imageAddress(image.id)}>
             {imageChoiceLabel(image)}

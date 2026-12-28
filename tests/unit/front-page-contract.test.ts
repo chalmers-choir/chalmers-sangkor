@@ -1,3 +1,9 @@
+import { choirs } from "../../src/content/site";
+import {
+  originalChoirImages,
+  originalChoirs,
+} from "../../src/features/choirs/seed";
+import { imageAddress } from "../../src/features/media/contract";
 import { expect, test } from "bun:test";
 import { frontPageContract } from "../../src/features/front-page/contract";
 import { originalFrontPage } from "../../src/features/front-page/seed";
@@ -72,5 +78,20 @@ test("hero actions accept public navigation and refuse normalized private destin
         primary: { label: "Test", href },
       }).primary.href,
     ).toBe(href);
+  }
+});
+
+test("initial choir publications select their own distinct photo", () => {
+  expect(new Set(originalChoirs.map(({ content }) => content.image)).size).toBe(
+    3,
+  );
+  for (const choir of choirs) {
+    const image = originalChoirImages.find(
+      (item) => item.choirId === choir.id,
+    )!;
+    expect("/images/" + image.file).toBe(choir.image);
+    expect(
+      originalChoirs.find((item) => item.id === choir.id)?.content.image,
+    ).toBe(imageAddress(image.id));
   }
 });

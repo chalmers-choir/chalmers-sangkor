@@ -14,8 +14,9 @@ export async function importChoirImages(
   objects = mediaStorage(),
 ) {
   const library = mediaStore(db, objects);
-  for (const [i, image] of originalChoirImages.entries()) {
-    if (!missingIds.includes(originalChoirs[i].id)) continue;
+  for (const image of originalChoirImages) {
+    if (!missingIds.includes(image.choirId)) continue;
+    const choir = originalChoirs.find(({ id }) => id === image.choirId)!;
     const existing = await library.pending(image.id).catch((error) => {
       if (error.status === 404) return null;
       throw error;
@@ -26,8 +27,8 @@ export async function importChoirImages(
     );
     const pending = await library.prepare(
       {
-        alt: originalChoirs[i].content.alt,
-        credit: originalChoirs[i].content.credit,
+        alt: choir.content.alt,
+        credit: choir.content.credit,
         contentType: "image/webp",
         size: bytes.length,
       },
