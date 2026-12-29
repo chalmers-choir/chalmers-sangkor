@@ -107,6 +107,19 @@ Sign-ins, and changes to pages and images, are logged with IDs only, such as `co
 
 After a rollout, open the front page and check that images load.
 
+## CSK Ops diagnostics
+
+Grant a dedicated service client in this environment's Hub the `api:chalmers-sangkor.diagnostics.read` scope for the exact website origin (`APP_ORIGIN`). The receiver uses the existing, validated Hub issuer. It needs no separate client ID or secret, and never authorizes a browser session or delegated token. Without deployed runtime settings and the configured Hub issuer, it returns 503.
+
+These GET endpoints use the website's canonical trailing slash:
+
+- `/api/ops/feature-health/` reads the same feature checks as Grafana, with each observation's original timestamp. Successful observations may be reused for 15 seconds. Existing detailed log reasons remain in Grafana; the API returns generic failure codes.
+- `/api/ops/diagnostics/` lists the read-only diagnostic descriptors.
+- `/api/ops/diagnostics/storage/` returns live/non-live managed records and cleanup eligibility counts.
+- `/api/ops/diagnostics/storage-inventory/` explicitly reads a bounded, approximate bucket inventory. Partial results expose observed subtotals, not full bucket totals. Unmatched objects are not necessarily safe to delete.
+
+Responses are not cacheable; no object keys, content, credentials, cleanup commands or write operations are exposed. Public health and existing feature-check logging stay unchanged.
+
 ## Backup and restore
 
 Backups of the [database](https://github.com/chalmers-choir/csk-infra/blob/main/docs/postgres.md) and [storage](https://github.com/chalmers-choir/csk-infra/blob/main/docs/storage.md) belong to csk-infra. This site adds three requirements:
