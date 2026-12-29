@@ -113,7 +113,7 @@ Grant a dedicated service client in this environment's Hub the `api:chalmers-san
 
 These GET endpoints use the website's canonical trailing slash:
 
-- `/api/ops/feature-health/` reads feature checks with each observation's original timestamp. Successful observations may be reused for 15 seconds. Failure reasons are generic, except an observed HTTP 4xx response from the production public-address check is reported as `http_4xx` for the existing domain-cutover alert exception.
+- `/api/ops/feature-health/` reads feature checks with each observation's original `checkedAt` timestamp and `reuseMs` indicating how long the result can be reused. Successful observations are reusable for 15 seconds; failed and off observations are not cached. Failure reasons are generic, except an observed HTTP 4xx response from the production public-address check is reported as `http_4xx` for the existing domain-cutover alert exception.
 - `/api/ops/diagnostics/` lists the read-only diagnostic descriptors.
 - `/api/ops/diagnostics/storage/` returns live/non-live managed records and cleanup eligibility counts.
 - `/api/ops/diagnostics/storage-inventory/` explicitly reads a bounded, approximate bucket inventory. Partial results expose observed subtotals, not full bucket totals. Unmatched objects are not necessarily safe to delete.
