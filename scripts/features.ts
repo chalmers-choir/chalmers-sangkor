@@ -1,4 +1,5 @@
 import { applicationStorage } from "@chalmers-choir/storage";
+import type { ApplicationRuntime } from "@chalmers-choir/runtime";
 
 import { websiteAuth } from "../src/lib/auth/application-auth";
 
@@ -45,7 +46,7 @@ function valid(name: string, value: string) {
 }
 
 /** Configuration only. Do not include values or exceptions from URL parsing. */
-function featureLines(env: Settings) {
+function featureLines(env: Settings, runtime?: ApplicationRuntime) {
   return features.map(([label, ...keys]) => {
     const missing = keys.filter((key) => !env[key]);
     const invalid = keys.filter((key) => env[key] && !valid(key, env[key]!));
@@ -54,7 +55,10 @@ function featureLines(env: Settings) {
     if (invalid.length) reasons.push("invalid " + invalid.join(", "));
     if (label === "Image storage" && !reasons.length) {
       try {
-        applicationStorage("chalmers-sangkor", env, { local: "required" });
+        applicationStorage("chalmers-sangkor", env, {
+          local: "required",
+          runtime,
+        });
       } catch {
         reasons.push("invalid storage binding");
       }
@@ -83,7 +87,7 @@ export function featureReport(env: Settings) {
 }
 
 /** The feature report by line. Throws when the site cannot run with these settings. */
-export function startupReport(env: Settings) {
+export function startupReport(env: Settings, runtime?: ApplicationRuntime) {
   const required = [
     "DATABASE_URL",
     "S3_ENDPOINT",
@@ -100,7 +104,7 @@ export function startupReport(env: Settings) {
     throw new Error(
       "Check settings: " + [...new Set([...missing, ...invalid])].join(", "),
     );
-  const auth = websiteAuth(env);
-  applicationStorage("chalmers-sangkor", env, { local: "required" });
-  return [...authLines(auth), ...featureLines(env)];
+  const auth = websiteAuth(env, runtime);
+  applicationStorage("chalmers-sangkor", env, { local: "required", runtime });
+  return [...authLines(auth), ...featureLines(env, runtime)];
 }

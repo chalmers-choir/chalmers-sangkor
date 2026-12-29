@@ -1,3 +1,4 @@
+import type { ApplicationRuntime } from "@chalmers-choir/runtime";
 import { StorageError } from "@chalmers-choir/storage";
 import {
   answers,
@@ -8,7 +9,7 @@ import { sql } from "drizzle-orm";
 
 import { serverDatabase } from "@/db/server";
 import { bookieOrigin } from "@/features/concerts/feed";
-import { managedImages } from "@/features/media/storage";
+import { managedImages, mediaStorage } from "@/features/media/storage";
 import { websiteAuth } from "@/lib/auth/application-auth";
 
 // Next.js may otherwise answer from its own cache.
@@ -33,10 +34,14 @@ async function storageAnswers(
  */
 export function createFeatureChecks(
   env: Record<string, string | undefined>,
-  origin: string | undefined,
+  runtime: ApplicationRuntime,
 ): Check[] {
-  const checkStorage = managedImages(serverDatabase()).check;
-  const auth = websiteAuth(env);
+  const checkStorage = managedImages(
+    serverDatabase(),
+    mediaStorage(runtime),
+  ).check;
+  const auth = websiteAuth(env, runtime);
+  const { origin } = runtime;
   const bookie = bookieOrigin(env.BOOKIE_URL);
   const issuer = auth.config?.expectedIssuer;
   return [

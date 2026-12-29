@@ -9,14 +9,15 @@ export async function register() {
   const { websiteRuntime } = await import("./lib/runtime");
   const runtime = websiteRuntime();
   const { startupReport } = await import("../scripts/features");
-  const { log } = await import("./lib/log");
+  const { initializeLogging } = await import("./lib/log");
+  const log = initializeLogging(runtime.public);
   const { logRequests } = await import("./lib/request-log");
   const { logStop } = await import("./lib/stop-log");
   const { mediaStorage } = await import("./features/media/storage");
-  mediaStorage();
+  const objects = mediaStorage(runtime);
   logRequests(log);
   log.info("app.started", {
-    features: startupReport(process.env),
+    features: startupReport(process.env, runtime),
   });
   logStop(log);
   if (!runtime.frameworkProduction) return;
@@ -26,10 +27,7 @@ export async function register() {
   // Reclaim eligible images on startup without holding up the server.
   void (async () => {
     try {
-      const result = await mediaStore(
-        serverDatabase(),
-        mediaStorage(),
-      ).cleanup();
+      const result = await mediaStore(serverDatabase(), objects).cleanup();
       if (result.deleted || result.failed) log.info("media.cleanup", result);
     } catch (error) {
       log.error("media.cleanup_failed", { err: error });
@@ -46,7 +44,7 @@ export async function register() {
   // The health page in Grafana reads these.
   const { reportChecks } = await import("@chalmers-choir/maintenance/checks");
   const { createFeatureChecks } = await import("./lib/feature-checks");
-  reportChecks(createFeatureChecks(process.env, runtime.origin), (result) =>
+  reportChecks(createFeatureChecks(process.env, runtime), (result) =>
     log.info("feature.checked", result),
   );
 }
