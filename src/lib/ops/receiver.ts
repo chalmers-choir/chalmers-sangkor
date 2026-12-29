@@ -3,7 +3,6 @@ import {
   TokenVerificationError,
 } from "@chalmers-choir/api";
 import { fetchWithRequestId } from "@chalmers-choir/logging";
-import type { CheckRunner } from "@chalmers-choir/maintenance/checks";
 import {
   describeDiagnostics,
   type ReadDiagnosticDescriptor,
@@ -11,6 +10,7 @@ import {
 import type { ApplicationRuntime } from "@chalmers-choir/runtime";
 
 import { storageDiagnostics } from "./diagnostics";
+import type { FeatureObservation } from "./feature-observations";
 
 export const diagnosticsScope = "api:chalmers-sangkor.diagnostics.read";
 const environments = ["development", "staging", "production"] as const;
@@ -61,7 +61,7 @@ export function diagnosticsDisabled() {
 export function createOpsReceiver(
   runtime: ApplicationRuntime,
   issuer: string | undefined,
-  checks: CheckRunner,
+  checks: () => Promise<FeatureObservation[]>,
   files: Files,
   fetch: VerifierFetch = fetchWithRequestId,
 ) {
