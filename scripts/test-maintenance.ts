@@ -1,4 +1,11 @@
 import assert from "node:assert/strict";
+import { createHash, randomUUID } from "node:crypto";
+import { applicationStorage, StorageError } from "@chalmers-choir/storage";
+import { storedFiles } from "@chalmers-choir/storage/files";
+import { authSessions } from "@chalmers-choir/auth/db";
+import { sessionDigest } from "@chalmers-choir/auth";
+import { eq } from "drizzle-orm";
+import { createDatabase } from "../src/db/client";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -19,6 +26,86 @@ async function run(...args: string[]) {
   assert.equal(await child.exited, 0, args.join(" "));
 }
 
+// Each cleanup entry point gets a real expired row and object in this disposable site.
+async function dueFile() {
+  const { db, close } = createDatabase(env.DATABASE_URL!);
+  const objects = applicationStorage("chalmers-sangkor", env, {
+    local: "required",
+  });
+  const id = randomUUID();
+  const key = `files/${id}`;
+  const bytes = new TextEncoder().encode("expired fixture");
+  try {
+    await objects.write(key, bytes, "application/octet-stream");
+    await db.insert(storedFiles).values({
+      id,
+      digest: createHash("sha256").update(bytes).digest("hex"),
+      deleteAfter: new Date(Date.now() - 60_000),
+    });
+  } finally {
+    await close();
+  }
+  return async () => {
+    const { db, close } = createDatabase(env.DATABASE_URL!);
+    try {
+      for (let attempt = 0; attempt < 50; attempt++) {
+        const rows = await db
+          .select()
+          .from(storedFiles)
+          .where(eq(storedFiles.id, id));
+        if (!rows.length) break;
+        await Bun.sleep(100);
+      }
+      assert.equal(
+        (await db.select().from(storedFiles).where(eq(storedFiles.id, id)))
+          .length,
+        0,
+      );
+      await assert.rejects(
+        objects.stat(key),
+        (error) => error instanceof StorageError && error.kind === "missing",
+      );
+    } finally {
+      await close();
+    }
+  };
+}
+
+async function expiredSession() {
+  const digest = sessionDigest(randomUUID());
+  const { db, close } = createDatabase(env.DATABASE_URL!);
+  try {
+    await db.insert(authSessions).values({
+      tokenDigest: digest,
+      data: { actorId: randomUUID() },
+      issuedAt: new Date(Date.now() - 120_000),
+      expiresAt: new Date(Date.now() - 60_000),
+    });
+  } finally {
+    await close();
+  }
+  return async () => {
+    const { db, close } = createDatabase(env.DATABASE_URL!);
+    try {
+      for (let attempt = 0; attempt < 50; attempt++) {
+        if (
+          !(
+            await db
+              .select()
+              .from(authSessions)
+              .where(eq(authSessions.tokenDigest, digest))
+          ).length
+        )
+          return;
+        await Bun.sleep(100);
+      }
+      assert.fail("Expired auth session was not removed");
+    } finally {
+      await close();
+    }
+  };
+}
+
 try {
   await run("scripts/local-db.ts", "up", directory);
   const settings = await readFile(join(directory, "runtime.env"), "utf8");
@@ -34,6 +121,12 @@ try {
   await run("run", "db:migrate");
   await run("cli.ts", "features");
   await run("cli.ts", "db", "check");
+  const verifyManualCleanup = await dueFile();
+  await run("cli.ts", "storage", "cleanup", "--yes");
+  await verifyManualCleanup();
+  const verifyManualAuth = await expiredSession();
+  await run("cli.ts", "auth", "cleanup", "--yes");
+  await verifyManualAuth();
   await run("cli.ts", "owner", "create", "operator@example.test", "--yes");
   await run(
     "cli.ts",
@@ -43,6 +136,8 @@ try {
     "--yes",
   );
   await run("--bun", "next", "build");
+  const verifyStartupCleanup = await dueFile();
+  const verifyStartupAuth = await expiredSession();
   server = Bun.spawn(["sh", "deploy/start.sh"], {
     env,
     stdout: "inherit",
@@ -58,6 +153,8 @@ try {
     await Bun.sleep(200);
   }
   await run("cli.ts", "health");
+  await verifyStartupCleanup();
+  await verifyStartupAuth();
   const home = async () => {
     const response = await fetch(site + "/");
     assert.equal(response.status, 200);

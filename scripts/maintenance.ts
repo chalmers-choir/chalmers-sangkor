@@ -28,3 +28,29 @@ export async function clearCache() {
   });
   if (response.status !== 204) throw new Error("Cache invalidation failed");
 }
+
+/** The same reservation and shared-file cleanup as application startup. */
+export async function cleanupStorage() {
+  if (!process.env.DATABASE_URL) throw new Error("Configure DATABASE_URL");
+  const { createDatabase } = await import("../src/db/client");
+  const { mediaStore } = await import("../src/features/media/store");
+  const { mediaStorage } = await import("../src/features/media/storage");
+  const { db, close } = createDatabase(process.env.DATABASE_URL);
+  try {
+    return await mediaStore(db, mediaStorage()).cleanup();
+  } finally {
+    await close();
+  }
+}
+
+export async function cleanupAuth() {
+  if (!process.env.DATABASE_URL) throw new Error("Configure DATABASE_URL");
+  const { createDatabase } = await import("../src/db/client");
+  const { sessionStore } = await import("../src/lib/auth/sessions");
+  const { db, close } = createDatabase(process.env.DATABASE_URL);
+  try {
+    return await sessionStore(db).cleanup();
+  } finally {
+    await close();
+  }
+}

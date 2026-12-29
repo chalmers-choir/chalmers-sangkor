@@ -22,7 +22,7 @@ The site refuses to start if a required setting is missing or any setting is mal
 
 **Database.** Migrations run before the site starts, as a one-shot container from the same image with `bun run db:migrate` and a `DATABASE_URL` whose role owns the schema. The site itself never migrates or seeds.
 
-**Storage.** Keep the bucket private. Configure all five S3 settings, including region garage. Allow only the site's scoped key. Verify paired restore retention fits 90 days, then monitor the shared storage feature checks and cleanup results. Stop the old application before an incompatible schema migration. Check delivery through the owner and public APIs after publishing a test image.
+**Storage.** Keep the bucket private. Configure all five S3 settings, including region garage. Allow only the site's scoped key. Verify paired restore retention fits 90 days, then monitor the shared storage feature checks and cleanup results. Eligible files are cleaned up at startup, without delaying the app; an operator can retry using `bun cli.ts storage cleanup --yes`. Stop the old application before an incompatible schema migration. Check delivery through the owner and public APIs after publishing a test image.
 
 ## First setup
 
@@ -53,13 +53,15 @@ bun cli.ts cache clear --allow-unknown-target --yes
 | `bun cli.ts db status`                         | Check that recent migrations have been applied                         |
 | `bun cli.ts db migration-help`                 | Explain how migrations run                                             |
 | `bun cli.ts db seed --yes`                     | Import missing initial content                                         |
+| `bun cli.ts auth cleanup --yes`                | Remove expired sessions and replay markers                             |
+| `bun cli.ts storage cleanup --yes`             | Reclaim eligible expired uploads and retired files                     |
 | `bun cli.ts cache clear --yes`                 | Rebuild public pages and Concerts on the next visit, without a restart |
 | `bun cli.ts owner create EMAIL --yes`          | Create the local owner, once                                           |
 | `bun cli.ts owner sign-in-code EMAIL --yes`    | Show a single-use sign-in code                                         |
 | `bun cli.ts owner revoke-sessions EMAIL --yes` | Sign out the local owner and cancel their codes                        |
 | `bun cli.ts owner revoke-all-sessions --yes`   | Sign out everyone, including Hub users, and cancel all codes           |
 
-`cache clear` affects one container and leaves browser and CDN caches alone.
+`cache clear` affects one container and leaves browser and CDN caches alone. Expired auth records are cleaned up at startup; `auth cleanup` can remove them during a long-running deployment. Expiry is enforced on access regardless of cleanup.
 
 ## Emergency owner access
 

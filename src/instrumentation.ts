@@ -21,10 +21,8 @@ export async function register() {
   const { mediaStore } = await import("./features/media/store");
   const { serverDatabase } = await import("./db/server");
   const { sessionStore } = await import("./lib/auth/sessions");
-  let running = false;
-  setInterval(async () => {
-    if (running) return;
-    running = true;
+  // Reclaim eligible images on startup without holding up the server.
+  void (async () => {
     try {
       const result = await mediaStore(
         serverDatabase(),
@@ -34,14 +32,15 @@ export async function register() {
     } catch (error) {
       log.error("media.cleanup_failed", { err: error });
     }
+  })();
+  // Expired sessions and replay markers also get one best-effort startup pass.
+  void (async () => {
     try {
       await sessionStore(serverDatabase()).cleanup();
     } catch (error) {
       log.error("auth.cleanup_failed", { err: error });
-    } finally {
-      running = false;
     }
-  }, 600000).unref();
+  })();
   // The health page in Grafana reads these.
   const { reportChecks } = await import("@chalmers-choir/maintenance/checks");
   const { createFeatureChecks } = await import("./lib/feature-checks");

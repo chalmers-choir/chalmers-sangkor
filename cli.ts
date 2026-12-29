@@ -5,7 +5,13 @@ import {
 } from "@chalmers-choir/maintenance";
 
 import { featureReport } from "./scripts/features";
-import { clearCache, localRequest, target } from "./scripts/maintenance";
+import {
+  cleanupAuth,
+  cleanupStorage,
+  clearCache,
+  localRequest,
+  target,
+} from "./scripts/maintenance";
 
 type Command =
   | Omit<ReadCommand, "argument" | "run">
@@ -56,6 +62,21 @@ const commands: Command[] = [
     label: "Clear application cache",
     effect: "write",
     change: "Regenerate public pages and concert data on the next request",
+  },
+  {
+    group: "Maintenance",
+    id: "storage cleanup",
+    label: "Clean up expired image files",
+    effect: "write",
+    change:
+      "Reclaim abandoned uploads and retired files past their retention window",
+  },
+  {
+    group: "Maintenance",
+    id: "auth cleanup",
+    label: "Clean up expired auth records",
+    effect: "write",
+    change: "Remove expired sessions, consumed login and logout replay markers",
   },
   {
     group: "Owner",
@@ -115,6 +136,20 @@ async function run(cmd: Command, email?: string) {
     if (cmd.id === "cache clear") {
       await clearCache();
       console.log("Application cache cleared. Pages regenerate on demand.");
+      return 0;
+    }
+    if (cmd.id === "storage cleanup") {
+      const result = await cleanupStorage();
+      console.log(
+        `Storage cleanup: ${result.deleted} deleted, ${result.failed} failed.`,
+      );
+      return result.failed ? 1 : 0;
+    }
+    if (cmd.id === "auth cleanup") {
+      const result = await cleanupAuth();
+      console.log(
+        `Auth cleanup: ${result.sessions} sessions, ${result.logins} login markers, ${result.logouts} logout markers removed.`,
+      );
       return 0;
     }
     const owner = cmd.group === "Owner";
