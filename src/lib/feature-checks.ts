@@ -33,10 +33,10 @@ async function storageAnswers(
  */
 export function createFeatureChecks(
   env: Record<string, string | undefined>,
+  origin: string | undefined,
 ): Check[] {
   const checkStorage = managedImages(serverDatabase()).check;
   const auth = websiteAuth(env);
-  const origin = auth.origin;
   const bookie = bookieOrigin(env.BOOKIE_URL);
   const issuer = auth.config?.expectedIssuer;
   return [

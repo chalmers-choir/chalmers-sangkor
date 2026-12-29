@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { cn } from "@/lib/utils";
+import { websiteRuntime } from "@/lib/runtime";
 
 const badges = {
   staging: {
@@ -33,8 +34,10 @@ export function EnvironmentBadge() {
 async function RuntimeBadge() {
   // One image runs in every environment, so wait for a request.
   await connection();
-  const environment =
-    process.env.NODE_ENV === "development" ? "local" : process.env.ENVIRONMENT;
+  const runtime = websiteRuntime();
+  const environment = runtime.frameworkDevelopment
+    ? "local"
+    : runtime.reportedEnvironment;
   if (!isBadged(environment)) return null;
 
   const { label, name, color } = badges[environment];

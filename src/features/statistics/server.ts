@@ -4,6 +4,7 @@ import { cacheLife } from "next/cache";
 
 import { requireWebsiteOwner } from "@/lib/auth/server";
 import { log } from "@/lib/log";
+import { websiteRuntime } from "@/lib/runtime";
 
 import type { Period } from "./periods";
 import { posthogSettings, readStatistics } from "./posthog";
@@ -11,7 +12,7 @@ import { posthogSettings, readStatistics } from "./posthog";
 async function cachedStatistics(period: Period) {
   "use cache";
 
-  const settings = posthogSettings(process.env);
+  const settings = posthogSettings(process.env, websiteRuntime().origin);
   if (!settings) {
     cacheLife("minutes");
     return { status: "not-configured" as const };

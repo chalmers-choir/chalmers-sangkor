@@ -47,7 +47,7 @@ bun run test
 
 To run a single stage, name it: `bun scripts/test-server.ts smoke`. The [shared CI](https://github.com/chalmers-choir/.github/blob/main/docs/continuous-integration.md) runs `check`, `test:unit`, `test:integration`, `test:e2e` and a build on every pull request, and again before a release.
 
-Desktop and mobile run side by side. Each has its own database and storage, removed afterwards, and its own copy of the build. The build goes to `.next-build`, so a running dev server keeps working. While you change only tests, skip the build with `bun run test:e2e --reuse-build`. Failed browser tests leave traces in `test-results/`.
+Desktop and mobile run side by side. Each has its own database and storage, removed afterwards, and its own copy of the build. The build goes to `.next-build`, so a running dev server keeps working. The build does not need runtime settings; the production server validates them on startup. The test runner explicitly opts into disposable loopback runtime settings when it starts a production build. Shared DEV always uses its hosted HTTPS origin. While you change only tests, skip the build with `bun run test:e2e --reuse-build`. Failed browser tests leave traces in `test-results/`.
 
 More checks run on their own:
 

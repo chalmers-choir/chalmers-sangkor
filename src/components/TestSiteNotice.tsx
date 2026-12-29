@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { site } from "@/content/site";
+import { websiteRuntime } from "@/lib/runtime";
 
 /** Tells visitors who end up on staging or dev that the site isn't the real one. */
 export function TestSiteNotice() {
@@ -15,8 +16,8 @@ export function TestSiteNotice() {
 async function RuntimeNotice() {
   // One image runs in every environment, so wait for a request.
   await connection();
-  const environment = process.env.ENVIRONMENT;
-  const isLocal = process.env.NODE_ENV === "development";
+  const { reportedEnvironment: environment, frameworkDevelopment: isLocal } =
+    websiteRuntime();
   if (!environment || environment === "production" || isLocal) return null;
 
   return (

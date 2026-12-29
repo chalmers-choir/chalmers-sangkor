@@ -3,6 +3,7 @@ import { connection } from "next/server";
 
 import { serverDatabase } from "@/db/server";
 import { log } from "@/lib/log";
+import { websiteRuntime } from "@/lib/runtime";
 
 const noStore = { "Cache-Control": "no-store" };
 
@@ -28,8 +29,7 @@ async function withTimeout(work: PromiseLike<unknown>, ms = 3000) {
  */
 export async function GET() {
   await connection();
-  const version = process.env.APP_VERSION ?? "dev";
-  const environment = process.env.ENVIRONMENT || undefined;
+  const { version, reportedEnvironment: environment } = websiteRuntime();
 
   try {
     await withTimeout(serverDatabase().execute(sql`select 1`));

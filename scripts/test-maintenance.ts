@@ -139,7 +139,7 @@ try {
   const verifyStartupCleanup = await dueFile();
   const verifyStartupAuth = await expiredSession();
   server = Bun.spawn(["sh", "deploy/start.sh"], {
-    env,
+    env: { ...env, NODE_ENV: "production", CHOIR_DISPOSABLE_RUNTIME: "true" },
     stdout: "inherit",
     stderr: "inherit",
   });

@@ -1,6 +1,8 @@
-import { expect, test } from "bun:test";
+import { expect, mock, test } from "bun:test";
 
-import { readReleases } from "@/features/changelog/releases";
+mock.module("server-only", () => ({}));
+
+const { readReleases } = await import("@/features/changelog/releases");
 import { announcementSlug } from "@/features/announcements/contract";
 
 const versions = (...args: Parameters<typeof readReleases>) =>
@@ -23,11 +25,11 @@ test("a release candidate shows only where it runs, never in production", () => 
   expect(versions("sv", "0.0.7", "staging")).not.toContain(candidate);
 });
 
-test("an obsolete preview environment does not expose prerelease announcements", () => {
+test("an obsolete preview environment is rejected", () => {
   const original = process.env.ENVIRONMENT;
   process.env.ENVIRONMENT = "preview";
   try {
-    expect(versions("sv", "0.0.7-beta.1")).not.toContain("0.0.7-beta.1");
+    expect(() => versions("sv", "0.0.7-beta.1")).toThrow("Invalid ENVIRONMENT");
   } finally {
     if (original === undefined) delete process.env.ENVIRONMENT;
     else process.env.ENVIRONMENT = original;

@@ -8,7 +8,7 @@ mock.module("server-only", () => ({}));
 mock.module("next/server", () => ({ connection: async () => {} }));
 mock.module("@/features/concerts/server", () => ({ refreshConcerts() {} }));
 
-const audience = "https://chalmerssangkor.example.test";
+const audience = "http://127.0.0.1:3012";
 let hub: Awaited<ReturnType<typeof startBookieStub>>;
 
 beforeAll(async () => {
@@ -31,12 +31,18 @@ test("the OpenAPI document names every answer of the revalidation route", async 
   delete process.env.REVALIDATION_TOKEN_ISSUER;
   const answers = [await call()];
   process.env.REVALIDATION_TOKEN_ISSUER = hub.issuer;
+  const original = process.env.APP_ORIGIN;
   process.env.APP_ORIGIN = audience;
-  answers.push(
-    await call(),
-    await call(await hub.token({ scope: "api:website.other" })),
-    await call(await hub.token()),
-  );
+  try {
+    answers.push(
+      await call(),
+      await call(await hub.token({ scope: "api:website.other" })),
+      await call(await hub.token()),
+    );
+  } finally {
+    if (original === undefined) delete process.env.APP_ORIGIN;
+    else process.env.APP_ORIGIN = original;
+  }
 
   const { responses, security } =
     openapi.paths["/api/revalidate/concerts"].post;

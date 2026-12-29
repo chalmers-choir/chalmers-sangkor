@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { AdminAccessError, requireWebsiteOwner } from "@/lib/auth/server";
 import { log } from "@/lib/log";
+import { websiteRuntime } from "@/lib/runtime";
 
 const privateHeaders = {
   "Cache-Control": "private, no-store, max-age=0",
@@ -17,7 +18,7 @@ export async function proxy(request: NextRequest) {
 
   const response = NextResponse.next();
   // Read here, not in next.config.ts, because one image runs in every environment.
-  const environment = process.env.ENVIRONMENT;
+  const { reportedEnvironment: environment } = websiteRuntime();
   if (environment && environment !== "production")
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
   return response;

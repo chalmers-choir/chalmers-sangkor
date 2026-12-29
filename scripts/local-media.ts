@@ -23,7 +23,7 @@ if (
 )
   throw new Error("Use a disposable local database.");
 
-const env = { ...process.env, ...local };
+const env = { ...process.env, ...local, NODE_ENV: "development" };
 
 const args =
   action === "seed"

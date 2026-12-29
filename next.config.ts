@@ -37,6 +37,7 @@ const nextConfig: NextConfig = {
   // Published as TypeScript source.
   transpilePackages: [
     "@chalmers-choir/auth",
+    "@chalmers-choir/runtime",
     "@chalmers-choir/logging",
     "@chalmers-choir/storage",
     "@chalmers-choir/maintenance",

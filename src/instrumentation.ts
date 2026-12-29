@@ -6,6 +6,8 @@ export async function register() {
     process.env.NEXT_PHASE === "phase-production-build"
   )
     return;
+  const { websiteRuntime } = await import("./lib/runtime");
+  const runtime = websiteRuntime();
   const { startupReport } = await import("../scripts/features");
   const { log } = await import("./lib/log");
   const { logRequests } = await import("./lib/request-log");
@@ -17,7 +19,7 @@ export async function register() {
     features: startupReport(process.env),
   });
   logStop(log);
-  if (process.env.NODE_ENV !== "production") return;
+  if (!runtime.frameworkProduction) return;
   const { mediaStore } = await import("./features/media/store");
   const { serverDatabase } = await import("./db/server");
   const { sessionStore } = await import("./lib/auth/sessions");
@@ -44,7 +46,7 @@ export async function register() {
   // The health page in Grafana reads these.
   const { reportChecks } = await import("@chalmers-choir/maintenance/checks");
   const { createFeatureChecks } = await import("./lib/feature-checks");
-  reportChecks(createFeatureChecks(process.env), (result) =>
+  reportChecks(createFeatureChecks(process.env, runtime.origin), (result) =>
     log.info("feature.checked", result),
   );
 }
