@@ -1,11 +1,20 @@
 import { expect, test } from "bun:test";
+import { createAuthCookies } from "@chalmers-choir/auth";
+
+import { websiteAuth } from "../../src/lib/auth/application-auth";
 import { authCookies } from "../../src/lib/auth/cookie-settings";
 
 const env = {
-  APP_ORIGIN: "https://site.example",
+  ENVIRONMENT: "production",
+  NODE_ENV: "production",
+  APP_ORIGIN: "https://chalmerssangkor.se",
   COOKIE_SECRET: "a".repeat(48),
+  OIDC_ISSUER: "https://portal.chalmerssangkor.se/api/auth",
+  OIDC_CLIENT_ID: "website",
   OIDC_CLIENT_SECRET: "b".repeat(48),
 };
+
+const string = (value: unknown): value is string => typeof value === "string";
 
 test("website cookie names, scope and signing are independent of OIDC client secret", () => {
   const cookies = authCookies(env);
@@ -20,7 +29,6 @@ test("website cookie names, scope and signing are independent of OIDC client sec
     ...env,
     OIDC_CLIENT_SECRET: "c".repeat(48),
   });
-  const string = (value: unknown): value is string => typeof value === "string";
   expect(changedClient.open("login", signed, string)?.data).toBe("data");
   expect(cookies.open("session", signed, string)).toBeUndefined();
   expect(
@@ -30,27 +38,84 @@ test("website cookie names, scope and signing are independent of OIDC client sec
       string,
     ),
   ).toBeUndefined();
-  expect(
-    authCookies({ ...env, APP_ORIGIN: "http://127.0.0.1:3001" }).name(
-      "session",
-    ),
-  ).toBe("chalmers-sangkor_session");
 });
 
-test("emergency cookie configuration fails closed without a separate secret", () => {
-  expect(() => authCookies({ APP_ORIGIN: env.APP_ORIGIN })).toThrow(
+test("website uses the same eight-hour expiry for existing and new signed sessions", () => {
+  const cookies = authCookies(env);
+  expect(cookies.sessionLifetimeMs).toBe(8 * 60 * 60 * 1000);
+  const set = cookies.set("session", cookies.seal("session", "data"));
+  expect(Number(/Max-Age=(\d+)/.exec(set)![1])).toBeGreaterThanOrEqual(28799);
+  expect(Number(/Max-Age=(\d+)/.exec(set)![1])).toBeLessThanOrEqual(28800);
+  // Older clients used a shared 12-hour cookie primitive with a website-specific cap.
+  const old = createAuthCookies({
+    origin: new URL(env.APP_ORIGIN),
+    repository: "chalmers-sangkor",
+    cookieSecret: env.COOKIE_SECRET,
+  });
+  const issuedAt = Date.now() - 8 * 60 * 60 * 1000 - 1000;
+  expect(
+    cookies.open("session", old.seal("session", "expired", issuedAt), string),
+  ).toBeUndefined();
+  expect(
+    cookies.open("session", old.seal("session", "existing"), string)?.data,
+  ).toBe("existing");
+});
+
+test("emergency cookies are required even if all Hub credentials are absent", () => {
+  const emergency = {
+    ...env,
+    OIDC_ISSUER: undefined,
+    OIDC_CLIENT_ID: undefined,
+    OIDC_CLIENT_SECRET: undefined,
+  };
+  const auth = websiteAuth(emergency);
+  expect(auth.config).toBeUndefined();
+  expect(auth.status).toContain("disabled");
+  expect(auth.cookies.name("session")).toBe("__Host-chalmers-sangkor_session");
+  expect(() => websiteAuth({ ...emergency, COOKIE_SECRET: "" })).toThrow(
     "COOKIE_SECRET",
   );
   expect(() =>
-    authCookies({ ...env, COOKIE_SECRET: env.OIDC_CLIENT_SECRET }),
+    websiteAuth({ ...env, COOKIE_SECRET: env.OIDC_CLIENT_SECRET }),
   ).toThrow("COOKIE_SECRET");
+  expect(() => websiteAuth({ ...env, OIDC_CLIENT_ID: "" })).toThrow(
+    "OIDC_CLIENT_ID",
+  );
   expect(() =>
-    authCookies({ ...env, APP_ORIGIN: "http://site.example" }),
+    websiteAuth({
+      ...env,
+      OIDC_ISSUER: "https://staging-portal.chalmerssangkor.se/api/auth",
+    }),
+  ).toThrow("OIDC_ISSUER");
+  expect(() =>
+    websiteAuth({ ...emergency, APP_ORIGIN: "https://site.example" }),
+  ).toThrow("APP_ORIGIN");
+});
+
+test("only an explicitly disposable local production image may use a loopback origin", () => {
+  const local = {
+    ...env,
+    ENVIRONMENT: "test",
+    APP_ORIGIN: "http://127.0.0.1:3001",
+    OIDC_ISSUER: "https://hub.example.test/api/auth",
+    DATABASE_URL: "postgres://127.0.0.1/test",
+    CHOIR_DISPOSABLE_DATABASE: "true",
+  };
+  expect(websiteAuth(local).local).toBe(true);
+  expect(authCookies(local).name("session")).toBe("chalmers-sangkor_session");
+  expect(() =>
+    websiteAuth({ ...local, CHOIR_DISPOSABLE_DATABASE: "" }),
   ).toThrow();
+  expect(() =>
+    websiteAuth({ ...local, DATABASE_URL: "postgres://remote.example/test" }),
+  ).toThrow();
+  expect(() => websiteAuth({ ...local, ENVIRONMENT: "production" })).toThrow();
   expect(
-    authCookies({
-      APP_ORIGIN: env.APP_ORIGIN,
-      COOKIE_SECRET: env.COOKIE_SECRET,
-    }).name("session"),
-  ).toBe("__Host-chalmers-sangkor_session");
+    websiteAuth({
+      ...local,
+      NODE_ENV: "development",
+      ENVIRONMENT: "development",
+      CHOIR_DISPOSABLE_DATABASE: "",
+    }).local,
+  ).toBe(true);
 });

@@ -69,6 +69,11 @@ test("unknown, malformed and cross-origin sign-in attempts are rejected", async 
   expect(response.status).toBe(200);
   expect(response.headers.get("set-cookie")).toContain("HttpOnly");
   expect(response.headers.get("set-cookie")).toContain("SameSite=Lax");
+  const maxAge = Number(
+    /Max-Age=(\d+)/.exec(response.headers.get("set-cookie")!)?.[1],
+  );
+  expect(maxAge).toBeGreaterThan(28790);
+  expect(maxAge).toBeLessThanOrEqual(28800);
 });
 
 test("development sign-in does not exist in a production build", async () => {

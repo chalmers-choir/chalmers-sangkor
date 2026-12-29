@@ -10,11 +10,11 @@ import { serverDatabase } from "@/db/server";
 import { log } from "@/lib/log";
 
 import { adminReturnPath } from "./admin-return-path";
-import { authCookies, sessionCookie } from "./cookie-settings";
+import { sessionCookie } from "./cookie-settings";
 import { startSession } from "./credentials";
 import { hubClient } from "./hub-client";
 import { hubGrantsWebsiteAdmin } from "./hub-website-access";
-import { hubOidcSettings } from "./hub-oidc-settings";
+import { websiteAuth } from "./application-auth";
 
 type WebsiteLogin = { transaction: LoginTransaction; returnTo: string };
 function isWebsiteLogin(value: unknown): value is WebsiteLogin {
@@ -46,8 +46,8 @@ function redirect(location: string, cookie?: string) {
 
 export async function beginHubSignIn(destination: unknown) {
   const returnTo = adminReturnPath(destination);
-  const settings = hubOidcSettings();
-  if (!settings) {
+  const auth = websiteAuth();
+  if (!auth.signIn) {
     log.warn("auth.sign_in_failed", {
       method: "hub",
       reason: "not_configured",
@@ -56,8 +56,8 @@ export async function beginHubSignIn(destination: unknown) {
   }
 
   try {
-    const { authorization, transaction } = await hubClient(settings).begin();
-    const cookies = authCookies();
+    const { authorization, transaction } = await hubClient(auth.signIn).begin();
+    const cookies = auth.cookies;
     const signed = cookies.seal(
       "login",
       { transaction, returnTo },
@@ -74,10 +74,10 @@ export async function beginHubSignIn(destination: unknown) {
 }
 
 export async function finishHubSignIn(request: NextRequest) {
-  const settings = hubOidcSettings();
-  const cookies = authCookies();
+  const auth = websiteAuth();
+  const cookies = auth.cookies;
   const cleared = cookies.clear("login");
-  if (!settings) {
+  if (!auth.signIn) {
     log.warn("auth.sign_in_failed", {
       method: "hub",
       reason: "not_configured",
@@ -115,7 +115,7 @@ export async function finishHubSignIn(request: NextRequest) {
   }
 
   try {
-    const { identity, profile } = await hubClient(settings).finish(
+    const { identity, profile } = await hubClient(auth.signIn).finish(
       request.nextUrl.search,
       transaction,
     );

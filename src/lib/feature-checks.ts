@@ -9,6 +9,7 @@ import { sql } from "drizzle-orm";
 import { serverDatabase } from "@/db/server";
 import { bookieOrigin } from "@/features/concerts/feed";
 import { managedImages } from "@/features/media/storage";
+import { websiteAuth } from "@/lib/auth/application-auth";
 
 // Next.js may otherwise answer from its own cache.
 const init: RequestInit = { cache: "no-store" };
@@ -34,14 +35,10 @@ export function createFeatureChecks(
   env: Record<string, string | undefined>,
 ): Check[] {
   const checkStorage = managedImages(serverDatabase()).check;
-  const origin = env.APP_ORIGIN;
+  const auth = websiteAuth(env);
+  const origin = auth.origin;
   const bookie = bookieOrigin(env.BOOKIE_URL);
-  const hub =
-    env.OIDC_CLIENT_ID &&
-    env.OIDC_CLIENT_SECRET &&
-    env.OIDC_ISSUER &&
-    env.COOKIE_SECRET;
-  const issuer = hub ? env.OIDC_ISSUER : undefined;
+  const issuer = auth.config?.expectedIssuer;
   return [
     {
       feature: "database",
