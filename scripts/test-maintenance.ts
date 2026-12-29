@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { applicationStorage, StorageError } from "@chalmers-choir/storage";
 import { storedFiles } from "@chalmers-choir/storage/files";
+import { authSessions } from "@chalmers-choir/auth/db";
+import { sessionDigest } from "@chalmers-choir/auth";
 import { eq } from "drizzle-orm";
 import { createDatabase } from "../src/db/client";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
@@ -69,6 +71,41 @@ async function dueFile() {
   };
 }
 
+async function expiredSession() {
+  const digest = sessionDigest(randomUUID());
+  const { db, close } = createDatabase(env.DATABASE_URL!);
+  try {
+    await db.insert(authSessions).values({
+      tokenDigest: digest,
+      data: { actorId: randomUUID() },
+      issuedAt: new Date(Date.now() - 120_000),
+      expiresAt: new Date(Date.now() - 60_000),
+    });
+  } finally {
+    await close();
+  }
+  return async () => {
+    const { db, close } = createDatabase(env.DATABASE_URL!);
+    try {
+      for (let attempt = 0; attempt < 50; attempt++) {
+        if (
+          !(
+            await db
+              .select()
+              .from(authSessions)
+              .where(eq(authSessions.tokenDigest, digest))
+          ).length
+        )
+          return;
+        await Bun.sleep(100);
+      }
+      assert.fail("Expired auth session was not removed");
+    } finally {
+      await close();
+    }
+  };
+}
+
 try {
   await run("scripts/local-db.ts", "up", directory);
   const settings = await readFile(join(directory, "runtime.env"), "utf8");
@@ -87,6 +124,9 @@ try {
   const verifyManualCleanup = await dueFile();
   await run("cli.ts", "storage", "cleanup", "--yes");
   await verifyManualCleanup();
+  const verifyManualAuth = await expiredSession();
+  await run("cli.ts", "auth", "cleanup", "--yes");
+  await verifyManualAuth();
   await run("cli.ts", "owner", "create", "operator@example.test", "--yes");
   await run(
     "cli.ts",
@@ -97,6 +137,7 @@ try {
   );
   await run("--bun", "next", "build");
   const verifyStartupCleanup = await dueFile();
+  const verifyStartupAuth = await expiredSession();
   server = Bun.spawn(["sh", "deploy/start.sh"], {
     env,
     stdout: "inherit",
@@ -113,6 +154,7 @@ try {
   }
   await run("cli.ts", "health");
   await verifyStartupCleanup();
+  await verifyStartupAuth();
   const home = async () => {
     const response = await fetch(site + "/");
     assert.equal(response.status, 200);

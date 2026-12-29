@@ -33,19 +33,14 @@ export async function register() {
       log.error("media.cleanup_failed", { err: error });
     }
   })();
-  // Keep the independent session and login-state cleanup schedule.
-  let running = false;
-  setInterval(async () => {
-    if (running) return;
-    running = true;
+  // Expired sessions and replay markers also get one best-effort startup pass.
+  void (async () => {
     try {
       await sessionStore(serverDatabase()).cleanup();
     } catch (error) {
       log.error("auth.cleanup_failed", { err: error });
-    } finally {
-      running = false;
     }
-  }, 600000).unref();
+  })();
   // The health page in Grafana reads these.
   const { reportChecks } = await import("@chalmers-choir/maintenance/checks");
   const { createFeatureChecks } = await import("./lib/feature-checks");

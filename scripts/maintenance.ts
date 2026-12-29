@@ -42,3 +42,15 @@ export async function cleanupStorage() {
     await close();
   }
 }
+
+export async function cleanupAuth() {
+  if (!process.env.DATABASE_URL) throw new Error("Configure DATABASE_URL");
+  const { createDatabase } = await import("../src/db/client");
+  const { sessionStore } = await import("../src/lib/auth/sessions");
+  const { db, close } = createDatabase(process.env.DATABASE_URL);
+  try {
+    return await sessionStore(db).cleanup();
+  } finally {
+    await close();
+  }
+}

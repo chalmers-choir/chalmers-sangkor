@@ -6,6 +6,7 @@ import {
 
 import { featureReport } from "./scripts/features";
 import {
+  cleanupAuth,
   cleanupStorage,
   clearCache,
   localRequest,
@@ -69,6 +70,13 @@ const commands: Command[] = [
     effect: "write",
     change:
       "Reclaim abandoned uploads and retired files past their retention window",
+  },
+  {
+    group: "Maintenance",
+    id: "auth cleanup",
+    label: "Clean up expired auth records",
+    effect: "write",
+    change: "Remove expired sessions, consumed login and logout replay markers",
   },
   {
     group: "Owner",
@@ -136,6 +144,13 @@ async function run(cmd: Command, email?: string) {
         `Storage cleanup: ${result.deleted} deleted, ${result.failed} failed.`,
       );
       return result.failed ? 1 : 0;
+    }
+    if (cmd.id === "auth cleanup") {
+      const result = await cleanupAuth();
+      console.log(
+        `Auth cleanup: ${result.sessions} sessions, ${result.logins} login markers, ${result.logouts} logout markers removed.`,
+      );
+      return 0;
     }
     const owner = cmd.group === "Owner";
     const args = owner

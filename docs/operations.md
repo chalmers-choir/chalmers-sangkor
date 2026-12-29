@@ -53,6 +53,7 @@ bun cli.ts cache clear --allow-unknown-target --yes
 | `bun cli.ts db status`                         | Check that recent migrations have been applied                         |
 | `bun cli.ts db migration-help`                 | Explain how migrations run                                             |
 | `bun cli.ts db seed --yes`                     | Import missing initial content                                         |
+| `bun cli.ts auth cleanup --yes`                | Remove expired sessions and replay markers                             |
 | `bun cli.ts storage cleanup --yes`             | Reclaim eligible expired uploads and retired files                     |
 | `bun cli.ts cache clear --yes`                 | Rebuild public pages and Concerts on the next visit, without a restart |
 | `bun cli.ts owner create EMAIL --yes`          | Create the local owner, once                                           |
@@ -60,7 +61,7 @@ bun cli.ts cache clear --allow-unknown-target --yes
 | `bun cli.ts owner revoke-sessions EMAIL --yes` | Sign out the local owner and cancel their codes                        |
 | `bun cli.ts owner revoke-all-sessions --yes`   | Sign out everyone, including Hub users, and cancel all codes           |
 
-`cache clear` affects one container and leaves browser and CDN caches alone.
+`cache clear` affects one container and leaves browser and CDN caches alone. Expired auth records are cleaned up at startup; `auth cleanup` can remove them during a long-running deployment. Expiry is enforced on access regardless of cleanup.
 
 ## Emergency owner access
 
