@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
-import { CheckError, answers } from "@chalmers-choir/maintenance/checks";
+import {
+  CheckError,
+  answers,
+  checkReuseMs,
+} from "@chalmers-choir/maintenance/checks";
 import { diagnosticResult } from "@chalmers-choir/maintenance/diagnostics";
 import { applicationRuntime } from "@chalmers-choir/runtime";
 import { exportJWK, generateKeyPair, SignJWT, type JWTPayload } from "jose";
@@ -69,6 +73,7 @@ function fixture({
       })
     : runtime;
   let checkCalls = 0;
+  let publicCheckCalls = 0;
   const scans: boolean[] = [];
   const files = {
     async diagnostics({ scanInventory = false } = {}) {
@@ -88,15 +93,17 @@ function fixture({
         run: async () => {
           checkCalls++;
         },
-        reuseMs: 15_000,
+        reuseMs: checkReuseMs,
       },
       {
         feature: "public-address",
         run: async () => {
+          publicCheckCalls++;
           throw new CheckError("http_404");
         },
+        reuseMs: checkReuseMs,
       },
-      { feature: "bookie" },
+      { feature: "bookie", reuseMs: checkReuseMs },
     ],
     production,
   );
@@ -122,6 +129,7 @@ function fixture({
     files,
     scans,
     calls: () => checkCalls,
+    publicCalls: () => publicCheckCalls,
     async read(path: string, bearer?: string, method = "GET") {
       const headers = new Headers({ Cookie: "fixture-owner-session=present" });
       if (bearer) headers.set("Authorization", "Bearer " + bearer);
@@ -187,6 +195,7 @@ test("every diagnostic requires a valid service token, not an owner session or a
   ).toBe(403);
   expect(f.scans).toEqual([]);
   expect(f.calls()).toBe(0);
+  expect(f.publicCalls()).toBe(0);
 });
 
 test("any authorized machine can read the same checks and explicit scalar storage diagnostics", async () => {
@@ -206,6 +215,7 @@ test("any authorized machine can read the same checks and explicit scalar storag
       state: "ok",
       durationMs: expect.any(Number),
       checkedAt: expect.any(String),
+      reuseMs: checkReuseMs,
     },
     {
       feature: "public-address",
@@ -213,12 +223,19 @@ test("any authorized machine can read the same checks and explicit scalar storag
       durationMs: expect.any(Number),
       reason: "error",
       checkedAt: expect.any(String),
+      reuseMs: 0,
     },
-    { feature: "bookie", state: "off", checkedAt: expect.any(String) },
+    {
+      feature: "bookie",
+      state: "off",
+      checkedAt: expect.any(String),
+      reuseMs: 0,
+    },
   ]);
   const reused = await (await f.read("feature-health", second)).json();
   expect(reused.checks[0]).toEqual(health.checks[0]);
   expect(f.calls()).toBe(1);
+  expect(f.publicCalls()).toBe(2);
   const catalog = await (await f.read("diagnostics", first)).json();
   expect(catalog.runtime).toEqual(runtime.public);
   expect(catalog.diagnostics.map((item: { id: string }) => item.id)).toEqual([
@@ -324,6 +341,7 @@ test("only production public-address HTTP 4xx is classified on the authorized AP
     durationMs: expect.any(Number),
     checkedAt: expect.any(String),
     reason: "http_4xx",
+    reuseMs: 0,
   });
 });
 

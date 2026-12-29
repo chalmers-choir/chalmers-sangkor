@@ -3,6 +3,7 @@ import { StorageError } from "@chalmers-choir/storage";
 import {
   answers,
   CheckError,
+  checkReuseMs,
   type Check,
 } from "@chalmers-choir/maintenance/checks";
 import { sql } from "drizzle-orm";
@@ -83,7 +84,7 @@ export function websiteFeatureChecks(runtime: ApplicationRuntime) {
   return (state.cskWebsiteFeatureChecks ??= createWebsiteFeatureRunner(
     createFeatureChecks(process.env, runtime).map((check) => ({
       ...check,
-      reuseMs: 15_000,
+      reuseMs: checkReuseMs,
     })),
     runtime.environment === "production",
   ));
