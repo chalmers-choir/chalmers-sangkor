@@ -7,11 +7,12 @@ import {
   requireWebsiteOwner,
 } from "@/lib/auth/server";
 import { log } from "@/lib/log";
+import { websiteRuntime } from "@/lib/runtime";
 import { mediaStore } from "./store";
 import { mediaStorage } from "./storage";
 
 export function library() {
-  return mediaStore(serverDatabase(), mediaStorage());
+  return mediaStore(serverDatabase(), mediaStorage(websiteRuntime()));
 }
 
 export async function ownerImages(headers: Headers) {

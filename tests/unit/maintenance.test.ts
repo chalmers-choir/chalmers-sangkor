@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 
 import { featureReport, startupReport } from "../../scripts/features";
 import { target } from "../../scripts/maintenance";
+import { websiteRuntime } from "../../src/lib/runtime-settings";
 
 test("feature diagnostics name missing and invalid settings without exposing values", () => {
   const report = featureReport({
@@ -165,4 +166,48 @@ test("migration status is discoverable and fails closed without a database", () 
   });
   expect(result.exitCode).toBe(1);
   expect(result.stderr.toString()).toContain("DATABASE_URL is missing");
+});
+
+test("startup reports use validated storage tiers while preserving feature diagnostics", () => {
+  const staged = {
+    NODE_ENV: "production",
+    ENVIRONMENT: "staging",
+    APP_VERSION: "0.6.0",
+    APP_ORIGIN: "https://staging.chalmerssangkor.se",
+    DATABASE_URL: "postgres://localhost/site",
+    COOKIE_SECRET: "c".repeat(32),
+    S3_ENDPOINT: "https://staging-s3.chalmerssangkor.se",
+    S3_REGION: "garage",
+    S3_BUCKET: "chalmers-sangkor",
+    S3_ACCESS_KEY_ID: "id",
+    S3_SECRET_ACCESS_KEY: "private",
+  };
+  const runtime = websiteRuntime(staged);
+  expect(startupReport(staged, runtime)).toContain("✓ Image storage");
+  expect(() =>
+    startupReport(
+      { ...staged, S3_ENDPOINT: "https://s3.chalmerssangkor.se" },
+      runtime,
+    ),
+  ).toThrow("S3_ENDPOINT");
+  expect(() =>
+    startupReport({ ...staged, S3_BUCKET: "bookie" }, runtime),
+  ).toThrow("S3_BUCKET");
+  const testImage = {
+    ...staged,
+    ENVIRONMENT: "test",
+    APP_ORIGIN: "http://127.0.0.1:3030",
+    CHOIR_DISPOSABLE_RUNTIME: "true",
+    CHOIR_DISPOSABLE_DATABASE: "true",
+    S3_ENDPOINT: "http://127.0.0.1:3900",
+    S3_BUCKET: "chalmers-sangkor-local",
+  };
+  const fixture = websiteRuntime(testImage);
+  expect(startupReport(testImage, fixture)).toContain("✓ Image storage");
+  expect(() =>
+    startupReport(
+      { ...testImage, S3_ENDPOINT: "http://unrelated:3900" },
+      fixture,
+    ),
+  ).toThrow("S3_ENDPOINT");
 });

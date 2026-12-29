@@ -3,6 +3,7 @@ import { createAuthCookies } from "@chalmers-choir/auth";
 
 import { websiteAuth } from "../../src/lib/auth/application-auth";
 import { authCookies } from "../../src/lib/auth/cookie-settings";
+import { websiteRuntime } from "../../src/lib/runtime-settings";
 
 const env = {
   ENVIRONMENT: "production",
@@ -118,4 +119,69 @@ test("only an explicitly disposable local production image may use a loopback or
       CHOIR_DISPOSABLE_DATABASE: "",
     }).local,
   ).toBe(true);
+});
+
+test("validated website runtime keeps emergency cookies and hosted DEV issuer binding", () => {
+  const production = { ...env, APP_VERSION: "0.6.0" };
+  const runtime = websiteRuntime(production);
+  const emergency = {
+    ...production,
+    OIDC_ISSUER: undefined,
+    OIDC_CLIENT_ID: undefined,
+    OIDC_CLIENT_SECRET: undefined,
+  };
+  const auth = websiteAuth(emergency, runtime);
+  expect(auth.config).toBeUndefined();
+  expect(auth.origin.origin).toBe("https://chalmerssangkor.se");
+  expect(auth.cookies.name("session")).toBe("__Host-chalmers-sangkor_session");
+  expect(auth.sessionLifetimeMs).toBe(8 * 60 * 60 * 1000);
+  expect(() =>
+    websiteAuth({ ...emergency, COOKIE_SECRET: "" }, runtime),
+  ).toThrow("COOKIE_SECRET");
+  const dev = {
+    ...production,
+    ENVIRONMENT: "development",
+    APP_ORIGIN: "https://dev.chalmerssangkor.se",
+    OIDC_ISSUER: "https://dev-portal.chalmerssangkor.se/api/auth",
+    CHOIR_DISPOSABLE_RUNTIME: "true",
+    CHOIR_DISPOSABLE_DATABASE: "true",
+    DATABASE_URL: "postgres://127.0.0.1/fixture",
+  };
+  const deployed = websiteRuntime(dev);
+  expect(deployed.mode).toBe("deployed");
+  expect(websiteAuth(dev, deployed).local).toBe(false);
+  expect(() =>
+    websiteAuth({ ...dev, OIDC_ISSUER: env.OIDC_ISSUER }, deployed),
+  ).toThrow("OIDC_ISSUER");
+});
+
+test("validated production-image fixture still needs the disposable local database safeguard", () => {
+  const fixture = {
+    ...env,
+    APP_VERSION: "dev",
+    APP_ORIGIN: "http://127.0.0.1:3001",
+    ENVIRONMENT: "test",
+    OIDC_ISSUER: "https://hub.example.test/api/auth",
+    CHOIR_DISPOSABLE_RUNTIME: "true",
+    CHOIR_DISPOSABLE_DATABASE: "true",
+    DATABASE_URL: "postgres://127.0.0.1/test",
+  };
+  const runtime = websiteRuntime(fixture);
+  expect(runtime.mode).toBe("test");
+  expect(websiteAuth(fixture, runtime).local).toBe(true);
+  expect(websiteAuth(fixture, runtime).cookies.name("session")).toBe(
+    "chalmers-sangkor_session",
+  );
+  expect(() =>
+    websiteAuth({ ...fixture, CHOIR_DISPOSABLE_DATABASE: "" }, runtime),
+  ).toThrow("Local auth");
+  expect(() =>
+    websiteAuth(
+      { ...fixture, DATABASE_URL: "postgres://remote.example/test" },
+      runtime,
+    ),
+  ).toThrow("Local auth");
+  expect(() =>
+    websiteRuntime({ ...fixture, CHOIR_DISPOSABLE_RUNTIME: "" }),
+  ).toThrow("ENVIRONMENT");
 });
