@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { createDatabase } from "../src/db/client";
 import {
   adminActor,
-  adminSession,
+  authSessions,
   adminSignInCode,
   websiteAdministrator,
 } from "../src/db/schema";
@@ -29,7 +29,7 @@ try {
     const message = await db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(739861201)`);
       if (everyone) {
-        await tx.delete(adminSession);
+        await tx.delete(authSessions);
         await tx.delete(adminSignInCode);
         return "All admin sessions and sign-in codes revoked.";
       }
@@ -61,7 +61,9 @@ try {
         const { code, expiresAt } = await issueSignInCode(tx, owner.id);
         return `Sign-in code: ${code}\nSingle use, valid until ${expiresAt.toLocaleTimeString("sv-SE")}.`;
       }
-      await tx.delete(adminSession).where(eq(adminSession.actorId, owner.id));
+      await tx
+        .delete(authSessions)
+        .where(sql`${authSessions.data}->>'actorId' = ${owner.id}`);
       await tx
         .delete(adminSignInCode)
         .where(eq(adminSignInCode.actorId, owner.id));

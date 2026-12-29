@@ -20,6 +20,7 @@ export async function register() {
   if (process.env.NODE_ENV !== "production") return;
   const { mediaStore } = await import("./features/media/store");
   const { serverDatabase } = await import("./db/server");
+  const { sessionStore } = await import("./lib/auth/sessions");
   let running = false;
   setInterval(async () => {
     if (running) return;
@@ -32,6 +33,11 @@ export async function register() {
       if (result.deleted || result.failed) log.info("media.cleanup", result);
     } catch (error) {
       log.error("media.cleanup_failed", { err: error });
+    }
+    try {
+      await sessionStore(serverDatabase()).cleanup();
+    } catch (error) {
+      log.error("auth.cleanup_failed", { err: error });
     } finally {
       running = false;
     }

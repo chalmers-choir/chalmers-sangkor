@@ -1,5 +1,5 @@
 import { devSignIn, devSignInEnabled, type DevRole } from "@/lib/auth/dev";
-import { isSameOrigin, sessionCookie } from "@/lib/auth/server";
+import { isSameOrigin } from "@/lib/auth/server";
 
 export async function POST(request: Request) {
   if (!devSignInEnabled()) return new Response(null, { status: 404 });
@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     {},
     {
       headers: {
-        "Set-Cookie": sessionCookie(session.token, session.expiresAt),
+        "Set-Cookie": session.cookie,
       },
     },
   );
