@@ -14,7 +14,6 @@ export type Release = ReturnType<typeof getReleaseHistory>[number];
 const environments = [
   "production",
   "staging",
-  "preview",
   "development",
   "test",
 ] as const satisfies Options["environment"][];
@@ -52,7 +51,7 @@ function readAnnouncements() {
 export function readReleases(
   locale: Locale,
   version = runningVersion(),
-  environment: Options["environment"] = currentEnvironment(),
+  environment: (typeof environments)[number] = currentEnvironment(),
 ) {
   const releases = readAnnouncements();
   const options = { version, environment, locale, defaultLocale: "sv" };
