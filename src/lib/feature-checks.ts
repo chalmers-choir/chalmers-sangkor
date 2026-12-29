@@ -3,6 +3,8 @@ import { StorageError } from "@chalmers-choir/storage";
 import {
   answers,
   CheckError,
+  createCheckRunner,
+  type CheckRunner,
   type Check,
 } from "@chalmers-choir/maintenance/checks";
 import { sql } from "drizzle-orm";
@@ -71,4 +73,19 @@ export function createFeatureChecks(
         : undefined,
     },
   ];
+}
+
+// Next may bundle instrumentation and route handlers separately. Share the runner
+// in the server process so direct reads and Grafana reporting reuse one observation.
+const state = globalThis as typeof globalThis & {
+  cskWebsiteFeatureChecks?: CheckRunner;
+};
+
+export function websiteFeatureChecks(runtime: ApplicationRuntime) {
+  return (state.cskWebsiteFeatureChecks ??= createCheckRunner(
+    createFeatureChecks(process.env, runtime).map((check) => ({
+      ...check,
+      reuseMs: 15_000,
+    })),
+  ));
 }

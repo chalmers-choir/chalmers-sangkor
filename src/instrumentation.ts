@@ -43,8 +43,8 @@ export async function register() {
   })();
   // The health page in Grafana reads these.
   const { reportChecks } = await import("@chalmers-choir/maintenance/checks");
-  const { createFeatureChecks } = await import("./lib/feature-checks");
-  reportChecks(createFeatureChecks(process.env, runtime), (result) =>
+  const { websiteFeatureChecks } = await import("./lib/feature-checks");
+  reportChecks(websiteFeatureChecks(runtime), (result) =>
     log.info("feature.checked", result),
   );
 }

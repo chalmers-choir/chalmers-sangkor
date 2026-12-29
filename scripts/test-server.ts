@@ -197,6 +197,7 @@ async function smoke(site: Site) {
   await testFiles(
     [
       "auth-boundary",
+      "ops-boundary",
       "concert-boundary",
       "bookie-concerts",
       "media-boundary",

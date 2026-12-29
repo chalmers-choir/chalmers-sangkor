@@ -3,7 +3,7 @@
   "info": {
     "title": "Chalmers Sångkör website",
     "version": "1",
-    "description": "The routes that other CSK apps and csk-infra call. The site redirects each path to the same path with a final slash, so callers must follow redirects."
+    "description": "The routes that other CSK apps and csk-infra call. The site redirects paths to their canonical form with a final slash. Machine diagnostics callers must use the final slash directly."
   },
   "paths": {
     "/api/revalidate/concerts": {
@@ -86,6 +86,148 @@
           }
         }
       }
+    },
+    "/api/ops/feature-health/": {
+      "get": {
+        "operationId": "getOpsFeatureHealth",
+        "summary": "Observe feature health",
+        "security": [
+          {
+            "hubToken": ["api:chalmers-sangkor.diagnostics.read"]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read-only observation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "runtime": {
+                      "$ref": "#/components/schemas/OpsRuntime"
+                    },
+                    "checks": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OpsCheck"
+                      }
+                    }
+                  },
+                  "required": ["runtime", "checks"]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/OpsUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/OpsForbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/OpsUnavailable"
+          }
+        }
+      }
+    },
+    "/api/ops/diagnostics/": {
+      "get": {
+        "operationId": "getOpsDiagnostics",
+        "summary": "List read-only diagnostics",
+        "security": [
+          {
+            "hubToken": ["api:chalmers-sangkor.diagnostics.read"]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read-only observation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "runtime": {
+                      "$ref": "#/components/schemas/OpsRuntime"
+                    },
+                    "diagnostics": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DiagnosticDescriptor"
+                      }
+                    }
+                  },
+                  "required": ["runtime", "diagnostics"]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/OpsUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/OpsForbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/OpsUnavailable"
+          }
+        }
+      }
+    },
+    "/api/ops/diagnostics/{id}/": {
+      "get": {
+        "operationId": "getOpsDiagnostic",
+        "summary": "Read one explicit diagnostic",
+        "security": [
+          {
+            "hubToken": ["api:chalmers-sangkor.diagnostics.read"]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": ["storage", "storage-inventory"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read-only observation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "runtime": {
+                      "$ref": "#/components/schemas/OpsRuntime"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/DiagnosticResult"
+                    }
+                  },
+                  "required": ["runtime", "result"]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/OpsUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/OpsForbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/OpsUnavailable"
+          },
+          "404": {
+            "$ref": "#/components/responses/OpsNotFound"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -95,6 +237,158 @@
         "scheme": "bearer",
         "bearerFormat": "JWT",
         "description": "A CSK Hub access token from the client-credentials grant, with this site's origin as audience."
+      }
+    },
+    "schemas": {
+      "OpsRuntime": {
+        "type": "object",
+        "required": ["appId", "environment", "version"],
+        "properties": {
+          "appId": {
+            "const": "chalmers-sangkor"
+          },
+          "environment": {
+            "type": "string",
+            "enum": ["development", "staging", "production"]
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "OpsCheck": {
+        "type": "object",
+        "required": ["feature", "state", "checkedAt"],
+        "properties": {
+          "feature": {
+            "type": "string"
+          },
+          "state": {
+            "enum": ["ok", "off", "failed"]
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "durationMs": {
+            "type": "number"
+          },
+          "reason": {
+            "enum": ["error", "timeout"]
+          }
+        }
+      },
+      "DiagnosticDescriptor": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "description",
+          "effect",
+          "environments",
+          "parameters"
+        ],
+        "properties": {
+          "id": {
+            "enum": ["storage", "storage-inventory"]
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "effect": {
+            "const": "read"
+          },
+          "environments": {
+            "type": "array",
+            "items": {
+              "enum": ["development", "staging", "production"]
+            }
+          },
+          "parameters": {
+            "type": "array",
+            "maxItems": 0
+          }
+        }
+      },
+      "DiagnosticResult": {
+        "type": "object",
+        "required": ["state", "checkedAt"],
+        "properties": {
+          "state": {
+            "enum": ["ok", "partial", "unavailable"]
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": ["number", "boolean", "null"]
+            }
+          }
+        }
+      },
+      "OpsError": {
+        "type": "object",
+        "required": ["code"],
+        "properties": {
+          "code": {
+            "enum": [
+              "invalid_token",
+              "insufficient_scope",
+              "hub_unavailable",
+              "diagnostics_disabled",
+              "not_found",
+              "method_not_allowed"
+            ]
+          }
+        }
+      }
+    },
+    "responses": {
+      "OpsUnauthorized": {
+        "description": "Missing or invalid machine bearer token",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/OpsError"
+            }
+          }
+        }
+      },
+      "OpsForbidden": {
+        "description": "Missing diagnostics scope",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/OpsError"
+            }
+          }
+        }
+      },
+      "OpsUnavailable": {
+        "description": "Hub verification or diagnostics unavailable",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/OpsError"
+            }
+          }
+        }
+      },
+      "OpsNotFound": {
+        "description": "Unknown diagnostic",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/OpsError"
+            }
+          }
+        }
       }
     }
   }

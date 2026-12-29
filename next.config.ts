@@ -36,6 +36,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["sharp"],
   // Published as TypeScript source.
   transpilePackages: [
+    "@chalmers-choir/api",
     "@chalmers-choir/auth",
     "@chalmers-choir/runtime",
     "@chalmers-choir/logging",

@@ -6,6 +6,8 @@ import { eq, inArray } from "drizzle-orm";
 import { mediaVersions, publicationUnits } from "../../src/db/schema";
 import { createDatabase } from "../../src/db/client";
 import { mediaStore } from "../../src/features/media/store";
+import { managedImages } from "../../src/features/media/storage";
+import { storageDiagnostics } from "../../src/lib/ops/diagnostics";
 import {
   publicationStore,
   type PublicationContract,
@@ -375,6 +377,65 @@ test("previous publications do not retain an unused image", async () => {
         .delete(mediaVersions)
         .where(inArray(mediaVersions.id, createdImages));
     await storage.dispose();
+    await connection.close();
+  }
+});
+
+test("Ops diagnostics describe the real managed rows and bucket without modifying either", async () => {
+  const connection = createDatabase(process.env.DATABASE_URL!);
+  const objects = fixtureObjects(connection.db);
+  const files = managedImages(connection.db, objects);
+  const before = await files.diagnostics({ scanInventory: true });
+  expect(before.inventory.status).toBe("complete");
+  if (before.inventory.status !== "complete")
+    throw Error("Fixture inventory must be complete");
+
+  const bytes = new Uint8Array([1, 2, 3]);
+  try {
+    const live = await files.save(
+      bytes,
+      "application/octet-stream",
+      async (_tx, id) => id,
+    );
+    const retired = await files.save(
+      bytes,
+      "application/octet-stream",
+      async (_tx, id) => id,
+    );
+    await connection.db.transaction((tx) => files.retire(tx, retired));
+    const diagnostics = storageDiagnostics(files);
+    const counts = await diagnostics.storage();
+    expect(counts).toMatchObject({
+      state: "ok",
+      values: {
+        liveCount: before.database.live + 1,
+        nonLiveCount: before.database.nonLive + 1,
+        awaitingEligibilityCount: before.database.awaitingEligibility + 1,
+      },
+    });
+    const inventory = await diagnostics.inventory();
+    expect(inventory).toMatchObject({
+      state: "ok",
+      values: {
+        inventoryComplete: true,
+        totalCount: before.inventory.total.count + 2,
+        totalBytes: before.inventory.total.bytes + bytes.length * 2,
+        observedLiveCount: before.inventory.live.count + 1,
+        observedNonLiveCount: before.inventory.nonLive.count + 1,
+      },
+    });
+    expect(JSON.stringify(inventory)).not.toContain(live);
+    expect(JSON.stringify(inventory)).not.toContain(retired);
+    expect(await objects.read("files/" + live)).toEqual(bytes);
+    expect(await objects.read("files/" + retired)).toEqual(bytes);
+    expect(
+      await connection.db
+        .select()
+        .from(storedFiles)
+        .where(inArray(storedFiles.id, [live, retired])),
+    ).toHaveLength(2);
+  } finally {
+    await objects.dispose();
     await connection.close();
   }
 });
