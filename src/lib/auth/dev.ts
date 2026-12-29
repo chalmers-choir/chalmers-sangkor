@@ -1,7 +1,8 @@
 import "server-only";
 import { serverDatabase } from "@/db/server";
 import { adminActor, websiteAdministrator } from "@/db/schema";
-import { devIssuer, startSession } from "./credentials";
+import { devIssuer } from "./credentials";
+import { startSession } from "./sessions";
 
 export type DevRole = "owner" | "non-owner";
 

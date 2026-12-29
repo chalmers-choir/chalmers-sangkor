@@ -10,8 +10,7 @@ import { serverDatabase } from "@/db/server";
 import { log } from "@/lib/log";
 
 import { adminReturnPath } from "./admin-return-path";
-import { sessionCookie } from "./cookie-settings";
-import { startSession } from "./credentials";
+import { startSession } from "./sessions";
 import { hubClient } from "./hub-client";
 import { hubGrantsWebsiteAdmin } from "./hub-website-access";
 import { websiteAuth } from "./application-auth";
@@ -141,16 +140,13 @@ export async function finishHubSignIn(request: NextRequest) {
           set: { displayName },
         })
         .returning({ id: adminActor.id });
-      const started = await startSession(tx, actor.id, { hubAuthorized: true });
+      const started = await startSession(tx, actor.id, identity);
       return { ...started, actorId: actor.id };
     });
     log.audit("auth.signed_in", { method: "hub", actorId: session.actorId });
 
     const response = redirect(returnTo, cleared);
-    response.headers.append(
-      "Set-Cookie",
-      sessionCookie(session.token, session.expiresAt),
-    );
+    response.headers.append("Set-Cookie", session.cookie);
     return response;
   } catch {
     log.warn("auth.sign_in_failed", {

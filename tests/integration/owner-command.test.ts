@@ -3,8 +3,8 @@ requireDisposableDatabase();
 import { expect, test } from "bun:test";
 
 import { createDatabase } from "../../src/db/client";
-import { adminActor, adminSession } from "../../src/db/schema";
-import { startSession } from "../../src/lib/auth/credentials";
+import { adminActor, authSessions } from "../../src/db/schema";
+import { startSession } from "../../src/lib/auth/sessions";
 
 async function owner(...args: string[]) {
   const child = Bun.spawn(["bun", "scripts/owner.ts", ...args], {
@@ -49,12 +49,19 @@ test("every administrator can be signed out at once, including those from Hub", 
         providerSubject: crypto.randomUUID(),
         displayName: "Hub admin",
       })
-      .returning({ id: adminActor.id });
-    await startSession(db, actor.id, { hubAuthorized: true });
+      .returning({
+        id: adminActor.id,
+        issuer: adminActor.providerIssuer,
+        subject: adminActor.providerSubject,
+      });
+    await startSession(db, actor.id, {
+      issuer: actor.issuer,
+      subject: actor.subject,
+    });
 
     const { status, output } = await owner("revoke-all-sessions");
     expect(status, output).toBe(0);
-    expect(await db.select().from(adminSession)).toEqual([]);
+    expect(await db.select().from(authSessions)).toEqual([]);
   } finally {
     await close();
   }

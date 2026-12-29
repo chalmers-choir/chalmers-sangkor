@@ -1,21 +1,12 @@
 import "server-only";
 import { and, eq, gt } from "drizzle-orm";
 import { serverDatabase } from "@/db/server";
-import {
-  adminActor,
-  adminSession,
-  adminSignInCode,
-  websiteAdministrator,
-} from "@/db/schema";
+import { adminActor, adminSignInCode, websiteAdministrator } from "@/db/schema";
 import { log } from "@/lib/log";
-import {
-  credentialDigest,
-  normalizeSignInCode,
-  startSession,
-} from "./credentials";
+import { credentialDigest, normalizeSignInCode } from "./credentials";
 import { websiteAuth } from "./application-auth";
-import { authCookies, presentedSessionToken } from "./cookie-settings";
-export { sessionCookie } from "./cookie-settings";
+import { authCookies } from "./cookie-settings";
+import { readSessionCookie, startSession, websiteSessions } from "./sessions";
 
 export class AdminAccessError extends Error {
   constructor(public status: 401 | 403) {
@@ -42,36 +33,32 @@ export function clearedSessionCookie() {
 
 /** Call beside every protected read/write, including handlers and server actions. */
 export async function requireWebsiteOwner(headers: Headers) {
-  const token = presentedSessionToken(headers);
-  if (!token) throw new AdminAccessError(401);
-  const [session] = await serverDatabase()
+  const db = serverDatabase();
+  const session = await websiteSessions(db).read(readSessionCookie(headers));
+  if (!session) throw new AdminAccessError(401);
+  const [actor] = await db
     .select({
       actorId: adminActor.id,
       displayName: adminActor.displayName,
       issuer: adminActor.providerIssuer,
-      hubAuthorized: adminSession.hubAuthorized,
+      subject: adminActor.providerSubject,
       permission: websiteAdministrator.permission,
     })
-    .from(adminSession)
-    .innerJoin(adminActor, eq(adminActor.id, adminSession.actorId))
+    .from(adminActor)
     .leftJoin(
       websiteAdministrator,
       eq(websiteAdministrator.actorId, adminActor.id),
     )
-    .where(
-      and(
-        eq(adminSession.tokenDigest, credentialDigest(token)),
-        gt(adminSession.expiresAt, new Date()),
-      ),
-    );
-  if (!session) throw new AdminAccessError(401);
+    .where(eq(adminActor.id, session.data.actorId));
+  if (!actor) throw new AdminAccessError(401);
   const authorizedByHub =
-    session.hubAuthorized &&
-    session.issuer === websiteAuth().config?.expectedIssuer;
-  if (session.permission !== "owner" && !authorizedByHub) {
+    session.identity &&
+    session.identity.issuer === websiteAuth().config?.expectedIssuer &&
+    session.identity.issuer === actor.issuer &&
+    session.identity.subject === actor.subject;
+  if (actor.permission !== "owner" && !authorizedByHub)
     throw new AdminAccessError(403);
-  }
-  return { actorId: session.actorId, displayName: session.displayName };
+  return { actorId: actor.actorId, displayName: actor.displayName };
 }
 
 /** Consumes a single-use code from `bun run owner sign-in-code`. */
@@ -101,11 +88,9 @@ export async function signInWithCode(input: string) {
 }
 
 export async function signOut(headers: Headers) {
-  const token = presentedSessionToken(headers);
-  if (!token) return;
-  const [revoked] = await serverDatabase()
-    .delete(adminSession)
-    .where(eq(adminSession.tokenDigest, credentialDigest(token)))
-    .returning({ actorId: adminSession.actorId });
-  if (revoked) log.audit("auth.signed_out", { actorId: revoked.actorId });
+  const sessions = websiteSessions(serverDatabase());
+  const cookie = readSessionCookie(headers);
+  const session = await sessions.read(cookie);
+  await sessions.end(cookie);
+  if (session) log.audit("auth.signed_out", { actorId: session.data.actorId });
 }

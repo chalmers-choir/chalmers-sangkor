@@ -1,11 +1,9 @@
 // Shared by the server and the owner CLI, so it must not import server-only code.
 import { randomInt } from "node:crypto";
-import { sessionDigest, sessionToken } from "@chalmers-choir/auth";
+import { sessionDigest } from "@chalmers-choir/auth";
 import { eq } from "drizzle-orm";
 import type { PublicationDatabase } from "@/lib/publication/store";
-import { adminSession, adminSignInCode } from "@/db/schema";
-
-import { sessionLifetimeMs } from "./application-auth";
+import { adminSignInCode } from "@/db/schema";
 
 /** Owners created with `bun run owner create`; the subject is their email. */
 export const cliIssuer = "chalmers-sangkor:cli";
@@ -16,28 +14,6 @@ export const signInCodeLifetimeMs = 15 * 60 * 1000;
 
 /** Stored form of a session token or sign-in code. Raw values are never persisted. */
 export const credentialDigest = sessionDigest;
-
-export function isSessionToken(value: unknown): value is string {
-  return typeof value === "string" && /^[A-Za-z0-9_-]{43}$/.test(value);
-}
-
-export async function startSession(
-  db: Pick<PublicationDatabase, "insert">,
-  actorId: string,
-  { hubAuthorized = false } = {},
-) {
-  const token = sessionToken();
-  const createdAt = new Date();
-  const expiresAt = new Date(createdAt.getTime() + sessionLifetimeMs);
-  await db.insert(adminSession).values({
-    tokenDigest: credentialDigest(token),
-    actorId,
-    expiresAt,
-    createdAt,
-    hubAuthorized,
-  });
-  return { token, expiresAt };
-}
 
 // Crockford base32: no I, L, O or U, so codes read aloud or copied by hand survive.
 const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";

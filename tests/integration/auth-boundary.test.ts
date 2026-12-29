@@ -1,7 +1,7 @@
 import { requireDisposableDatabase } from "./disposable";
 requireDisposableDatabase();
 import { expect, test } from "bun:test";
-import { authCookies, sessionCookie } from "../../src/lib/auth/cookie-settings";
+import { authCookies } from "../../src/lib/auth/cookie-settings";
 import {
   cookieFrom,
   ownerEmail,
@@ -123,9 +123,9 @@ test("owner session is validated, forged cookies fail and logout revokes the ses
 
 test("authenticated identities without website permission are denied", async () => {
   const { adminActor } = await import("../../src/db/schema");
-  const { startSession } = await import("../../src/lib/auth/credentials");
+  const { startSession } = await import("../../src/lib/auth/sessions");
   const { randomUUID } = await import("node:crypto");
-  const { token, expiresAt } = await withDatabase(async (db) => {
+  const { token, cookie: issuedCookie } = await withDatabase(async (db) => {
     const [actor] = await db
       .insert(adminActor)
       .values({
@@ -136,7 +136,7 @@ test("authenticated identities without website permission are denied", async () 
       .returning({ id: adminActor.id });
     return startSession(db, actor.id);
   });
-  const cookie = sessionCookie(token, expiresAt).split(";")[0];
+  const cookie = issuedCookie.split(";")[0];
   expect((await boundary(`sangkor_admin=${token}`)).status).toBe(401);
   expect((await boundary(cookie)).status).toBe(403);
   expect(
@@ -230,46 +230,64 @@ test("admin sign-in keeps the requested page on a failed Hub attempt", async () 
 
 test("Hub sessions require a website grant from the configured issuer", async () => {
   const { adminActor } = await import("../../src/db/schema");
-  const { startSession } = await import("../../src/lib/auth/credentials");
+  const { startSession } = await import("../../src/lib/auth/sessions");
   const { randomUUID } = await import("node:crypto");
-  const [legacy, granted, wrongIssuer] = await withDatabase(async (db) => {
-    const [hubActor, otherActor] = await db
-      .insert(adminActor)
-      .values([
-        {
-          providerIssuer: process.env.OIDC_ISSUER!,
-          providerSubject: randomUUID(),
-          displayName: "Hub member",
-        },
-        {
-          providerIssuer: "https://another-hub.example.test/api/auth",
-          providerSubject: randomUUID(),
-          displayName: "Other Hub member",
-        },
-      ])
-      .returning({ id: adminActor.id });
+  const [local, granted, wrongIssuer, wrongSubject] = await withDatabase(
+    async (db) => {
+      const [hubActor, otherActor] = await db
+        .insert(adminActor)
+        .values([
+          {
+            providerIssuer: process.env.OIDC_ISSUER!,
+            providerSubject: randomUUID(),
+            displayName: "Hub member",
+          },
+          {
+            providerIssuer: "https://another-hub.example.test/api/auth",
+            providerSubject: randomUUID(),
+            displayName: "Other Hub member",
+          },
+        ])
+        .returning({
+          id: adminActor.id,
+          issuer: adminActor.providerIssuer,
+          subject: adminActor.providerSubject,
+        });
 
-    return Promise.all([
-      startSession(db, hubActor.id),
-      startSession(db, hubActor.id, { hubAuthorized: true }),
-      startSession(db, otherActor.id, { hubAuthorized: true }),
-    ]);
-  });
+      return Promise.all([
+        startSession(db, hubActor.id),
+        startSession(db, hubActor.id, {
+          issuer: hubActor.issuer,
+          subject: hubActor.subject,
+          sid: "verified-session",
+        }),
+        startSession(db, otherActor.id, {
+          issuer: otherActor.issuer,
+          subject: otherActor.subject,
+        }),
+        startSession(db, hubActor.id, {
+          issuer: hubActor.issuer,
+          subject: otherActor.subject,
+        }),
+      ]);
+    },
+  );
 
-  const cookie = (session: { token: string; expiresAt: Date }) =>
-    sessionCookie(session.token, session.expiresAt).split(";")[0];
-  expect((await boundary(cookie(legacy))).status).toBe(403);
+  const cookie = (session: { cookie: string }) => session.cookie.split(";")[0];
+  expect((await boundary(cookie(local))).status).toBe(403);
   expect((await boundary(cookie(granted))).status).toBe(200);
   expect((await boundary(cookie(wrongIssuer))).status).toBe(403);
+  expect((await boundary(cookie(wrongSubject))).status).toBe(403);
 });
 
 test("expired sessions are denied even when the browser retains the cookie", async () => {
   const cookie = await signInOwner();
-  const { adminSession } = await import("../../src/db/schema");
+  const { authSessions } = await import("../../src/db/schema");
+  const { sql } = await import("drizzle-orm");
   await withDatabase((db) =>
-    db
-      .update(adminSession)
-      .set({ expiresAt: new Date("2000-01-01T00:00:00Z") }),
+    db.update(authSessions).set({
+      expiresAt: sql`${authSessions.issuedAt} + interval '1 millisecond'`,
+    }),
   );
   expect((await boundary(cookie)).status).toBe(401);
 });

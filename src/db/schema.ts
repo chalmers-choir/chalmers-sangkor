@@ -1,3 +1,8 @@
+import {
+  authSessions,
+  consumedLogins,
+  logoutEvents,
+} from "@chalmers-choir/auth/db";
 import { storedFiles } from "@chalmers-choir/storage/files";
 import { sql } from "drizzle-orm";
 import {
@@ -13,7 +18,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-export { storedFiles };
+export { storedFiles, authSessions, consumedLogins, logoutEvents };
 
 // CSK Hub, CLI and local development identities are keyed by (issuer, subject).
 export const adminActor = pgTable(
@@ -35,23 +40,7 @@ export const adminActor = pgTable(
   ],
 );
 
-// Only SHA-256 digests of session tokens and sign-in codes are stored.
-export const adminSession = pgTable(
-  "admin_session",
-  {
-    tokenDigest: text("token_digest").primaryKey(),
-    actorId: uuid("actor_id")
-      .notNull()
-      .references(() => adminActor.id, { onDelete: "cascade" }),
-    hubAuthorized: boolean("hub_authorized").notNull().default(false),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-  },
-  (table) => [index("admin_session_actor_idx").on(table.actorId)],
-);
-
+// Only SHA-256 digests of sign-in codes are stored.
 export const adminSignInCode = pgTable(
   "admin_sign_in_code",
   {

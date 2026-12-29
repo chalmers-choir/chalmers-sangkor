@@ -26,8 +26,7 @@ import {
   ownerRecruitment,
 } from "../../src/features/recruitment/server";
 import { ownerStatistics } from "../../src/features/statistics/server";
-import { startSession } from "../../src/lib/auth/credentials";
-import { sessionCookie } from "../../src/lib/auth/cookie-settings";
+import { startSession } from "../../src/lib/auth/sessions";
 import { requireDisposableDatabase } from "./disposable";
 
 requireDisposableDatabase();
@@ -71,9 +70,9 @@ async function withoutPermission() {
         displayName: "Test non-owner",
       })
       .returning({ id: adminActor.id });
-    const { token, expiresAt } = await startSession(db, actor.id);
+    const { cookie } = await startSession(db, actor.id);
     return new Headers({
-      cookie: sessionCookie(token, expiresAt).split(";")[0],
+      cookie: cookie.split(";")[0],
     });
   } finally {
     await close();
