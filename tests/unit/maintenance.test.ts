@@ -6,6 +6,9 @@ import { target } from "../../scripts/maintenance";
 test("feature diagnostics name missing and invalid settings without exposing values", () => {
   const report = featureReport({
     DATABASE_URL: "postgres://user:private@localhost/db",
+    ENVIRONMENT: "staging",
+    APP_ORIGIN: "https://staging.chalmerssangkor.se",
+    COOKIE_SECRET: "c".repeat(32),
     OIDC_ISSUER: "http://private.example",
     OIDC_CLIENT_SECRET: "private",
     BOOKIE_URL: "https://private.example",
@@ -13,22 +16,42 @@ test("feature diagnostics name missing and invalid settings without exposing val
   });
   expect(report).toContain("✓ Database");
   expect(report).toContain("✓ Concerts from Bookie");
-  expect(report).toContain("missing OIDC_CLIENT_ID");
-  expect(report).toContain("invalid OIDC_ISSUER");
+  expect(report).toContain("Missing OIDC_CLIENT_ID");
+  expect(
+    featureReport({
+      ENVIRONMENT: "staging",
+      APP_ORIGIN: "https://staging.chalmerssangkor.se",
+      COOKIE_SECRET: "c".repeat(32),
+      OIDC_ISSUER: "http://private.example",
+      OIDC_CLIENT_ID: "id",
+      OIDC_CLIENT_SECRET: "secret",
+    }),
+  ).toContain("Invalid OIDC_ISSUER");
   expect(report).toContain("missing S3_ENDPOINT");
   expect(report).not.toContain("private");
 });
 
 test("Hub and revalidation are independently configured", () => {
   const report = featureReport({
-    OIDC_ISSUER: "https://hub.example",
+    ENVIRONMENT: "staging",
+    APP_ORIGIN: "https://staging.chalmerssangkor.se",
+    OIDC_ISSUER: "https://staging-portal.chalmerssangkor.se/api/auth",
     OIDC_CLIENT_ID: "id",
     OIDC_CLIENT_SECRET: "secret",
     COOKIE_SECRET: "c".repeat(32),
   });
   expect(report).toContain("✓ Hub sign-in");
   expect(report).toContain("✗ Concert revalidation");
-  expect(report).toContain("missing REVALIDATION_TOKEN_ISSUER, APP_ORIGIN");
+  expect(report).toContain("missing REVALIDATION_TOKEN_ISSUER");
+  const machineOnly = featureReport({
+    ENVIRONMENT: "staging",
+    APP_ORIGIN: "https://staging.chalmerssangkor.se",
+    COOKIE_SECRET: "c".repeat(32),
+    REVALIDATION_TOKEN_ISSUER:
+      "https://staging-portal.chalmerssangkor.se/api/auth",
+  });
+  expect(machineOnly).toContain("Hub sign-in disabled");
+  expect(machineOnly).toContain("✓ Concert revalidation");
 });
 
 test("the target label distinguishes production, staging and unknown hosts", () => {
@@ -106,6 +129,9 @@ test("startup requires storage and rejects malformed optional settings", () => {
   };
   expect(startupReport(env).join("\n")).toContain("✗ Concerts from Bookie");
   expect(startupReport(env).join("\n")).not.toContain("private");
+  expect(() => startupReport({ ...env, OIDC_CLIENT_ID: "partial" })).toThrow(
+    "OIDC_ISSUER",
+  );
   expect(() => startupReport({ ...env, S3_BUCKET: "" })).toThrow("S3_BUCKET");
   expect(() => startupReport({ ...env, S3_BUCKET: "bookie" })).toThrow(
     "S3_BUCKET",
@@ -123,7 +149,12 @@ test("startup requires storage and rejects malformed optional settings", () => {
     startupReport({ ...env, APP_ORIGIN: "http://site.example" }),
   ).toThrow("APP_ORIGIN");
   expect(() =>
-    startupReport({ ...env, OIDC_ISSUER: "http://hub.example" }),
+    startupReport({
+      ...env,
+      OIDC_ISSUER: "http://hub.example",
+      OIDC_CLIENT_ID: "website",
+      OIDC_CLIENT_SECRET: "client-secret",
+    }),
   ).toThrow("OIDC_ISSUER");
 });
 

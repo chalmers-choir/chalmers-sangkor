@@ -81,6 +81,8 @@ async function stack(db: string, name: string, environment: string) {
 
   const storageHost =
     (environment === "staging" ? "staging-" : "") + "s3.chalmerssangkor.se";
+  const siteHost =
+    (environment === "staging" ? "staging." : "") + "chalmerssangkor.se";
   const started = performance.now();
   const app = await start(
     "--memory=1g",
@@ -90,7 +92,9 @@ async function stack(db: string, name: string, environment: string) {
     "-e",
     url,
     "-e",
-    "APP_ORIGIN=https://release.test",
+    "APP_ORIGIN=https://" + siteHost,
+    "--add-host",
+    siteHost + ":127.0.0.1",
     "-e",
     "COOKIE_SECRET=" + crypto.randomUUID() + crypto.randomUUID(),
     "-e",
@@ -137,7 +141,7 @@ async function stack(db: string, name: string, environment: string) {
     await $`docker logs ${app}`.text(),
     /Creating an optimized production build/,
   );
-  return { origin, app };
+  return { origin, app, siteOrigin: "https://" + siteHost };
 }
 
 /** Everything but production says that it is a test, and stays out of search engines. */
@@ -166,7 +170,11 @@ async function verifyUnpublishedPages(origin: string) {
 }
 
 async function verifyPublication(
-  { app, origin }: { app: string; origin: string },
+  {
+    app,
+    origin,
+    siteOrigin,
+  }: { app: string; origin: string; siteOrigin: string },
   other: string,
 ) {
   const email = "owner@example.test";
@@ -175,7 +183,7 @@ async function verifyPublication(
     await $`docker exec ${app} bun scripts/owner.ts sign-in-code ${email}`.text();
   const code = /Sign-in code: (\S+)/.exec(output)?.[1];
   assert(code);
-  const base = "https://release.test";
+  const base = siteOrigin;
   const login = await fetch(origin + "/api/admin/sign-in/", {
     method: "POST",
     headers: { Origin: base, "Content-Type": "application/json" },

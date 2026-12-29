@@ -6,7 +6,7 @@ import { AdminPanel } from "@/components/admin/PublicationEditor";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { adminReturnPath } from "@/lib/auth/admin-return-path";
 import { devSignInEnabled } from "@/lib/auth/dev";
-import { hubOidcSettings } from "@/lib/auth/hub-oidc-settings";
+import { websiteAuth } from "@/lib/auth/application-auth";
 
 import { HubSignInForm } from "./HubSignInForm";
 import { LoginForm } from "./LoginForm";
@@ -42,7 +42,7 @@ async function SignInOptions({
   searchParams,
 }: Pick<PageProps<"/admin/login">, "searchParams">) {
   const { hub, returnTo } = await searchParams;
-  const hubEnabled = Boolean(hubOidcSettings());
+  const hubEnabled = Boolean(websiteAuth().config);
   const destination = adminReturnPath(returnTo);
   const automatic =
     hubEnabled && !devSignInEnabled() && typeof returnTo === "string" && !hub;

@@ -13,7 +13,7 @@ import {
   normalizeSignInCode,
   startSession,
 } from "./credentials";
-import { hubOidcSettings } from "./hub-oidc-settings";
+import { websiteAuth } from "./application-auth";
 import { authCookies, presentedSessionToken } from "./cookie-settings";
 export { sessionCookie } from "./cookie-settings";
 
@@ -28,9 +28,7 @@ export class AdminAccessError extends Error {
 }
 
 export function siteUrl() {
-  const url = process.env.APP_ORIGIN;
-  if (!url) throw new Error("Configure APP_ORIGIN.");
-  return new URL(url);
+  return websiteAuth().origin;
 }
 
 /** Rejects cross-site form posts and fetches, including login CSRF. */
@@ -69,7 +67,7 @@ export async function requireWebsiteOwner(headers: Headers) {
   if (!session) throw new AdminAccessError(401);
   const authorizedByHub =
     session.hubAuthorized &&
-    session.issuer === hubOidcSettings()?.expectedIssuer;
+    session.issuer === websiteAuth().config?.expectedIssuer;
   if (session.permission !== "owner" && !authorizedByHub) {
     throw new AdminAccessError(403);
   }

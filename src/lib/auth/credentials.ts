@@ -5,12 +5,13 @@ import { eq } from "drizzle-orm";
 import type { PublicationDatabase } from "@/lib/publication/store";
 import { adminSession, adminSignInCode } from "@/db/schema";
 
+import { sessionLifetimeMs } from "./application-auth";
+
 /** Owners created with `bun run owner create`; the subject is their email. */
 export const cliIssuer = "chalmers-sangkor:cli";
 
 /** Seeded identities for `next dev` only; see ./dev.ts. */
 export const devIssuer = "chalmers-sangkor:local-development";
-export const sessionLifetimeMs = 8 * 60 * 60 * 1000;
 export const signInCodeLifetimeMs = 15 * 60 * 1000;
 
 /** Stored form of a session token or sign-in code. Raw values are never persisted. */
