@@ -1,0 +1,24 @@
+{
+  "version": "0.7.0",
+  "date": "2026-12-29",
+  "locales": {
+    "sv": {
+      "summary": "Webbplatsens driftövervakning har förbättrats.",
+      "changes": [
+        {
+          "title": "Driftövervakning",
+          "description": "Webbplatsens funktionsstatus och lagringsdiagnostik kan nu följas centralt i CSK Ops, utan att det publicerade innehållet eller redigeringsflödet ändras."
+        }
+      ]
+    },
+    "en": {
+      "summary": "Website monitoring has been improved.",
+      "changes": [
+        {
+          "title": "Monitoring",
+          "description": "Website feature health and storage diagnostics can now be monitored centrally in CSK Ops, without changing published content or the editing workflow."
+        }
+      ]
+    }
+  }
+}
