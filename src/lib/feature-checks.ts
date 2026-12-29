@@ -3,8 +3,6 @@ import { StorageError } from "@chalmers-choir/storage";
 import {
   answers,
   CheckError,
-  createCheckRunner,
-  type CheckRunner,
   type Check,
 } from "@chalmers-choir/maintenance/checks";
 import { sql } from "drizzle-orm";
@@ -13,6 +11,7 @@ import { serverDatabase } from "@/db/server";
 import { bookieOrigin } from "@/features/concerts/feed";
 import { managedImages, mediaStorage } from "@/features/media/storage";
 import { websiteAuth } from "@/lib/auth/application-auth";
+import { createWebsiteFeatureRunner } from "@/lib/ops/feature-observations";
 
 // Next.js may otherwise answer from its own cache.
 const init: RequestInit = { cache: "no-store" };
@@ -31,7 +30,7 @@ async function storageAnswers(
 }
 
 /**
- * Whether the site can use what its features need, for the health page in Grafana. A feature
+ * Whether the site can use what its features need, for CSK Ops. A feature
  * without its settings is reported as turned off.
  */
 export function createFeatureChecks(
@@ -75,17 +74,17 @@ export function createFeatureChecks(
   ];
 }
 
-// Next may bundle instrumentation and route handlers separately. Share the runner
-// in the server process so direct reads and Grafana reporting reuse one observation.
+// Keep one on-demand runner per server process so concurrent reads share observations.
 const state = globalThis as typeof globalThis & {
-  cskWebsiteFeatureChecks?: CheckRunner;
+  cskWebsiteFeatureChecks?: ReturnType<typeof createWebsiteFeatureRunner>;
 };
 
 export function websiteFeatureChecks(runtime: ApplicationRuntime) {
-  return (state.cskWebsiteFeatureChecks ??= createCheckRunner(
+  return (state.cskWebsiteFeatureChecks ??= createWebsiteFeatureRunner(
     createFeatureChecks(process.env, runtime).map((check) => ({
       ...check,
       reuseMs: 15_000,
     })),
+    runtime.environment === "production",
   ));
 }

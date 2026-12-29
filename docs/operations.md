@@ -83,7 +83,7 @@ The deployment must configure a distinct `COOKIE_SECRET` before rolling out the 
 
 `GET /api/health/` answers 200 with the version and environment once the database responds, and 503 before. It does not check the schema, images, Hub or Bookie.
 
-Every 5 minutes, the deployed site also checks its public address, the image storage, Hub sign-in and Bookie and logs each result as `feature.checked`, with a `reason` when it failed. The [health page in Grafana](https://github.com/chalmers-choir/csk-infra/blob/main/docs/observability.md#dashboards) shows them for every app. These checks never affect `/api/health/`.
+CSK Ops polls the deployed site for checks of its database, public address, image storage, Hub sign-in and Bookie. These run on demand, not on an application timer, and never affect `/api/health/`.
 
 The app logs one JSON object per line to standard output, in the [format all CSK apps share](https://github.com/chalmers-choir/.github/blob/main/docs/application-contract.md). Each request Next.js answers is logged as `request.completed` with its `route`, `status` and `durationMs`, except static files, resized images and health checks that succeed, and redirects to the sign-in page. A page visit can cause several, since Next.js also fetches the pages that visible links lead to. For problems, search for the `msg`:
 
@@ -113,12 +113,12 @@ Grant a dedicated service client in this environment's Hub the `api:chalmers-san
 
 These GET endpoints use the website's canonical trailing slash:
 
-- `/api/ops/feature-health/` reads the same feature checks as Grafana, with each observation's original timestamp. Successful observations may be reused for 15 seconds. Existing detailed log reasons remain in Grafana; the API returns generic failure codes.
+- `/api/ops/feature-health/` reads feature checks with each observation's original timestamp. Successful observations may be reused for 15 seconds. Failure reasons are generic, except an observed HTTP 4xx response from the production public-address check is reported as `http_4xx` for the existing domain-cutover alert exception.
 - `/api/ops/diagnostics/` lists the read-only diagnostic descriptors.
 - `/api/ops/diagnostics/storage/` returns live/non-live managed records and cleanup eligibility counts.
 - `/api/ops/diagnostics/storage-inventory/` explicitly reads a bounded, approximate bucket inventory. Partial results expose observed subtotals, not full bucket totals. Unmatched objects are not necessarily safe to delete.
 
-Responses are not cacheable; no object keys, content, credentials, cleanup commands or write operations are exposed. Public health and existing feature-check logging stay unchanged.
+Responses are not cacheable; no object keys, content, credentials, cleanup commands or write operations are exposed. Public health and ordinary application logs stay unchanged.
 
 ## Backup and restore
 

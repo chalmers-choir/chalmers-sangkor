@@ -41,12 +41,6 @@ export async function register() {
       log.error("auth.cleanup_failed", { err: error });
     }
   })();
-  // The health page in Grafana reads these.
-  const { reportChecks } = await import("@chalmers-choir/maintenance/checks");
-  const { websiteFeatureChecks } = await import("./lib/feature-checks");
-  reportChecks(websiteFeatureChecks(runtime), (result) =>
-    log.info("feature.checked", result),
-  );
 }
 
 /** Next.js calls this for errors in pages, route handlers and Server Actions. */

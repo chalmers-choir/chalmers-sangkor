@@ -1,13 +1,11 @@
 import { expect, test } from "bun:test";
-import {
-  CheckError,
-  createCheckRunner,
-} from "@chalmers-choir/maintenance/checks";
+import { CheckError, answers } from "@chalmers-choir/maintenance/checks";
 import { diagnosticResult } from "@chalmers-choir/maintenance/diagnostics";
 import { applicationRuntime } from "@chalmers-choir/runtime";
 import { exportJWK, generateKeyPair, SignJWT, type JWTPayload } from "jose";
 
 import { diagnosticReader } from "@/lib/ops/diagnostics";
+import { createWebsiteFeatureRunner } from "@/lib/ops/feature-observations";
 import { createOpsReceiver, diagnosticsScope } from "@/lib/ops/receiver";
 
 const origin = "https://staging.chalmerssangkor.se";
@@ -53,7 +51,23 @@ const totals = {
   unmanaged: { count: 1, bytes: 4 },
 };
 
-function fixture({ partial = false, providerDown = false } = {}) {
+function fixture({
+  partial = false,
+  providerDown = false,
+  production = false,
+} = {}) {
+  const targetOrigin = production ? "https://chalmerssangkor.se" : origin;
+  const targetIssuer = production
+    ? "https://portal.chalmerssangkor.se/api/auth"
+    : issuer;
+  const targetRuntime = production
+    ? applicationRuntime("chalmers-sangkor", {
+        NODE_ENV: "production",
+        APP_ORIGIN: targetOrigin,
+        ENVIRONMENT: "production",
+        APP_VERSION: "1.2.3",
+      })
+    : runtime;
   let checkCalls = 0;
   const scans: boolean[] = [];
   const files = {
@@ -67,30 +81,42 @@ function fixture({ partial = false, providerDown = false } = {}) {
       return { database, inventory };
     },
   };
-  const checks = createCheckRunner([
-    {
-      feature: "database",
-      run: async () => {
-        checkCalls++;
+  const checks = createWebsiteFeatureRunner(
+    [
+      {
+        feature: "database",
+        run: async () => {
+          checkCalls++;
+        },
+        reuseMs: 15_000,
       },
-      reuseMs: 15_000,
-    },
-    {
-      feature: "public-address",
-      run: async () => {
-        throw new CheckError("http_404");
+      {
+        feature: "public-address",
+        run: async () => {
+          throw new CheckError("http_404");
+        },
       },
-    },
-    { feature: "bookie" },
-  ]);
+      { feature: "bookie" },
+    ],
+    production,
+  );
   const provider = async (url: string) => {
     if (providerDown) throw Error("private fixture credential");
-    if (url === issuer + "/.well-known/openid-configuration")
-      return Response.json({ issuer, jwks_uri: issuer + "/jwks" });
-    if (url === issuer + "/jwks") return Response.json({ keys: [jwk] });
+    if (url === targetIssuer + "/.well-known/openid-configuration")
+      return Response.json({
+        issuer: targetIssuer,
+        jwks_uri: targetIssuer + "/jwks",
+      });
+    if (url === targetIssuer + "/jwks") return Response.json({ keys: [jwk] });
     throw Error("Unexpected fixture URL");
   };
-  const receiver = createOpsReceiver(runtime, issuer, checks, files, provider)!;
+  const receiver = createOpsReceiver(
+    targetRuntime,
+    targetIssuer,
+    checks,
+    files,
+    provider,
+  )!;
   return {
     checks,
     files,
@@ -100,7 +126,10 @@ function fixture({ partial = false, providerDown = false } = {}) {
       const headers = new Headers({ Cookie: "fixture-owner-session=present" });
       if (bearer) headers.set("Authorization", "Bearer " + bearer);
       const response = await receiver(
-        new Request(origin + "/api/ops/" + path + "/", { headers, method }),
+        new Request(targetOrigin + "/api/ops/" + path + "/", {
+          headers,
+          method,
+        }),
         path.split("/"),
       );
       expect(response.headers.get("Cache-Control")).toBe("no-store");
@@ -276,4 +305,79 @@ test("an inventory adapter ignoring the timeout cannot stack new scans", async (
   await Bun.sleep(1);
   expect((await read()).state).toBe("ok");
   expect(calls).toBe(2);
+});
+
+test("only production public-address HTTP 4xx is classified on the authorized API", async () => {
+  const f = fixture({ production: true });
+  const result = await (
+    await f.read(
+      "feature-health",
+      await token({
+        aud: "https://chalmerssangkor.se",
+        iss: "https://portal.chalmerssangkor.se/api/auth",
+      }),
+    )
+  ).json();
+  expect(result.checks).toContainEqual({
+    feature: "public-address",
+    state: "failed",
+    durationMs: expect.any(Number),
+    checkedAt: expect.any(String),
+    reason: "http_4xx",
+  });
+});
+
+test("public-address classification requires a current 4xx result and applies nowhere else", async () => {
+  let status = 403;
+  const original = globalThis.fetch;
+  globalThis.fetch = Object.assign(async () => new Response(null, { status }), {
+    preconnect: original.preconnect,
+  });
+  try {
+    const publicCheck = {
+      feature: "public-address",
+      run: answers("https://fixture.invalid/health"),
+    };
+    const reader = createWebsiteFeatureRunner(
+      [publicCheck, { ...publicCheck, feature: "bookie" }],
+      true,
+    );
+    const [first, concurrent] = await Promise.all([reader(), reader()]);
+    expect(first).toEqual(concurrent);
+    expect(
+      first.map((result) => result.state === "failed" && result.reason),
+    ).toEqual(["http_4xx", "error"]);
+    status = 503;
+    expect(
+      (await reader()).map(
+        (result) => result.state === "failed" && result.reason,
+      ),
+    ).toEqual(["error", "error"]);
+    status = 200;
+    expect((await reader()).map((result) => result.state)).toEqual([
+      "ok",
+      "ok",
+    ]);
+    status = 404;
+    expect(
+      await createWebsiteFeatureRunner([publicCheck], false)(),
+    ).toMatchObject([{ state: "failed", reason: "error" }]);
+    expect(
+      await createWebsiteFeatureRunner(
+        [
+          {
+            ...publicCheck,
+            run: async () => {
+              throw Object.assign(Error("private details"), {
+                code: "http_404",
+              });
+            },
+          },
+        ],
+        true,
+      )(),
+    ).toMatchObject([{ state: "failed", reason: "error" }]);
+  } finally {
+    globalThis.fetch = original;
+  }
 });
