@@ -1,0 +1,24 @@
+{
+  "version": "0.8.0",
+  "date": "2026-12-29",
+  "locales": {
+    "sv": {
+      "summary": "Förbättrad driftövervakning.",
+      "changes": [
+        {
+          "title": "Driftövervakning",
+          "description": "CSK Ops hämtar nu webbplatsens funktionsstatus centralt i stället för att webbplatsen själv kör regelbundna kontroller. Publicerat innehåll och redigeringsflödet är oförändrade."
+        }
+      ]
+    },
+    "en": {
+      "summary": "Improved operational monitoring.",
+      "changes": [
+        {
+          "title": "Monitoring",
+          "description": "CSK Ops now requests website feature-health checks centrally instead of the website running periodic checks itself. Published content and the editing workflow are unchanged."
+        }
+      ]
+    }
+  }
+}
