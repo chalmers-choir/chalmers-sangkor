@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "bun run local:up && env -u DATABASE_URL bun --env-file=.local/runtime.env run db:migrate && bun run local:media seed && bun run local:media dev",
     "build": "next build",
-    "start": "next start",
+    "start": "NODE_ENV=production bun --conditions=react-server scripts/validate-runtime.ts && next start",
     "check": "bun run typecheck && bun run lint && bun run format:check",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "oxlint --deny-warnings .",
