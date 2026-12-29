@@ -21,10 +21,8 @@ export async function register() {
   const { mediaStore } = await import("./features/media/store");
   const { serverDatabase } = await import("./db/server");
   const { sessionStore } = await import("./lib/auth/sessions");
-  let running = false;
-  setInterval(async () => {
-    if (running) return;
-    running = true;
+  // Reclaim eligible images on startup without holding up the server.
+  void (async () => {
     try {
       const result = await mediaStore(
         serverDatabase(),
@@ -34,6 +32,12 @@ export async function register() {
     } catch (error) {
       log.error("media.cleanup_failed", { err: error });
     }
+  })();
+  // Keep the independent session and login-state cleanup schedule.
+  let running = false;
+  setInterval(async () => {
+    if (running) return;
+    running = true;
     try {
       await sessionStore(serverDatabase()).cleanup();
     } catch (error) {
