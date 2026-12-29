@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { websiteRuntime } from "@/lib/runtime";
 
 import {
   getCurrentRelease,
@@ -11,24 +12,14 @@ import {
 export type Locale = "sv" | "en";
 export type Release = ReturnType<typeof getReleaseHistory>[number];
 
-const environments = [
-  "production",
-  "staging",
-  "development",
-  "test",
-] as const satisfies Options["environment"][];
-
 /** Release candidates stay hidden unless the environment is known to show them. */
 function currentEnvironment() {
-  return (
-    environments.find((name) => name === process.env.ENVIRONMENT) ??
-    "production"
-  );
+  return websiteRuntime().reportedEnvironment ?? "production";
 }
 
 /** The image's version, or the checkout's when it was not built as a release. */
 function runningVersion() {
-  const version = process.env.APP_VERSION ?? "";
+  const { version } = websiteRuntime();
   if (/^\d+\.\d+\.\d+/.test(version)) return version;
 
   return readFileSync(join(process.cwd(), "VERSION"), "utf8").trim();
@@ -51,7 +42,7 @@ function readAnnouncements() {
 export function readReleases(
   locale: Locale,
   version = runningVersion(),
-  environment: (typeof environments)[number] = currentEnvironment(),
+  environment: Options["environment"] = currentEnvironment(),
 ) {
   const releases = readAnnouncements();
   const options = { version, environment, locale, defaultLocale: "sv" };

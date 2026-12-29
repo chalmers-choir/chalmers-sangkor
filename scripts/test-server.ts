@@ -93,7 +93,15 @@ async function openSite(name: string) {
           "--hostname",
           "127.0.0.1",
         ],
-        { env, stdout: "inherit", stderr: "inherit" },
+        {
+          env: {
+            ...env,
+            NODE_ENV: "production",
+            CHOIR_DISPOSABLE_RUNTIME: "true",
+          },
+          stdout: "inherit",
+          stderr: "inherit",
+        },
       );
       for (let attempt = 0; attempt < 80; attempt++) {
         if (server.exitCode !== null)
@@ -167,8 +175,13 @@ async function build() {
     ...process.env,
     NEXT_DIST_DIR: buildDirectory,
     EXPOSE_TESTING_API: "1",
+    NODE_ENV: "production",
     DATABASE_URL: "",
     BOOKIE_URL: "",
+    ENVIRONMENT: "",
+    APP_ORIGIN: "",
+    APP_VERSION: "",
+    PORT: "",
   });
 }
 

@@ -320,7 +320,7 @@ try {
   await $`docker run --rm --network host --env-file ${file} ${digest} bun run db:migrate`.quiet();
   await $`docker run --rm --network host --env-file ${file} ${digest} bun scripts/owner.ts create owner@example.test`.quiet();
   mediaApp = (
-    await $`docker run -d --network host --memory=1g --memory-swap=1g --env-file ${file} -e HOSTNAME=127.0.0.1 -e ENVIRONMENT=test ${digest}`.text()
+    await $`docker run -d --network host --memory=1g --memory-swap=1g --env-file ${file} -e HOSTNAME=127.0.0.1 -e ENVIRONMENT=test -e CHOIR_DISPOSABLE_RUNTIME=true ${digest}`.text()
   ).trim();
   await waitFor(
     () =>

@@ -3,6 +3,7 @@ import { serverDatabase } from "@/db/server";
 import { adminActor, websiteAdministrator } from "@/db/schema";
 import { devIssuer } from "./credentials";
 import { startSession } from "./sessions";
+import { websiteRuntime } from "@/lib/runtime";
 
 export type DevRole = "owner" | "non-owner";
 
@@ -11,11 +12,9 @@ export type DevRole = "owner" | "non-owner";
  * never pass the NODE_ENV check, and the flag must still be set explicitly.
  */
 export function devSignInEnabled() {
-  if (
-    process.env.NODE_ENV !== "development" ||
-    process.env.CHOIR_DEV_SIGN_IN !== "true"
-  )
-    return false;
+  if (process.env.CHOIR_DEV_SIGN_IN !== "true") return false;
+  const runtime = websiteRuntime();
+  if (runtime.mode !== "local" || !runtime.origin) return false;
   const host = new URL(process.env.DATABASE_URL ?? "postgres://invalid")
     .hostname;
   if (!["127.0.0.1", "localhost", "[::1]"].includes(host))

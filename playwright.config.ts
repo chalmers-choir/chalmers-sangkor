@@ -19,7 +19,13 @@ export default defineConfig({
     ? undefined
     : {
         command: "bun run start --hostname 127.0.0.1",
-        env: { PORT: process.env.PORT ?? "3012" },
+        env: {
+          NODE_ENV: "production",
+          CHOIR_DISPOSABLE_RUNTIME: "true",
+          ENVIRONMENT: process.env.ENVIRONMENT ?? "development",
+          APP_ORIGIN: process.env.APP_ORIGIN ?? "http://127.0.0.1:3012",
+          PORT: process.env.PORT ?? "3012",
+        },
         url: process.env.APP_ORIGIN ?? "http://127.0.0.1:3012",
         reuseExistingServer: false,
       },

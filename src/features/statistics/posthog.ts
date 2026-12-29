@@ -14,9 +14,10 @@ type Settings = {
 /** Null until both the visits and the key that reads them are set up. */
 export function posthogSettings(
   env: Record<string, string | undefined>,
+  origin: string | undefined,
 ): Settings | null {
   const ingestion = URL.parse(env.NEXT_PUBLIC_POSTHOG_HOST ?? "");
-  const site = URL.parse(env.APP_ORIGIN ?? "");
+  const site = URL.parse(origin ?? "");
   const projectId = env.POSTHOG_PROJECT_ID;
   const apiKey = env.POSTHOG_API_KEY;
   if (!env.NEXT_PUBLIC_POSTHOG_KEY || !ingestion || !site) return null;

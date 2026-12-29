@@ -59,8 +59,8 @@ beforeEach(() => {
   status = 200;
 });
 
+const origin = "https://choir.example.test";
 const env = {
-  APP_ORIGIN: "https://choir.example.test",
   NEXT_PUBLIC_POSTHOG_KEY: "phc_token",
   NEXT_PUBLIC_POSTHOG_HOST: posthog.url.origin,
   POSTHOG_PROJECT_ID: "123",
@@ -70,19 +70,20 @@ const env = {
 const now = new Date("2026-12-23T23:30:00Z");
 
 function readWeek() {
-  return readStatistics(posthogSettings(env)!, "week", now);
+  return readStatistics(posthogSettings(env, origin)!, "week", now);
 }
 
 test("statistics need every setting, and ask PostHog's API host", () => {
   expect(
-    posthogSettings({
-      ...env,
-      NEXT_PUBLIC_POSTHOG_HOST: "https://eu.i.posthog.com",
-    })?.apiOrigin,
+    posthogSettings(
+      { ...env, NEXT_PUBLIC_POSTHOG_HOST: "https://eu.i.posthog.com" },
+      origin,
+    )?.apiOrigin,
   ).toBe("https://eu.posthog.com");
 
   for (const name of Object.keys(env))
-    expect(posthogSettings({ ...env, [name]: "" }), name).toBeNull();
+    expect(posthogSettings({ ...env, [name]: "" }, origin), name).toBeNull();
+  expect(posthogSettings(env, undefined)).toBeNull();
 });
 
 test("an unknown period becomes a month", () => {
