@@ -1,0 +1,32 @@
+{
+  "version": "0.6.0",
+  "date": "2026-12-29",
+  "locales": {
+    "sv": {
+      "summary": "Bildhanteringen och inloggningen har uppdaterats.",
+      "changes": [
+        {
+          "title": "Bildbiblioteket",
+          "description": "Webbplatsens bilder använder nu körens gemensamma lagring. Vid uppdateringen återställs det redigerade innehållet; välj Importera och publicera för att återställa standardinnehållet."
+        },
+        {
+          "title": "Inloggning",
+          "description": "Du behöver logga in på nytt efter uppdateringen."
+        }
+      ]
+    },
+    "en": {
+      "summary": "Image handling and sign-in have been updated.",
+      "changes": [
+        {
+          "title": "Image library",
+          "description": "Website images now use the choir’s shared storage. The update clears existing editorial content; select Import and publish to restore the initial content."
+        },
+        {
+          "title": "Sign-in",
+          "description": "You will need to sign in again after the update."
+        }
+      ]
+    }
+  }
+}
