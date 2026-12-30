@@ -69,6 +69,16 @@ test("only a Hub token for this site with the revalidation scope refreshes the C
     await revalidate(await hubToken({ aud: "https://other.example" })),
   ).toBe(401);
   expect(await revalidate(await hubToken({ scope: "api:other" }))).toBe(403);
+  expect(
+    await revalidate(
+      await hubToken({
+        sub: "user",
+        act: { sub: "bookie-client" },
+        sid: "session",
+      }),
+    ),
+  ).toBe(401);
+  expect(await revalidate(await hubToken({ jti: null }))).toBe(401);
   expect((await page("/konserter/")).html).not.toContain(renamed.title);
 
   expect(await revalidate(await hubToken())).toBe(204);
@@ -80,6 +90,22 @@ test("only a Hub token for this site with the revalidation scope refreshes the C
   expect((await page("/konserter/nyarskonsert/")).status).toBe(200);
   const sitemap = await pageShowing("/sitemap.xml", "/konserter/nyarskonsert/");
   expect(sitemap.html).toContain("/konserter/nyarskonsert/");
+
+  // Authorization depends on the machine token's scope, not a configured caller ID.
+  const updated = { ...renamed, title: "Nyårskonsert uppdaterad" };
+  await setFeed([...bookieFeed(bookie), updated]);
+  expect(
+    await revalidate(
+      await hubToken({
+        sub: "another-service",
+        client_id: "another-service",
+        azp: "another-service",
+      }),
+    ),
+  ).toBe(204);
+  expect((await pageShowing("/konserter/", updated.title)).html).toContain(
+    updated.title,
+  );
 });
 
 test("when Bookie is down the last known Concerts stay on the site", async () => {

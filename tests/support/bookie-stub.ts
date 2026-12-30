@@ -63,20 +63,26 @@ export async function startBookieStub(audience: string, port = 0) {
   issuer = `${origin}/api/auth`;
   feed = bookieFeed(origin);
 
-  async function token(claims: JWTPayload = {}, key = privateKey) {
+  async function token(
+    claims: JWTPayload = {},
+    key = privateKey,
+    typ = "at+jwt",
+  ) {
     const now = Math.floor(Date.now() / 1000);
     const payload: JWTPayload = {
       iss: issuer,
       aud: audience,
       sub: "bookie-client",
       client_id: "bookie-client",
+      azp: "bookie-client",
       scope: "api:website.revalidate",
       iat: now,
       exp: now + 300,
+      jti: crypto.randomUUID(),
       ...claims,
     };
     return new SignJWT(payload)
-      .setProtectedHeader({ alg: "RS256", kid: "stub" })
+      .setProtectedHeader({ alg: "RS256", kid: "stub", typ })
       .sign(key);
   }
 

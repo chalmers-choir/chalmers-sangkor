@@ -6,12 +6,12 @@
       "name": "chalmers-sangkor",
       "dependencies": {
         "@base-ui/react": "1.10.0",
-        "@chalmers-choir/api": "0.3.0",
-        "@chalmers-choir/auth": "0.3.1",
+        "@chalmers-choir/api": "0.4.0",
+        "@chalmers-choir/auth": "0.4.0",
         "@chalmers-choir/logging": "0.3.1",
         "@chalmers-choir/maintenance": "0.5.0",
         "@chalmers-choir/release-notes": "0.2.0",
-        "@chalmers-choir/runtime": "0.1.0",
+        "@chalmers-choir/runtime": "0.2.0",
         "@chalmers-choir/storage": "0.4.0",
         "@fontsource-variable/bricolage-grotesque": "6.0.0",
         "@fontsource-variable/dm-sans": "6.0.0",
@@ -132,9 +132,9 @@
 
     "@base-ui/utils": ["@base-ui/utils@0.6.0", "", { "dependencies": { "@babel/runtime": "^7.29.7 || ^8.0.0", "@floating-ui/utils": "^0.2.12", "reselect": "^5.3.0", "use-sync-external-store": "^1.7.0" }, "peerDependencies": { "@types/react": "^17 || ^18 || ^19", "react": "^17 || ^18 || ^19", "react-dom": "^17 || ^18 || ^19" }, "optionalPeers": ["@types/react"] }, "sha512-zLmpsv3so/UFg9AwCFWKUHKQFwltkotaozIlfOYgSqlyIwTyaMwHijpcLZicXcuxiz5hxeeIVBA4IGjoRQ/vhQ=="],
 
-    "@chalmers-choir/api": ["@chalmers-choir/api@0.3.0", "", { "dependencies": { "jose": "6.3.1", "openid-client": "6.9.1" } }, "sha512-iPLD5YXiV4LTcJfx8GldeoZNC9Td+Tqx0Onjm2MKH5fAjxaqjC/ns9I11ANllIOwXlzYBVRVe31Rby7hjzOCrQ=="],
+    "@chalmers-choir/api": ["@chalmers-choir/api@0.4.0", "", { "dependencies": { "@chalmers-choir/runtime": "0.2.0", "jose": "6.3.1", "openid-client": "6.9.1" } }, "sha512-DTfOmGtEIDEvm0PQS1e15V+lZUBFUnKyIkGpFm0KlwefU3yU1+WlilY0lr0WUYb8HqO85xFJLc0BaTz2AUqiAA=="],
 
-    "@chalmers-choir/auth": ["@chalmers-choir/auth@0.3.1", "", { "dependencies": { "@chalmers-choir/runtime": "0.1.0", "jose": "6.3.1", "openid-client": "6.9.1" }, "peerDependencies": { "drizzle-orm": "^1.0.0-rc.6" }, "optionalPeers": ["drizzle-orm"] }, "sha512-8lrXljIz9Rwy4aw/MBJ3evSEUClRJRBHtm8WbDrsoG7adGNcX3bk0ethg5Uhbr/1qIpUlzt2zlCzSvIG5rXaQg=="],
+    "@chalmers-choir/auth": ["@chalmers-choir/auth@0.4.0", "", { "dependencies": { "@chalmers-choir/runtime": "0.2.0", "jose": "6.3.1", "openid-client": "6.9.1" }, "peerDependencies": { "drizzle-orm": "^1.0.0-rc.6" }, "optionalPeers": ["drizzle-orm"] }, "sha512-rYMDQ/bgOcgWcnO0sxSVHsmGYtz+MhdGxS+8Zt7QKqmqK8MGpvDVVPBES8cQgnkdRwjk34R/bWzoY5uKTuB3Vw=="],
 
     "@chalmers-choir/logging": ["@chalmers-choir/logging@0.3.1", "", { "dependencies": { "pino": "10.4.0" }, "peerDependencies": { "hono": ">=4.13" }, "optionalPeers": ["hono"] }, "sha512-dmdyCMuG+n2b4Yp2UEezR9LOf7mg5I+wVBEj3A6V/hx/V7pjKCVBtXdk9xV7+uLdGZMHYagQu6oGuWxdFlKv0Q=="],
 
@@ -142,7 +142,7 @@
 
     "@chalmers-choir/release-notes": ["@chalmers-choir/release-notes@0.2.0", "", { "dependencies": { "@types/semver": "^7", "semver": "7.8.6", "zod": "4.6.7" }, "bin": { "release-notes": "src/cli.ts" } }, "sha512-BEIKVyj7nUiGGTCEFD32wo5br0Hx+JHQIiLXylw4toFoE9RYY3tjlw8lD290cM/ykrcmxB1AYM5DBDseZY6fow=="],
 
-    "@chalmers-choir/runtime": ["@chalmers-choir/runtime@0.1.0", "", {}, "sha512-LEm8AbvVbwLepjb2vW7JfeZv9l77tGXxYnJYt9cHAvgCom3L//Af79s6zIqtG8UbU1OzDyCrwglEE0qaYrzuWg=="],
+    "@chalmers-choir/runtime": ["@chalmers-choir/runtime@0.2.0", "", {}, "sha512-lq1xeulDfnlDo0xAt9uxm5NOr3m18Ug/m//EybzIpwvzG5YxY1Ks9ke+42xaD8M+dwgxcVGKlLhJxvZvAKy/0A=="],
 
     "@chalmers-choir/storage": ["@chalmers-choir/storage@0.4.0", "", { "dependencies": { "@chalmers-choir/runtime": "0.1.0" }, "peerDependencies": { "drizzle-orm": "^1.0.0-rc.6" }, "optionalPeers": ["drizzle-orm"] }, "sha512-iCtWYeHJcR+ALCah1yFEmWYSiOxg7PpGkkncfoswneQ8H9fzVQgF4+GSB4MZIB2tuvvD2KoDfBYNUFB8R1XUlg=="],
 
@@ -222,7 +222,7 @@
 
     "@img/sharp-win32-x64": ["@img/sharp-win32-x64@0.35.6", "", { "os": "win32", "cpu": "x64" }, "sha512-EUgDbmorr4LYwGXHxhioVad3HkCu3kFVuuDzIQqEKrk6XwOCxXEIgqQchMdZpzfb1rnWLa/jDlC2ZLU5hz6zNQ=="],
 
-    "@isaacs/nonrecursive-glob-match": ["@isaacs/nonrecursive-glob-match@1.1.10", "", {}, "sha512-pQMvZGBgtTvvolXXMI9LP5wlvBWgSXYV9tsjn46E7oh6+LSm+xKCLwBEGblk6XUlyjcbKd1m4khoIwaiMCXs+w=="],
+    "@isaacs/nonrecursive-glob-match": ["@isaacs/nonrecursive-glob-match@1.1.14", "", {}, "sha512-eqjzNmPw1AyLqUOgS+CPLPCYk05vmZ1yXZeUg+Mv0Fg2YTCtPWVT87/Mf9Ybmhdvp4MSpUQofsme45w6pj+p9Q=="],
 
     "@jridgewell/gen-mapping": ["@jridgewell/gen-mapping@0.3.13", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.0", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA=="],
 
@@ -812,7 +812,7 @@
 
     "mimic-function": ["mimic-function@5.0.1", "", {}, "sha512-VP79XUPxV2CigYP3jWwAUFSku2aKqBH7uTAapFWCBqutsbmDo96KY5o8uh6U+/YSIn5OxJnXp73beVkpqMIGhA=="],
 
-    "minimatch": ["minimatch@11.0.22", "", { "dependencies": { "@isaacs/nonrecursive-glob-match": "^1.1.10", "brace-expansion": "^5.1.6" } }, "sha512-1/hfIjxy9W/DwrhEJSixQiEok82IMlLFK8Wsov3AkQrDz4nYD2jkRhSApxw0enJAodDGUf6Z14aS0IFj5f9SxA=="],
+    "minimatch": ["minimatch@11.0.25", "", { "dependencies": { "@isaacs/nonrecursive-glob-match": "^1.1.13", "brace-expansion": "^5.1.6" } }, "sha512-Oru0C4Ixg+f5WOkcNlaA3a3ZSsLFuCcAlQ0WLA38XtPK55REJF5HwH2nU/c2uCwdDf4vpzrXsYQ/Bx4oigVlVA=="],
 
     "minimist": ["minimist@1.2.8", "", {}, "sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA=="],
 
@@ -1077,6 +1077,8 @@
     "@babel/helper-compilation-targets/semver": ["semver@6.3.2", "", { "bin": { "semver": "bin/semver.js" } }, "sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ=="],
 
     "@babel/helper-create-class-features-plugin/semver": ["semver@6.3.2", "", { "bin": { "semver": "bin/semver.js" } }, "sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ=="],
+
+    "@chalmers-choir/storage/@chalmers-choir/runtime": ["@chalmers-choir/runtime@0.1.0", "", {}, "sha512-LEm8AbvVbwLepjb2vW7JfeZv9l77tGXxYnJYt9cHAvgCom3L//Af79s6zIqtG8UbU1OzDyCrwglEE0qaYrzuWg=="],
 
     "@dotenvx/dotenvx/commander": ["commander@11.1.0", "", {}, "sha512-yPVavfyCcRhmorC7rWlkHn15b4wDVgVmBA7kV4QVBsF7kv/9TKJAbAXVTxvTnwP8HHKjRCJDClKbciiYS7p0DQ=="],
 

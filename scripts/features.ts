@@ -2,6 +2,7 @@ import { applicationStorage } from "@chalmers-choir/storage";
 import type { ApplicationRuntime } from "@chalmers-choir/runtime";
 
 import { websiteAuth } from "../src/lib/auth/application-auth";
+import { createRevalidationVerifier } from "../src/features/concerts/revalidation-settings";
 
 type Settings = Record<string, string | undefined>;
 
@@ -16,7 +17,6 @@ const features = [
     "S3_SECRET_ACCESS_KEY",
   ],
   ["Concerts from Bookie", "BOOKIE_URL"],
-  ["Concert revalidation", "REVALIDATION_TOKEN_ISSUER", "APP_ORIGIN"],
   ["Analytics", "NEXT_PUBLIC_POSTHOG_KEY", "NEXT_PUBLIC_POSTHOG_HOST"],
   ["Statistics in the admin", "POSTHOG_PROJECT_ID", "POSTHOG_API_KEY"],
 ];
@@ -27,27 +27,15 @@ function valid(name: string, value: string) {
     return ["postgres:", "postgresql:"].includes(
       URL.parse(value)?.protocol ?? "",
     );
-  if (
-    ![
-      "BOOKIE_URL",
-      "REVALIDATION_TOKEN_ISSUER",
-      "NEXT_PUBLIC_POSTHOG_HOST",
-    ].includes(name)
-  )
-    return true;
+  if (!["BOOKIE_URL", "NEXT_PUBLIC_POSTHOG_HOST"].includes(name)) return true;
   const url = URL.parse(value);
   if (!url || !["https:", "http:"].includes(url.protocol)) return false;
-  if (name === "REVALIDATION_TOKEN_ISSUER")
-    return (
-      url.protocol === "https:" ||
-      ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
-    );
   return true;
 }
 
 /** Configuration only. Do not include values or exceptions from URL parsing. */
 function featureLines(env: Settings, runtime?: ApplicationRuntime) {
-  return features.map(([label, ...keys]) => {
+  const configured = features.map(([label, ...keys]) => {
     const missing = keys.filter((key) => !env[key]);
     const invalid = keys.filter((key) => env[key] && !valid(key, env[key]!));
     const reasons = [];
@@ -67,6 +55,12 @@ function featureLines(env: Settings, runtime?: ApplicationRuntime) {
       ? `✗ ${label.padEnd(24)} ${reasons.join(" · ")}`
       : `✓ ${label}`;
   });
+  return [
+    ...configured,
+    createRevalidationVerifier(env, runtime)
+      ? "✓ Concert revalidation"
+      : "✗ Concert revalidation (not configured)",
+  ];
 }
 
 function authLines(auth: ReturnType<typeof websiteAuth>) {

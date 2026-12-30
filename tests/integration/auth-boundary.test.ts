@@ -238,7 +238,7 @@ test("Hub sessions require a website grant from the configured issuer", async ()
         .insert(adminActor)
         .values([
           {
-            providerIssuer: process.env.OIDC_ISSUER!,
+            providerIssuer: process.env.HUB_ISSUER!,
             providerSubject: randomUUID(),
             displayName: "Hub member",
           },

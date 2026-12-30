@@ -73,11 +73,11 @@ async function openSite(name: string) {
       ...local,
       EXPOSE_TESTING_API: "1",
       NEXT_DIST_DIR: distDirectory,
-      OIDC_ISSUER: "https://hub.example.test/api/auth",
+      HUB_ISSUER: "https://hub.example.test/api/auth",
       OIDC_CLIENT_ID: "disposable-test-client",
       OIDC_CLIENT_SECRET: "disposable-test-secret",
       BOOKIE_URL: bookie.origin,
-      REVALIDATION_TOKEN_ISSUER: bookie.issuer,
+      CHOIR_TEST_REVALIDATION_ISSUER: bookie.issuer,
     };
     await run(["bun", "run", "db:migrate"], env);
     await run(["bun", "run", "db:migrate"], env);

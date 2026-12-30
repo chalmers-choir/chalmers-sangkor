@@ -1,7 +1,4 @@
-import {
-  createServiceVerifier,
-  TokenVerificationError,
-} from "@chalmers-choir/api";
+import { applicationApi, TokenVerificationError } from "@chalmers-choir/api";
 import { fetchWithRequestId } from "@chalmers-choir/logging";
 import {
   readRemoteCommandRequest,
@@ -47,7 +44,7 @@ const descriptors = [
 ] satisfies readonly ReadDiagnosticDescriptor[];
 
 type VerifierFetch = NonNullable<
-  Parameters<typeof createServiceVerifier>[1]
+  Parameters<ReturnType<typeof applicationApi>["verifier"]>[1]
 >["fetch"];
 type Files = Pick<ReturnType<typeof managedImages>, "diagnostics" | "cleanup">;
 
@@ -70,29 +67,20 @@ export function diagnosticsDisabled() {
   return reply({ code: "diagnostics_disabled" }, 503);
 }
 
-/** Use the validated sign-in issuer and this environment's exact origin; not cookies or client IDs. */
+/** Verify machine tokens against this deployment, independently of website login. */
 export function createOpsReceiver(
   runtime: ApplicationRuntime,
-  issuer: string | undefined,
   checks: () => Promise<FeatureObservation[]>,
   files: Files,
   fetch: VerifierFetch = fetchWithRequestId,
   audit?: (event: RemoteCommandAudit) => void,
+  env: Record<string, string | undefined> = process.env,
 ) {
-  if (
-    runtime.appId !== "chalmers-sangkor" ||
-    runtime.mode !== "deployed" ||
-    !issuer
-  )
+  if (runtime.appId !== "chalmers-sangkor" || runtime.mode !== "deployed")
     return undefined;
-  const verify = createServiceVerifier(
-    { issuer, resource: runtime.origin, scope: diagnosticsScope },
-    { fetch },
-  );
-  const verifyCleanup = createServiceVerifier(
-    { issuer, resource: runtime.origin, scope: storageCleanupScope },
-    { fetch },
-  );
+  const api = applicationApi(runtime, { env });
+  const verify = api.verifier(diagnosticsScope, { fetch });
+  const verifyCleanup = api.verifier(storageCleanupScope, { fetch });
   const identity = { ...runtime.public, environment: runtime.environment };
   const diagnostics = storageDiagnostics(files);
   const maintenance = websiteMaintenance(identity, files, audit);
