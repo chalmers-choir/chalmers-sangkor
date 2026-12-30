@@ -1,0 +1,24 @@
+{
+  "version": "0.8.0",
+  "date": "2026-12-30",
+  "locales": {
+    "sv": {
+      "summary": "Lagringsunderhåll via CSK Ops.",
+      "changes": [
+        {
+          "title": "Lagringsunderhåll",
+          "description": "Behöriga driftansvariga kan rensa hanterade filer som inte längre behövs via CSK Ops. Aktiva bilder och publicerat innehåll påverkas inte."
+        }
+      ]
+    },
+    "en": {
+      "summary": "Storage maintenance through CSK Ops.",
+      "changes": [
+        {
+          "title": "Storage maintenance",
+          "description": "Authorized operators can clean up eligible managed files through CSK Ops. Active images and published content are unaffected."
+        }
+      ]
+    }
+  }
+}
