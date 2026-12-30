@@ -6,11 +6,11 @@
     "description": "The routes that other CSK apps and csk-infra call. The site redirects paths to their canonical form with a final slash. Machine diagnostics callers must use the final slash directly."
   },
   "paths": {
-    "/api/revalidate/concerts": {
+    "/api/revalidate/concerts/": {
       "post": {
         "operationId": "revalidateConcerts",
         "summary": "Fetches Concerts from Bookie again",
-        "description": "Bookie calls this after an Organizer changes something the site shows. The request has no body.",
+        "description": "Bookie calls the canonical /api/revalidate/concerts/ path after an Organizer changes something the site shows. The request has no body and requires a Hub machine access token.",
         "security": [
           {
             "hubToken": ["api:website.revalidate"]
@@ -21,13 +21,13 @@
             "description": "Accepted. The next visit starts the refresh."
           },
           "401": {
-            "description": "No token, or one that is expired, malformed or for another site or issuer"
+            "description": "Missing or invalid machine token for this site and issuer"
           },
           "403": {
             "description": "A valid token without the scope"
           },
           "503": {
-            "description": "REVALIDATION_TOKEN_ISSUER is not set, or Hub's keys cannot be fetched"
+            "description": "REVALIDATION_TOKEN_ISSUER is missing or not the same-tier Hub, or Hub's keys cannot be fetched"
           }
         }
       }

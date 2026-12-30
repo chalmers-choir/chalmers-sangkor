@@ -41,12 +41,22 @@ export async function hubToken(claims: Record<string, unknown> = {}) {
   return response.text();
 }
 
-/** Calls the endpoint the way Bookie does: no trailing slash, no body. */
-export async function revalidate(token?: string) {
-  const response = await fetch(`${base}/api/revalidate/concerts`, {
-    method: "POST",
-    headers: token ? { authorization: `Bearer ${token}` } : {},
-  });
+/** Exercise the old redirect-following caller and the canonical no-redirect service client. */
+export async function revalidate(token?: string, canonical = false) {
+  const requestId = crypto.randomUUID();
+  const response = await fetch(
+    `${base}/api/revalidate/concerts${canonical ? "/" : ""}`,
+    {
+      method: "POST",
+      redirect: canonical ? "error" : "follow",
+      headers: {
+        "X-Request-ID": requestId,
+        ...(token && { authorization: `Bearer ${token}` }),
+      },
+    },
+  );
+  expect(response.headers.get("cache-control")).toBe("no-store");
+  expect(response.headers.get("x-request-id")).toBe(requestId);
   return response.status;
 }
 

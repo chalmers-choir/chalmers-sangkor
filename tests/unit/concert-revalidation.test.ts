@@ -1,16 +1,19 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { generateKeyPair } from "jose";
+import { generateKeyPair, type JWTPayload } from "jose";
 
-import { authorizeRevalidation } from "../../src/features/concerts/revalidation";
+import {
+  authorizeRevalidation,
+  type RevalidationSettings,
+} from "../../src/features/concerts/revalidation";
 import { startBookieStub } from "../support/bookie-stub";
 
-const audience = "https://chalmerssangkor.example.test";
+const audience = "http://127.0.0.1:3012";
 let hub: Awaited<ReturnType<typeof startBookieStub>>;
-let settings: { issuer: string; audience: string };
+let settings: RevalidationSettings;
 
 beforeAll(async () => {
   hub = await startBookieStub(audience);
-  settings = { issuer: hub.issuer, audience };
+  settings = { issuer: hub.issuer, audience, loopback: "local" };
 });
 afterAll(() => hub.stop());
 
@@ -74,17 +77,52 @@ test("a valid token without the revalidation scope is forbidden", async () => {
   );
 });
 
-test("a trailing slash on Hub's issuer does not matter", async () => {
-  const token = await hub.token();
+test("the issuer must match exactly; a signed token with a trailing slash is unauthorized", async () => {
   const slashed = await hub.token({ iss: `${hub.issuer}/` });
-
-  expect(
-    await authorizeRevalidation(bearer(token), {
-      ...settings,
-      issuer: `${hub.issuer}/`,
-    }),
-  ).toBe("allowed");
   expect(await authorizeRevalidation(bearer(slashed), settings)).toBe(
+    "unauthorized",
+  );
+});
+
+test("only a machine access token can revalidate, regardless of the registered caller ID", async () => {
+  const newClient = await hub.token({
+    sub: "new-service",
+    client_id: "new-service",
+    azp: "new-service",
+  });
+  expect(await authorizeRevalidation(bearer(newClient), settings)).toBe(
     "allowed",
   );
+  for (const claims of [
+    { sub: "user", act: { sub: "bookie-client" }, sid: "session" },
+    { sid: "session" },
+    { act: { sub: "bookie-client" } },
+    { client_id: undefined },
+    { azp: "different-service" },
+    { jti: undefined },
+    { iat: Math.floor(Date.now() / 1000) + 60 },
+    { cnf: { jkt: "other-key" } },
+  ] satisfies JWTPayload[]) {
+    expect(
+      await authorizeRevalidation(bearer(await hub.token(claims)), settings),
+    ).toBe("unauthorized");
+  }
+  expect(
+    await authorizeRevalidation(
+      bearer(await hub.token({}, undefined, "JWT")),
+      settings,
+    ),
+  ).toBe("unauthorized");
+});
+
+test("unreachable discovery fails as a service unavailable error, not an invalid token", async () => {
+  const unavailable = await startBookieStub(audience);
+  const signed = await unavailable.token();
+  const issuer = unavailable.issuer;
+  await unavailable.stop();
+  await expect(
+    authorizeRevalidation(bearer(signed), { ...settings, issuer }),
+  ).rejects.toMatchObject({
+    code: "hub_unavailable",
+  });
 });

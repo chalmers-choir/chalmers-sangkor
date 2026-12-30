@@ -6,7 +6,12 @@ import { startBookieStub } from "../support/bookie-stub";
 
 mock.module("server-only", () => ({}));
 mock.module("next/server", () => ({ connection: async () => {} }));
-mock.module("@/features/concerts/server", () => ({ refreshConcerts() {} }));
+let refreshes = 0;
+mock.module("@/features/concerts/server", () => ({
+  refreshConcerts() {
+    refreshes++;
+  },
+}));
 
 const audience = "http://127.0.0.1:3012";
 let hub: Awaited<ReturnType<typeof startBookieStub>>;
@@ -20,11 +25,19 @@ test("the OpenAPI document names every answer of the revalidation route", async 
   const { POST } = await import("@/app/api/revalidate/concerts/route");
   const call = async (token?: string) => {
     const response = await POST(
-      new Request(`${audience}/api/revalidate/concerts`, {
+      new Request(`${audience}/api/revalidate/concerts/`, {
         method: "POST",
         headers: token ? { authorization: `Bearer ${token}` } : {},
       }),
     );
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    if (response.status === 401)
+      expect(response.headers.get("WWW-Authenticate")).toBe("Bearer");
+    if (response.status === 403)
+      expect(response.headers.get("WWW-Authenticate")).toBe(
+        'Bearer error="insufficient_scope"',
+      );
+    expect(await response.text()).toBe("");
     return String(response.status);
   };
 
@@ -45,7 +58,8 @@ test("the OpenAPI document names every answer of the revalidation route", async 
   }
 
   const { responses, security } =
-    openapi.paths["/api/revalidate/concerts"].post;
+    openapi.paths["/api/revalidate/concerts/"].post;
   expect(answers.toSorted()).toEqual(Object.keys(responses).toSorted());
   expect(security).toEqual([{ hubToken: [revalidationScope] }]);
+  expect(refreshes).toBe(1);
 });

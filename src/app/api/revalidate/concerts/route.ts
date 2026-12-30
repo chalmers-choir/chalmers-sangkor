@@ -24,8 +24,8 @@ async function revalidate(request: Request) {
       request.headers.get("authorization"),
       settings,
     );
-  } catch (error) {
-    log.error("auth.hub_keys_unavailable", { err: error });
+  } catch {
+    log.error("auth.hub_keys_unavailable");
     return new Response(null, { status: 503, headers: noStore });
   }
   if (access === "unauthorized") {

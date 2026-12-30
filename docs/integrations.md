@@ -31,16 +31,16 @@ The feed is validated against `src/features/concerts/feed.ts`, cached, and fetch
 
 ### Showing changes at once
 
-When an Organizer changes something, Bookie calls `POST /api/revalidate/concerts`. The next visit starts a refresh, and the change shows from the visit after. [`contracts/openapi.json`](../contracts/openapi.json) describes the route. It is written by hand, so update it when the route changes.
+When an Organizer changes something, Bookie calls `POST /api/revalidate/concerts/` (canonical trailing slash). The next visit starts a refresh, and the change shows from the visit after. [`contracts/openapi.json`](../contracts/openapi.json) describes the route. It is written by hand, so update it when the route changes.
 
-The call needs a Hub access token from Bookie's own client (client-credentials grant) with the scope `api:website.revalidate` and this site's `APP_ORIGIN` origin as audience. In Hub, give Bookie's client that scope. In Bookie, set `CHOIR_WEBSITE_URL` to exactly the `APP_ORIGIN` origin.
+The call needs a Hub machine access token from the client-credentials grant with the scope `api:website.revalidate` and this site's exact `APP_ORIGIN` as audience. Shared API verifies the same-environment Hub issuer, signed machine identity and scope; login or delegated tokens cannot refresh concerts. The receiver does not require a particular client ID and does not depend on the website's optional Hub Login Client. In Hub, give Bookie's client that scope. In Bookie, set `CHOIR_WEBSITE_URL` to exactly the `APP_ORIGIN` origin.
 
-| Answer | Meaning                                                                   |
-| ------ | ------------------------------------------------------------------------- |
-| 204    | Accepted                                                                  |
-| 401    | No token, or one that is expired, malformed or for another site or issuer |
-| 403    | A valid token without the scope                                           |
-| 503    | `REVALIDATION_TOKEN_ISSUER` is not set, or Hub's keys cannot be fetched   |
+| Answer | Meaning                                                                                          |
+| ------ | ------------------------------------------------------------------------------------------------ |
+| 204    | Accepted                                                                                         |
+| 401    | No valid machine token for this site and issuer                                                  |
+| 403    | A valid token without the scope                                                                  |
+| 503    | `REVALIDATION_TOKEN_ISSUER` is missing or not the same-tier Hub, or Hub's keys cannot be fetched |
 
 If the calls fail, Concerts still update within the hour.
 
