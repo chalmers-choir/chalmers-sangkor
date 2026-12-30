@@ -8,6 +8,7 @@ import { createDatabase } from "../../src/db/client";
 import { mediaStore } from "../../src/features/media/store";
 import { managedImages } from "../../src/features/media/storage";
 import { storageDiagnostics } from "../../src/lib/ops/diagnostics";
+import { websiteMaintenance } from "../../src/lib/ops/maintenance";
 import {
   publicationStore,
   type PublicationContract,
@@ -435,6 +436,86 @@ test("Ops diagnostics describe the real managed rows and bucket without modifyin
         .where(inArray(storedFiles.id, [live, retired])),
     ).toHaveLength(2);
   } finally {
+    await objects.dispose();
+    await connection.close();
+  }
+});
+
+test("Ops managed cleanup deletes only eligible files and does not sweep website media reservations", async () => {
+  const connection = createDatabase(process.env.DATABASE_URL!);
+  const objects = fixtureObjects(connection.db);
+  const files = managedImages(connection.db, objects);
+  const library = mediaStore(connection.db, objects);
+  const bytes = new Uint8Array([1, 2, 3]);
+  let pendingId: string | undefined;
+  try {
+    const pending = await library.prepare({
+      alt: "Expired reservation",
+      credit: "",
+      contentType: "image/webp",
+      size: 3,
+    });
+    pendingId = pending.id;
+    await connection.db
+      .update(mediaVersions)
+      .set({ expiresAt: new Date(0) })
+      .where(eq(mediaVersions.id, pending.id));
+    const save = () =>
+      files.save(bytes, "application/octet-stream", async (_tx, id) => id);
+    const live = await save();
+    const retained = await save();
+    const due = await save();
+    const deferred = await save();
+    for (const id of [retained, due, deferred])
+      await connection.db.transaction((tx) => files.retire(tx, id));
+    await connection.db
+      .update(storedFiles)
+      .set({ deleteAfter: new Date(0) })
+      .where(eq(storedFiles.id, due));
+    await connection.db
+      .update(storedFiles)
+      .set({
+        deleteAfter: new Date(0),
+        retryAfter: new Date(Date.now() + 60 * 60_000),
+      })
+      .where(eq(storedFiles.id, deferred));
+
+    const commands = websiteMaintenance(
+      { appId: "chalmers-sangkor", environment: "staging", version: "1.2.3" },
+      files,
+      () => {},
+    );
+    const request = {
+      requestId: crypto.randomUUID(),
+      expectedVersion: "1.2.3",
+      actorId: "github:1234",
+    };
+    const result = await commands.execute(
+      "storage-cleanup",
+      request,
+      "fixture-ops",
+    );
+    expect(result).toMatchObject({
+      outcome: "succeeded",
+      values: { deleted: 1, failed: 0 },
+    });
+    expect(
+      await commands.execute("storage-cleanup", request, "fixture-ops"),
+    ).toEqual(result);
+    await expect(objects.read("files/" + due)).rejects.toThrow("missing");
+    for (const id of [live, retained, deferred])
+      expect(await objects.read("files/" + id)).toEqual(bytes);
+    const [reservation] = await connection.db
+      .select()
+      .from(mediaVersions)
+      .where(eq(mediaVersions.id, pending.id));
+    expect(reservation).toMatchObject({ ready: false, deletionPending: false });
+    expect(JSON.stringify(result)).not.toContain(due);
+  } finally {
+    if (pendingId)
+      await connection.db
+        .delete(mediaVersions)
+        .where(eq(mediaVersions.id, pendingId));
     await objects.dispose();
     await connection.close();
   }

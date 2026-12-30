@@ -117,8 +117,19 @@ These GET endpoints use the website's canonical trailing slash:
 - `/api/ops/diagnostics/` lists the read-only diagnostic descriptors.
 - `/api/ops/diagnostics/storage/` returns live/non-live managed records and cleanup eligibility counts.
 - `/api/ops/diagnostics/storage-inventory/` explicitly reads a bounded, approximate bucket inventory. Partial results expose observed subtotals, not full bucket totals. Unmatched objects are not necessarily safe to delete.
+- `/api/ops/maintenance/` lists only explicitly registered maintenance commands, without executing them.
 
-Responses are not cacheable; no object keys, content, credentials, cleanup commands or write operations are exposed. Public health and ordinary application logs stay unchanged.
+The separate `POST /api/ops/maintenance/storage-cleanup/` endpoint requires the exact machine scope
+`api:chalmers-sangkor.maintenance.storage-cleanup.run` for this environment's website origin. It executes
+only the shared managed-file cleanup, not the wider media reservation cleanup or CLI. It respects retention
+and retry windows, returns only deleted and failed counts, and does not delete live files or unmanaged objects.
+It accepts the version-confirmed request ID and asserted GitHub operator ID from Ops; replay and overlap are
+guarded while the process is alive. The website verifies the service token and logs the verified service
+identity separately from the operator identity asserted by that service. Ops must reauthorize the GitHub
+operator and obtain explicit confirmation before writes. Do not retry an unknown outcome automatically.
+
+Responses are not cacheable; no object keys, contents, credentials, arbitrary commands or user-session
+writes are exposed. Public health and ordinary application logs stay unchanged.
 
 ## Backup and restore
 

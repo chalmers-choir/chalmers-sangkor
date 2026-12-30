@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Chalmers Sångkör website",
+    "title": "Chalmers S\u00e5ngk\u00f6r website",
     "version": "1",
     "description": "The routes that other CSK apps and csk-infra call. The site redirects paths to their canonical form with a final slash. Machine diagnostics callers must use the final slash directly."
   },
@@ -228,6 +228,116 @@
           }
         }
       }
+    },
+    "/api/ops/maintenance/": {
+      "get": {
+        "operationId": "getOpsMaintenance",
+        "summary": "List explicitly registered maintenance commands without execution",
+        "security": [
+          {
+            "hubToken": ["api:chalmers-sangkor.diagnostics.read"]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Approved command catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "runtime": {
+                      "$ref": "#/components/schemas/OpsRuntime"
+                    },
+                    "commands": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MaintenanceDescriptor"
+                      }
+                    }
+                  },
+                  "required": ["runtime", "commands"]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/OpsUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/OpsForbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/OpsUnavailable"
+          }
+        }
+      }
+    },
+    "/api/ops/maintenance/storage-cleanup/": {
+      "post": {
+        "operationId": "runOpsStorageCleanup",
+        "summary": "Delete eligible managed files only",
+        "description": "Scope-bound machine request with version and asserted operator identity. Unknown outcomes must not be retried automatically.",
+        "security": [
+          {
+            "hubToken": ["api:chalmers-sangkor.maintenance.storage-cleanup.run"]
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaintenanceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reported command outcome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceExecution"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/OpsUnauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/OpsForbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/OpsUnavailable"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsError"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/OpsNotFound"
+          },
+          "409": {
+            "description": "Version mismatch, replay conflict or command busy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -343,9 +453,158 @@
               "hub_unavailable",
               "diagnostics_disabled",
               "not_found",
-              "method_not_allowed"
+              "method_not_allowed",
+              "invalid-request",
+              "not-found",
+              "version-mismatch",
+              "request-conflict",
+              "busy",
+              "capacity",
+              "audit-unavailable",
+              "maintenance_unavailable"
             ]
           }
+        }
+      },
+      "MaintenanceDescriptor": {
+        "type": "object",
+        "required": [
+          "id",
+          "group",
+          "label",
+          "effect",
+          "change",
+          "destructive",
+          "environments",
+          "parameters",
+          "metricKeys"
+        ],
+        "properties": {
+          "id": {
+            "const": "storage-cleanup"
+          },
+          "group": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "effect": {
+            "const": "write"
+          },
+          "change": {
+            "type": "string"
+          },
+          "destructive": {
+            "const": true
+          },
+          "environments": {
+            "type": "array",
+            "items": {
+              "enum": ["development", "staging", "production"]
+            }
+          },
+          "parameters": {
+            "type": "array",
+            "maxItems": 0
+          },
+          "metricKeys": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "const": "deleted"
+              },
+              {
+                "const": "failed"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      },
+      "MaintenanceRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["requestId", "expectedVersion", "actorId"],
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "expectedVersion": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._+-]{1,128}$"
+          },
+          "actorId": {
+            "type": "string",
+            "pattern": "^github:[1-9][0-9]{0,19}$"
+          }
+        }
+      },
+      "MaintenanceExecution": {
+        "type": "object",
+        "required": [
+          "runtime",
+          "commandId",
+          "requestId",
+          "startedAt",
+          "reportedAt",
+          "outcome"
+        ],
+        "properties": {
+          "runtime": {
+            "$ref": "#/components/schemas/OpsRuntime"
+          },
+          "commandId": {
+            "const": "storage-cleanup"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "outcome": {
+            "enum": ["succeeded", "partial", "failed", "unknown"]
+          },
+          "values": {
+            "type": "object",
+            "required": ["deleted", "failed"],
+            "additionalProperties": false,
+            "properties": {
+              "deleted": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "failed": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "if": {
+          "properties": {
+            "outcome": {
+              "const": "unknown"
+            }
+          }
+        },
+        "then": {
+          "not": {
+            "required": ["values"]
+          }
+        },
+        "else": {
+          "required": ["values"]
         }
       }
     },
@@ -361,7 +620,7 @@
         }
       },
       "OpsForbidden": {
-        "description": "Missing diagnostics scope",
+        "description": "Missing required machine scope",
         "content": {
           "application/json": {
             "schema": {
@@ -371,7 +630,7 @@
         }
       },
       "OpsUnavailable": {
-        "description": "Hub verification or diagnostics unavailable",
+        "description": "Hub verification, diagnostics or maintenance unavailable",
         "content": {
           "application/json": {
             "schema": {
@@ -381,7 +640,7 @@
         }
       },
       "OpsNotFound": {
-        "description": "Unknown diagnostic",
+        "description": "Unknown diagnostic or command",
         "content": {
           "application/json": {
             "schema": {

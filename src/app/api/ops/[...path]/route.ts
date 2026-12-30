@@ -4,18 +4,25 @@ import { methodNotAllowed } from "@/lib/ops/receiver";
 import { opsDiagnostics } from "@/lib/ops/server";
 import { withRequestId } from "@/lib/request-id";
 
-export async function GET(
+async function receive(
   request: Request,
   { params }: { params: Promise<{ path: string[] }> },
 ) {
   await connection();
   const { path } = await params;
+  if (
+    request.method === "POST" &&
+    (path[0] !== "maintenance" || path.length !== 2)
+  )
+    return methodNotAllowed();
   return withRequestId(request, async () => opsDiagnostics(request, path));
 }
 
+export const GET = receive;
+export const POST = receive;
+
 // Next automatically falls back from HEAD to GET; do not perform even a read-only scan for HEAD.
 export const HEAD = methodNotAllowed;
-export const POST = methodNotAllowed;
 export const PUT = methodNotAllowed;
 export const PATCH = methodNotAllowed;
 export const DELETE = methodNotAllowed;
