@@ -1,5 +1,5 @@
 import { refreshConcerts } from "@/features/concerts/server";
-import { revalidationSettings } from "@/features/concerts/revalidation-settings";
+import { revalidationVerifier } from "@/features/concerts/revalidation-settings";
 import { authorizeRevalidation } from "@/features/concerts/revalidation";
 import { log } from "@/lib/log";
 import { withRequestId } from "@/lib/request-id";
@@ -12,8 +12,8 @@ export function POST(request: Request) {
 }
 
 async function revalidate(request: Request) {
-  const settings = revalidationSettings();
-  if (!settings) {
+  const verify = revalidationVerifier();
+  if (!verify) {
     log.error("concerts.revalidation_not_configured");
     return new Response(null, { status: 503, headers: noStore });
   }
@@ -22,7 +22,7 @@ async function revalidate(request: Request) {
   try {
     access = await authorizeRevalidation(
       request.headers.get("authorization"),
-      settings,
+      verify,
     );
   } catch {
     log.error("auth.hub_keys_unavailable");

@@ -1,64 +1,67 @@
-import "server-only";
+import { applicationApi } from "@chalmers-choir/api";
+import { fetchWithRequestId } from "@chalmers-choir/logging";
+import {
+  configuredHubIssuer,
+  type ApplicationRuntime,
+} from "@chalmers-choir/runtime";
 
-import { websiteRuntime } from "@/lib/runtime";
+import { websiteRuntime } from "@/lib/runtime-settings";
 
-import type { RevalidationSettings } from "./revalidation";
+import { bookieOrigin } from "./feed";
+import { revalidationScope } from "./revalidation";
 
-function isLoopback(url: URL) {
-  return ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+type Env = Record<string, string | undefined>;
+
+function loopback(url: URL | null) {
+  return !!url && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
 }
 
-/** Keep machine authorization independent of the website's optional Hub Login Client. */
-export function revalidationSettings(
-  env: Record<string, string | undefined> = process.env,
-): RevalidationSettings | null {
-  const configured = env.REVALIDATION_TOKEN_ISSUER;
-  const issuer = configured && URL.parse(configured);
-  if (
-    !issuer ||
-    issuer.username ||
-    issuer.password ||
-    issuer.search ||
-    issuer.hash ||
-    issuer.pathname !== "/api/auth"
-  )
-    return null;
-  const runtime = websiteRuntime(env);
-  if (!runtime.origin) return null;
+/** Receive-only integration. A local login issuer must not activate a deployed capability. */
+export function createRevalidationVerifier(
+  env: Env,
+  runtime?: ApplicationRuntime,
+) {
+  try {
+    if (!bookieOrigin(env.BOOKIE_URL)) return;
+    runtime ??= websiteRuntime(env);
+    const transport = { fetch: fetchWithRequestId };
+    if (runtime.mode === "deployed")
+      return applicationApi(runtime, { env }).verifier(
+        revalidationScope,
+        transport,
+      );
 
-  if (runtime.mode === "deployed") {
-    const prefix =
-      runtime.environment === "production"
-        ? ""
-        : runtime.environment === "staging"
-          ? "staging-"
-          : "dev-";
-    const expected = `https://${prefix}portal.chalmerssangkor.se/api/auth`;
-    if (configured !== expected) return null;
-    return { issuer: expected, audience: runtime.origin };
-  }
-
-  // Shared API permits HTTP only for opted-in loopback fixtures, never a deployed website.
-  if (
-    !isLoopback(issuer) ||
-    !isLoopback(new URL(runtime.origin)) ||
-    !["http:", "https:"].includes(issuer.protocol) ||
-    configured !== issuer.href
-  )
-    return null;
-  if (env.NODE_ENV === "production") {
     const database = URL.parse(env.DATABASE_URL ?? "");
-    if (
-      env.CHOIR_DISPOSABLE_DATABASE !== "true" ||
-      !database ||
-      !["postgres:", "postgresql:"].includes(database.protocol) ||
-      !isLoopback(database)
-    )
-      return null;
+    const disposable =
+      runtime.mode === "test" &&
+      env.NODE_ENV === "production" &&
+      env.CHOIR_DISPOSABLE_RUNTIME === "true" &&
+      env.CHOIR_DISPOSABLE_DATABASE === "true" &&
+      database &&
+      ["postgres:", "postgresql:"].includes(database.protocol) &&
+      loopback(database);
+    if (env.NODE_ENV === "production" && !disposable) return;
+
+    // The production-build test stub uses HTTP while Login Client fixtures require HTTPS.
+    // This distinct fixture-only issuer is never consulted in a deployed runtime.
+    const issuer =
+      (disposable && env.CHOIR_TEST_REVALIDATION_ISSUER) ||
+      configuredHubIssuer(env);
+    const parsed = URL.parse(issuer ?? "");
+    if (!issuer || !loopback(parsed) || parsed?.pathname !== "/api/auth")
+      return;
+    return applicationApi(runtime, {
+      env: { NODE_ENV: env.NODE_ENV, HUB_ISSUER: issuer },
+      local: { allowLoopbackHttp: true, disposable: !!disposable },
+    }).verifier(revalidationScope, transport);
+  } catch {
+    return undefined;
   }
-  return {
-    issuer: issuer.href,
-    audience: runtime.origin,
-    loopback: env.NODE_ENV === "production" ? "disposable" : "local",
-  };
+}
+
+let verifier: ReturnType<typeof createRevalidationVerifier>;
+
+/** Reuse discovery and signing keys for the process's immutable runtime settings. */
+export function revalidationVerifier() {
+  return (verifier ??= createRevalidationVerifier(process.env));
 }

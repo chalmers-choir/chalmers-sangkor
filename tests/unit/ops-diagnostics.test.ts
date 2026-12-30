@@ -129,13 +129,13 @@ function fixture({
   };
   const receiver = createOpsReceiver(
     targetRuntime,
-    targetIssuer,
     checks,
     files,
     provider,
     (event) => {
       audit.push(event);
     },
+    {},
   )!;
   return {
     checks,
@@ -163,13 +163,19 @@ function fixture({
   };
 }
 
-test("website diagnostics fail closed without a deployed runtime and validated issuer", () => {
+test("website diagnostics require a deployed runtime and derive issuer independently of login credentials", () => {
   const { checks, files } = fixture();
-  expect(createOpsReceiver(runtime, undefined, checks, files)).toBeUndefined();
+  expect(
+    createOpsReceiver(runtime, checks, files, undefined, undefined, {}),
+  ).toBeFunction();
+  expect(() =>
+    createOpsReceiver(runtime, checks, files, undefined, undefined, {
+      HUB_ISSUER: "https://portal.chalmerssangkor.se/api/auth",
+    }),
+  ).toThrow("Unexpected HUB_ISSUER");
   expect(
     createOpsReceiver(
       applicationRuntime("chalmers-sangkor", { NODE_ENV: "development" }),
-      issuer,
       checks,
       files,
     ),

@@ -27,7 +27,7 @@
             "description": "A valid token without the scope"
           },
           "503": {
-            "description": "REVALIDATION_TOKEN_ISSUER is missing or not the same-tier Hub, or Hub's keys cannot be fetched"
+            "description": "Revalidation is not configured or Hub's signing keys cannot be fetched"
           }
         }
       }

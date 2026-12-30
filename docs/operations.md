@@ -15,7 +15,7 @@ The names follow the [application contract](https://github.com/chalmers-choir/.g
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Yes      | The private image bucket. Set `S3_REGION` to `garage`                                                                                                                              |
 | `ENVIRONMENT`                                                                       | Yes      | `production`, `staging` or `development`. Marks logs, hides release candidates in production, and elsewhere shows a badge and a test notice, and tells search engines not to index |
 | `COOKIE_SECRET`                                                                     | Yes      | Independent random cookie key of at least 32 characters, including for emergency access                                                                                            |
-| `OIDC_*`, `BOOKIE_URL`, `REVALIDATION_TOKEN_ISSUER`                                 | No       | [CSK Hub and Bookie](integrations.md)                                                                                                                                              |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `BOOKIE_URL`                                | No       | [CSK Hub and Bookie](integrations.md)                                                                                                                                              |
 | `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`                               | No       | [Analytics](#analytics)                                                                                                                                                            |
 
 The site refuses to start if a required setting is missing or any setting is malformed, and names it.
@@ -92,7 +92,7 @@ The app logs one JSON object per line to standard output, in the [format all CSK
 | `concerts.bookie_unavailable`               | Check Bookie. The site is showing its [saved copy](integrations.md#when-bookie-is-down).                    |
 | `concerts.bookie_not_configured`            | Set `BOOKIE_URL`                                                                                            |
 | `concerts.snapshot_not_saved`, `…_not_read` | Check that migration 0010 has run (`db status`)                                                             |
-| `concerts.revalidation_not_configured`      | Set `REVALIDATION_TOKEN_ISSUER`                                                                             |
+| `concerts.revalidation_not_configured`      | Check `BOOKIE_URL` and the deployment runtime                                                               |
 | `request.failed`                            | Read the error in the entry. `route` says where it happened                                                 |
 | `auth.sign_in_failed`                       | Read `reason`. For `start_failed` and `exchange_failed`, check Hub, the issuer and the client's secret      |
 | `auth.hub_keys_unavailable`                 | Check Hub                                                                                                   |

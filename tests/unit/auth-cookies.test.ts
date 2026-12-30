@@ -10,7 +10,6 @@ const env = {
   NODE_ENV: "production",
   APP_ORIGIN: "https://chalmerssangkor.se",
   COOKIE_SECRET: "a".repeat(48),
-  OIDC_ISSUER: "https://portal.chalmerssangkor.se/api/auth",
   OIDC_CLIENT_ID: "website",
   OIDC_CLIENT_SECRET: "b".repeat(48),
 };
@@ -65,7 +64,7 @@ test("website uses the same eight-hour expiry for existing and new signed sessio
 test("emergency cookies are required even if all Hub credentials are absent", () => {
   const emergency = {
     ...env,
-    OIDC_ISSUER: undefined,
+    HUB_ISSUER: undefined,
     OIDC_CLIENT_ID: undefined,
     OIDC_CLIENT_SECRET: undefined,
   };
@@ -85,9 +84,9 @@ test("emergency cookies are required even if all Hub credentials are absent", ()
   expect(() =>
     websiteAuth({
       ...env,
-      OIDC_ISSUER: "https://staging-portal.chalmerssangkor.se/api/auth",
+      HUB_ISSUER: "https://staging-portal.chalmerssangkor.se/api/auth",
     }),
-  ).toThrow("OIDC_ISSUER");
+  ).toThrow("HUB_ISSUER");
   expect(() =>
     websiteAuth({ ...emergency, APP_ORIGIN: "https://site.example" }),
   ).toThrow("APP_ORIGIN");
@@ -98,7 +97,7 @@ test("only an explicitly disposable local production image may use a loopback or
     ...env,
     ENVIRONMENT: "test",
     APP_ORIGIN: "http://127.0.0.1:3001",
-    OIDC_ISSUER: "https://hub.example.test/api/auth",
+    HUB_ISSUER: "https://hub.example.test/api/auth",
     DATABASE_URL: "postgres://127.0.0.1/test",
     CHOIR_DISPOSABLE_DATABASE: "true",
   };
@@ -126,7 +125,7 @@ test("validated website runtime keeps emergency cookies and hosted DEV issuer bi
   const runtime = websiteRuntime(production);
   const emergency = {
     ...production,
-    OIDC_ISSUER: undefined,
+    HUB_ISSUER: undefined,
     OIDC_CLIENT_ID: undefined,
     OIDC_CLIENT_SECRET: undefined,
   };
@@ -142,7 +141,7 @@ test("validated website runtime keeps emergency cookies and hosted DEV issuer bi
     ...production,
     ENVIRONMENT: "development",
     APP_ORIGIN: "https://dev.chalmerssangkor.se",
-    OIDC_ISSUER: "https://dev-portal.chalmerssangkor.se/api/auth",
+    HUB_ISSUER: "https://dev-portal.chalmerssangkor.se/api/auth",
     CHOIR_DISPOSABLE_RUNTIME: "true",
     CHOIR_DISPOSABLE_DATABASE: "true",
     DATABASE_URL: "postgres://127.0.0.1/fixture",
@@ -151,8 +150,11 @@ test("validated website runtime keeps emergency cookies and hosted DEV issuer bi
   expect(deployed.mode).toBe("deployed");
   expect(websiteAuth(dev, deployed).local).toBe(false);
   expect(() =>
-    websiteAuth({ ...dev, OIDC_ISSUER: env.OIDC_ISSUER }, deployed),
-  ).toThrow("OIDC_ISSUER");
+    websiteAuth(
+      { ...dev, HUB_ISSUER: "https://portal.chalmerssangkor.se/api/auth" },
+      deployed,
+    ),
+  ).toThrow("HUB_ISSUER");
 });
 
 test("validated production-image fixture still needs the disposable local database safeguard", () => {
@@ -161,7 +163,7 @@ test("validated production-image fixture still needs the disposable local databa
     APP_VERSION: "dev",
     APP_ORIGIN: "http://127.0.0.1:3001",
     ENVIRONMENT: "test",
-    OIDC_ISSUER: "https://hub.example.test/api/auth",
+    HUB_ISSUER: "https://hub.example.test/api/auth",
     CHOIR_DISPOSABLE_RUNTIME: "true",
     CHOIR_DISPOSABLE_DATABASE: "true",
     DATABASE_URL: "postgres://127.0.0.1/test",

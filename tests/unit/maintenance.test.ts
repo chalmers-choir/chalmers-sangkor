@@ -10,7 +10,6 @@ test("feature diagnostics name missing and invalid settings without exposing val
     ENVIRONMENT: "staging",
     APP_ORIGIN: "https://staging.chalmerssangkor.se",
     COOKIE_SECRET: "c".repeat(32),
-    OIDC_ISSUER: "http://private.example",
     OIDC_CLIENT_SECRET: "private",
     BOOKIE_URL: "https://private.example",
     S3_SECRET_ACCESS_KEY: "private",
@@ -23,11 +22,11 @@ test("feature diagnostics name missing and invalid settings without exposing val
       ENVIRONMENT: "staging",
       APP_ORIGIN: "https://staging.chalmerssangkor.se",
       COOKIE_SECRET: "c".repeat(32),
-      OIDC_ISSUER: "http://private.example",
+      HUB_ISSUER: "http://private.example",
       OIDC_CLIENT_ID: "id",
       OIDC_CLIENT_SECRET: "secret",
     }),
-  ).toContain("Invalid OIDC_ISSUER");
+  ).toContain("Unexpected HUB_ISSUER");
   expect(report).toContain("missing S3_ENDPOINT");
   expect(report).not.toContain("private");
 });
@@ -36,20 +35,21 @@ test("Hub and revalidation are independently configured", () => {
   const report = featureReport({
     ENVIRONMENT: "staging",
     APP_ORIGIN: "https://staging.chalmerssangkor.se",
-    OIDC_ISSUER: "https://staging-portal.chalmerssangkor.se/api/auth",
+    NODE_ENV: "production",
+    APP_VERSION: "0.8.0",
     OIDC_CLIENT_ID: "id",
     OIDC_CLIENT_SECRET: "secret",
     COOKIE_SECRET: "c".repeat(32),
   });
   expect(report).toContain("✓ Hub sign-in");
   expect(report).toContain("✗ Concert revalidation");
-  expect(report).toContain("missing REVALIDATION_TOKEN_ISSUER");
   const machineOnly = featureReport({
     ENVIRONMENT: "staging",
     APP_ORIGIN: "https://staging.chalmerssangkor.se",
     COOKIE_SECRET: "c".repeat(32),
-    REVALIDATION_TOKEN_ISSUER:
-      "https://staging-portal.chalmerssangkor.se/api/auth",
+    NODE_ENV: "production",
+    APP_VERSION: "0.8.0",
+    BOOKIE_URL: "https://staging-bookie.chalmerssangkor.se",
   });
   expect(machineOnly).toContain("Hub sign-in disabled");
   expect(machineOnly).toContain("✓ Concert revalidation");
@@ -131,7 +131,7 @@ test("startup requires storage and rejects malformed optional settings", () => {
   expect(startupReport(env).join("\n")).toContain("✗ Concerts from Bookie");
   expect(startupReport(env).join("\n")).not.toContain("private");
   expect(() => startupReport({ ...env, OIDC_CLIENT_ID: "partial" })).toThrow(
-    "OIDC_ISSUER",
+    "OIDC_CLIENT_SECRET",
   );
   expect(() => startupReport({ ...env, S3_BUCKET: "" })).toThrow("S3_BUCKET");
   expect(() => startupReport({ ...env, S3_BUCKET: "bookie" })).toThrow(
@@ -152,11 +152,11 @@ test("startup requires storage and rejects malformed optional settings", () => {
   expect(() =>
     startupReport({
       ...env,
-      OIDC_ISSUER: "http://hub.example",
+      HUB_ISSUER: "http://hub.example",
       OIDC_CLIENT_ID: "website",
       OIDC_CLIENT_SECRET: "client-secret",
     }),
-  ).toThrow("OIDC_ISSUER");
+  ).toThrow("HUB_ISSUER");
 });
 
 test("migration status is discoverable and fails closed without a database", () => {

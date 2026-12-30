@@ -41,20 +41,32 @@ test("the OpenAPI document names every answer of the revalidation route", async 
     return String(response.status);
   };
 
-  delete process.env.REVALIDATION_TOKEN_ISSUER;
-  const answers = [await call()];
-  process.env.REVALIDATION_TOKEN_ISSUER = hub.issuer;
-  const original = process.env.APP_ORIGIN;
-  process.env.APP_ORIGIN = audience;
+  const keys = [
+    "HUB_ISSUER",
+    "OIDC_ISSUER",
+    "APP_ORIGIN",
+    "BOOKIE_URL",
+  ] as const;
+  const original = Object.fromEntries(
+    keys.map((key) => [key, process.env[key]]),
+  );
+  const answers: string[] = [];
   try {
+    for (const key of keys) delete process.env[key];
+    answers.push(await call());
+    process.env.HUB_ISSUER = hub.issuer;
+    process.env.APP_ORIGIN = audience;
+    process.env.BOOKIE_URL = hub.origin;
     answers.push(
       await call(),
       await call(await hub.token({ scope: "api:website.other" })),
       await call(await hub.token()),
     );
   } finally {
-    if (original === undefined) delete process.env.APP_ORIGIN;
-    else process.env.APP_ORIGIN = original;
+    for (const key of keys) {
+      if (original[key] === undefined) delete process.env[key];
+      else process.env[key] = original[key];
+    }
   }
 
   const { responses, security } =
