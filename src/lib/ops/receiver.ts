@@ -4,13 +4,26 @@ import {
 } from "@chalmers-choir/api";
 import { fetchWithRequestId } from "@chalmers-choir/logging";
 import {
+  readRemoteCommandRequest,
+  RemoteCommandRejection,
+  type RemoteCommandAudit,
+} from "@chalmers-choir/maintenance/commands";
+import {
   describeDiagnostics,
   type ReadDiagnosticDescriptor,
 } from "@chalmers-choir/maintenance/diagnostics";
 import type { ApplicationRuntime } from "@chalmers-choir/runtime";
 
+import type { managedImages } from "@/features/media/storage";
+
 import { storageDiagnostics } from "./diagnostics";
 import type { FeatureObservation } from "./feature-observations";
+import {
+  isMaintenanceCommand,
+  storageCleanupId,
+  storageCleanupScope,
+  websiteMaintenance,
+} from "./maintenance";
 
 export const diagnosticsScope = "api:chalmers-sangkor.diagnostics.read";
 const environments = ["development", "staging", "production"] as const;
@@ -36,7 +49,7 @@ const descriptors = [
 type VerifierFetch = NonNullable<
   Parameters<typeof createServiceVerifier>[1]
 >["fetch"];
-type Files = NonNullable<Parameters<typeof storageDiagnostics>[0]>;
+type Files = Pick<ReturnType<typeof managedImages>, "diagnostics" | "cleanup">;
 
 function reply(
   value: unknown,
@@ -64,6 +77,7 @@ export function createOpsReceiver(
   checks: () => Promise<FeatureObservation[]>,
   files: Files,
   fetch: VerifierFetch = fetchWithRequestId,
+  audit?: (event: RemoteCommandAudit) => void,
 ) {
   if (
     runtime.appId !== "chalmers-sangkor" ||
@@ -75,12 +89,27 @@ export function createOpsReceiver(
     { issuer, resource: runtime.origin, scope: diagnosticsScope },
     { fetch },
   );
+  const verifyCleanup = createServiceVerifier(
+    { issuer, resource: runtime.origin, scope: storageCleanupScope },
+    { fetch },
+  );
+  const identity = { ...runtime.public, environment: runtime.environment };
   const diagnostics = storageDiagnostics(files);
+  const maintenance = websiteMaintenance(identity, files, audit);
 
   return async (request: Request, path: string[]) => {
-    if (request.method !== "GET") return methodNotAllowed();
+    const write = request.method === "POST";
+    if (write) {
+      if (!isMaintenanceCommand(path)) return methodNotAllowed();
+      if (path[1] !== storageCleanupId)
+        return reply({ code: "not_found" }, 404);
+    } else if (request.method !== "GET") return methodNotAllowed();
+
+    let service: Awaited<ReturnType<typeof verify>>;
     try {
-      await verify(request.headers.get("authorization"));
+      service = await (write ? verifyCleanup : verify)(
+        request.headers.get("authorization"),
+      );
     } catch (error) {
       const code =
         error instanceof TokenVerificationError
@@ -94,8 +123,26 @@ export function createOpsReceiver(
       return reply({ code }, 503);
     }
 
-    const identity = { ...runtime.public, environment: runtime.environment };
+    if (write) {
+      try {
+        const command = await readRemoteCommandRequest(request);
+        return reply(
+          await maintenance.execute(
+            storageCleanupId,
+            command,
+            service.clientId,
+          ),
+        );
+      } catch (error) {
+        if (error instanceof RemoteCommandRejection)
+          return reply({ code: error.reason }, error.status);
+        return reply({ code: "maintenance_unavailable" }, 503);
+      }
+    }
+
     switch (path.join("/")) {
+      case "maintenance":
+        return reply(maintenance.catalog());
       case "feature-health":
         return reply({ runtime: identity, checks: await checks() });
       case "diagnostics":

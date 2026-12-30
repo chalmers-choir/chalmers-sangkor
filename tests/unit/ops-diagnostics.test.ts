@@ -4,12 +4,14 @@ import {
   answers,
   checkReuseMs,
 } from "@chalmers-choir/maintenance/checks";
+import type { RemoteCommandAudit } from "@chalmers-choir/maintenance/commands";
 import { diagnosticResult } from "@chalmers-choir/maintenance/diagnostics";
 import { applicationRuntime } from "@chalmers-choir/runtime";
 import { exportJWK, generateKeyPair, SignJWT, type JWTPayload } from "jose";
 
 import { diagnosticReader } from "@/lib/ops/diagnostics";
 import { createWebsiteFeatureRunner } from "@/lib/ops/feature-observations";
+import { storageCleanupScope } from "@/lib/ops/maintenance";
 import { createOpsReceiver, diagnosticsScope } from "@/lib/ops/receiver";
 
 const origin = "https://staging.chalmerssangkor.se";
@@ -59,6 +61,7 @@ function fixture({
   partial = false,
   providerDown = false,
   production = false,
+  cleanupFailure = false,
 } = {}) {
   const targetOrigin = production ? "https://chalmerssangkor.se" : origin;
   const targetIssuer = production
@@ -75,7 +78,14 @@ function fixture({
   let checkCalls = 0;
   let publicCheckCalls = 0;
   const scans: boolean[] = [];
+  const audit: RemoteCommandAudit[] = [];
+  let cleanups = 0;
   const files = {
+    async cleanup() {
+      cleanups++;
+      if (cleanupFailure) throw Error("private fixture storage credential");
+      return { deleted: 3, failed: 1 };
+    },
     async diagnostics({ scanInventory = false } = {}) {
       scans.push(scanInventory);
       const inventory = !scanInventory
@@ -123,6 +133,9 @@ function fixture({
     checks,
     files,
     provider,
+    (event) => {
+      audit.push(event);
+    },
   )!;
   return {
     checks,
@@ -130,13 +143,17 @@ function fixture({
     scans,
     calls: () => checkCalls,
     publicCalls: () => publicCheckCalls,
-    async read(path: string, bearer?: string, method = "GET") {
+    cleanups: () => cleanups,
+    audit,
+    async read(path: string, bearer?: string, method = "GET", body?: string) {
       const headers = new Headers({ Cookie: "fixture-owner-session=present" });
       if (bearer) headers.set("Authorization", "Bearer " + bearer);
+      if (body !== undefined) headers.set("Content-Type", "application/json");
       const response = await receiver(
         new Request(targetOrigin + "/api/ops/" + path + "/", {
           headers,
           method,
+          body,
         }),
         path.split("/"),
       );
@@ -166,6 +183,7 @@ test("every diagnostic requires a valid service token, not an owner session or a
     "diagnostics",
     "diagnostics/storage",
     "diagnostics/storage-inventory",
+    "maintenance",
   ];
   const wrongScope = await token({ scope: "api:website.revalidate" });
   for (const path of paths) {
@@ -398,4 +416,150 @@ test("public-address classification requires a current 4xx result and applies no
   } finally {
     globalThis.fetch = original;
   }
+});
+
+test("maintenance catalog is read-only and cleanup needs the exact write scope", async () => {
+  const f = fixture();
+  const read = await token();
+  const write = await token({ scope: storageCleanupScope });
+  const path = "maintenance/storage-cleanup";
+  const command = {
+    requestId: crypto.randomUUID(),
+    expectedVersion: "1.2.3",
+    actorId: "github:1234",
+  };
+  const body = JSON.stringify(command);
+
+  const catalog = await f.read("maintenance", read);
+  expect(catalog.status).toBe(200);
+  expect(await catalog.json()).toMatchObject({
+    runtime: runtime.public,
+    commands: [
+      {
+        id: "storage-cleanup",
+        effect: "write",
+        destructive: true,
+        environments: ["development", "staging", "production"],
+        parameters: [],
+        metricKeys: ["deleted", "failed"],
+      },
+    ],
+  });
+  expect((await f.read("maintenance", write)).status).toBe(403);
+  expect((await f.read(path, undefined, "POST", body)).status).toBe(401);
+  expect((await f.read(path, read, "POST", body)).status).toBe(403);
+  const rejectedClaims: [string, JWTPayload, number][] = [
+    ["wrong scope", { scope: storageCleanupScope + ".extra" }, 403],
+    ["wrong audience", { aud: "https://chalmerssangkor.se" }, 401],
+    [
+      "wrong issuer",
+      { iss: "https://portal.chalmerssangkor.se/api/auth" },
+      401,
+    ],
+    [
+      "delegated token",
+      { sub: "user", sid: "session", act: { sub: "fixture-ops" } },
+      401,
+    ],
+  ];
+  for (const [reason, claims, status] of rejectedClaims) {
+    const rejected = await token({ scope: storageCleanupScope, ...claims });
+    expect((await f.read(path, rejected, "POST", body)).status, reason).toBe(
+      status,
+    );
+  }
+  expect((await f.read(path, write, "GET")).status).toBe(403);
+  expect(
+    (await f.read("maintenance/not-registered", write, "POST", body)).status,
+  ).toBe(404);
+  const rejectedBodies: [string, string, number][] = [
+    ["malformed JSON", "not-json", 400],
+    ["extra field", JSON.stringify({ ...command, arbitrary: true }), 400],
+    ["oversized body", "x".repeat(2049), 400],
+    [
+      "wrong version",
+      JSON.stringify({ ...command, expectedVersion: "1.1.0" }),
+      409,
+    ],
+  ];
+  for (const [reason, rejectedBody, status] of rejectedBodies) {
+    expect(
+      (await f.read(path, write, "POST", rejectedBody)).status,
+      reason,
+    ).toBe(status);
+  }
+  expect(f.cleanups()).toBe(0);
+  expect(f.audit).toEqual([]);
+
+  const first = await f.read(path, write, "POST", body);
+  expect(first.status).toBe(200);
+  const result = await first.json();
+  expect(result).toMatchObject({
+    runtime: runtime.public,
+    commandId: "storage-cleanup",
+    requestId: command.requestId,
+    outcome: "partial",
+    values: { deleted: 3, failed: 1 },
+  });
+  expect(await (await f.read(path, write, "POST", body)).json()).toEqual(
+    result,
+  );
+  expect(
+    (
+      await f.read(
+        path,
+        write,
+        "POST",
+        JSON.stringify({ ...command, actorId: "github:4321" }),
+      )
+    ).status,
+  ).toBe(409);
+  expect(f.cleanups()).toBe(1);
+  expect(f.scans).toEqual([]);
+  expect(f.audit).toEqual([
+    expect.objectContaining({
+      phase: "started",
+      verifiedServiceId: "fixture-ops",
+      assertedActorId: "github:1234",
+      requestId: command.requestId,
+    }),
+    expect.objectContaining({
+      phase: "reported",
+      verifiedServiceId: "fixture-ops",
+      assertedActorId: "github:1234",
+      requestId: command.requestId,
+      outcome: "partial",
+    }),
+  ]);
+});
+
+test("maintenance provider failure and wrong production issuer fail closed, without leaking details", async () => {
+  const f = fixture({ production: true, cleanupFailure: true });
+  const path = "maintenance/storage-cleanup";
+  const command = {
+    requestId: crypto.randomUUID(),
+    expectedVersion: "1.2.3",
+    actorId: "github:1234",
+  };
+  const body = JSON.stringify(command);
+  const stagingToken = await token({ scope: storageCleanupScope });
+  expect((await f.read(path, stagingToken, "POST", body)).status).toBe(401);
+  expect(f.cleanups()).toBe(0);
+  const prod = await token({
+    scope: storageCleanupScope,
+    aud: "https://chalmerssangkor.se",
+    iss: "https://portal.chalmerssangkor.se/api/auth",
+  });
+  const response = await f.read(path, prod, "POST", body);
+  expect(response.status).toBe(200);
+  const result = await response.json();
+  expect(result).toMatchObject({
+    outcome: "unknown",
+    runtime: { environment: "production" },
+  });
+  expect(result).not.toHaveProperty("values");
+  expect(JSON.stringify(result)).not.toContain("private fixture");
+  expect(f.cleanups()).toBe(1);
+  expect(await (await f.read(path, prod, "POST", body)).json()).toEqual(result);
+  expect(f.cleanups()).toBe(1);
 });
