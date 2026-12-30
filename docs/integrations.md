@@ -33,7 +33,7 @@ The feed is validated against `src/features/concerts/feed.ts`, cached, and fetch
 
 When an Organizer changes something, Bookie calls `POST /api/revalidate/concerts/` (canonical trailing slash). The next visit starts a refresh, and the change shows from the visit after. [`contracts/openapi.json`](../contracts/openapi.json) describes the route. It is written by hand, so update it when the route changes.
 
-The call needs a Hub machine access token from the client-credentials grant with the scope `api:website.revalidate` and this site's exact `APP_ORIGIN` as audience. Shared API verifies the same-environment Hub issuer, signed machine identity and scope; login or delegated tokens cannot refresh concerts. The receiver does not require a particular client ID and does not depend on the website's optional Hub Login Client. In Hub, give Bookie's client that scope. In Bookie, set `CHOIR_WEBSITE_URL` to exactly the `APP_ORIGIN` origin.
+The call needs a Hub machine access token from the client-credentials grant with the scope `api:website.revalidate` and this site's exact `APP_ORIGIN` as audience. Shared API verifies the same-environment Hub issuer, signed machine identity and scope; login or delegated tokens cannot refresh concerts. The receiver does not require a particular client ID and does not depend on the website's optional Hub Login Client. In Hub, grant that scope to Bookie's dedicated Service Client, not its Login Client. In Bookie, set `CHOIR_WEBSITE_URL` to exactly the `APP_ORIGIN` origin.
 
 | Answer | Meaning                                                                                          |
 | ------ | ------------------------------------------------------------------------------------------------ |

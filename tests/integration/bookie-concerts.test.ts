@@ -91,17 +91,16 @@ test("only a Hub token for this site with the revalidation scope refreshes the C
   const sitemap = await pageShowing("/sitemap.xml", "/konserter/nyarskonsert/");
   expect(sitemap.html).toContain("/konserter/nyarskonsert/");
 
-  // The new dedicated service client uses the canonical URL and refuses redirects.
+  // Authorization depends on the machine token's scope, not a configured caller ID.
   const updated = { ...renamed, title: "Nyårskonsert uppdaterad" };
   await setFeed([...bookieFeed(bookie), updated]);
   expect(
     await revalidate(
       await hubToken({
-        sub: "bookie-service",
-        client_id: "bookie-service",
-        azp: "bookie-service",
+        sub: "another-service",
+        client_id: "another-service",
+        azp: "another-service",
       }),
-      true,
     ),
   ).toBe(204);
   expect((await pageShowing("/konserter/", updated.title)).html).toContain(
