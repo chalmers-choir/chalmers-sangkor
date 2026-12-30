@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 
+import { isMaintenanceCommand } from "@/lib/ops/maintenance";
 import { methodNotAllowed } from "@/lib/ops/receiver";
 import { opsDiagnostics } from "@/lib/ops/server";
 import { withRequestId } from "@/lib/request-id";
@@ -10,10 +11,7 @@ async function receive(
 ) {
   await connection();
   const { path } = await params;
-  if (
-    request.method === "POST" &&
-    (path[0] !== "maintenance" || path.length !== 2)
-  )
+  if (request.method === "POST" && !isMaintenanceCommand(path))
     return methodNotAllowed();
   return withRequestId(request, async () => opsDiagnostics(request, path));
 }

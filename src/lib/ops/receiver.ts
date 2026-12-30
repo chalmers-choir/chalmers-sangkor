@@ -19,6 +19,7 @@ import type { managedImages } from "@/features/media/storage";
 import { storageDiagnostics } from "./diagnostics";
 import type { FeatureObservation } from "./feature-observations";
 import {
+  isMaintenanceCommand,
   storageCleanupId,
   storageCleanupScope,
   websiteMaintenance,
@@ -97,13 +98,12 @@ export function createOpsReceiver(
   const maintenance = websiteMaintenance(identity, files, audit);
 
   return async (request: Request, path: string[]) => {
-    const write =
-      request.method === "POST" &&
-      path[0] === "maintenance" &&
-      path.length === 2;
-    if (!write && request.method !== "GET") return methodNotAllowed();
-    if (write && path[1] !== storageCleanupId)
-      return reply({ code: "not_found" }, 404);
+    const write = request.method === "POST";
+    if (write) {
+      if (!isMaintenanceCommand(path)) return methodNotAllowed();
+      if (path[1] !== storageCleanupId)
+        return reply({ code: "not_found" }, 404);
+    } else if (request.method !== "GET") return methodNotAllowed();
 
     let service: Awaited<ReturnType<typeof verify>>;
     try {

@@ -7,9 +7,12 @@ import {
 import type { managedImages } from "@/features/media/storage";
 import { log } from "@/lib/log";
 
-export const storageCleanupScope =
-  "api:chalmers-sangkor.maintenance.storage-cleanup.run";
 export const storageCleanupId = "storage-cleanup";
+export const storageCleanupScope = `api:chalmers-sangkor.maintenance.${storageCleanupId}.run`;
+
+export function isMaintenanceCommand(path: string[]) {
+  return path[0] === "maintenance" && path.length === 2;
+}
 
 type ManagedCleanup = Pick<ReturnType<typeof managedImages>, "cleanup">;
 
@@ -38,12 +41,6 @@ export function websiteMaintenance(
         metricKeys: ["deleted", "failed"],
         async run() {
           const { deleted, failed } = await files.cleanup();
-          if (
-            ![deleted, failed].every(
-              (count) => Number.isSafeInteger(count) && count >= 0,
-            )
-          )
-            throw Error("Invalid cleanup counts");
           return {
             outcome:
               failed === 0 ? "succeeded" : deleted > 0 ? "partial" : "failed",

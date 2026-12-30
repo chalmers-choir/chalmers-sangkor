@@ -448,85 +448,46 @@ test("maintenance catalog is read-only and cleanup needs the exact write scope",
   expect((await f.read("maintenance", write)).status).toBe(403);
   expect((await f.read(path, undefined, "POST", body)).status).toBe(401);
   expect((await f.read(path, read, "POST", body)).status).toBe(403);
-  expect(
-    (
-      await f.read(
-        path,
-        await token({ scope: storageCleanupScope + ".extra" }),
-        "POST",
-        body,
-      )
-    ).status,
-  ).toBe(403);
-  expect(
-    (
-      await f.read(
-        path,
-        await token({
-          scope: storageCleanupScope,
-          aud: "https://chalmerssangkor.se",
-        }),
-        "POST",
-        body,
-      )
-    ).status,
-  ).toBe(401);
-  expect(
-    (
-      await f.read(
-        path,
-        await token({
-          scope: storageCleanupScope,
-          iss: "https://portal.chalmerssangkor.se/api/auth",
-        }),
-        "POST",
-        body,
-      )
-    ).status,
-  ).toBe(401);
-  expect(
-    (
-      await f.read(
-        path,
-        await token({
-          scope: storageCleanupScope,
-          sub: "user",
-          sid: "session",
-          act: { sub: "fixture-ops" },
-        }),
-        "POST",
-        body,
-      )
-    ).status,
-  ).toBe(401);
+  const rejectedClaims: [string, JWTPayload, number][] = [
+    ["wrong scope", { scope: storageCleanupScope + ".extra" }, 403],
+    ["wrong audience", { aud: "https://chalmerssangkor.se" }, 401],
+    [
+      "wrong issuer",
+      { iss: "https://portal.chalmerssangkor.se/api/auth" },
+      401,
+    ],
+    [
+      "delegated token",
+      { sub: "user", sid: "session", act: { sub: "fixture-ops" } },
+      401,
+    ],
+  ];
+  for (const [reason, claims, status] of rejectedClaims) {
+    const rejected = await token({ scope: storageCleanupScope, ...claims });
+    expect((await f.read(path, rejected, "POST", body)).status, reason).toBe(
+      status,
+    );
+  }
   expect((await f.read(path, write, "GET")).status).toBe(403);
   expect(
     (await f.read("maintenance/not-registered", write, "POST", body)).status,
   ).toBe(404);
-  expect((await f.read(path, write, "POST", "not-json")).status).toBe(400);
-  expect(
-    (
-      await f.read(
-        path,
-        write,
-        "POST",
-        JSON.stringify({ ...command, arbitrary: true }),
-      )
-    ).status,
-  ).toBe(400);
-  expect((await f.read(path, write, "POST", "x".repeat(2049))).status).toBe(
-    400,
-  );
-  expect(
-    (
-      await f.read(
-        path,
-        write,
-        "POST",
-        JSON.stringify({ ...command, expectedVersion: "1.1.0" }),
-      )
-    ).status,
-  ).toBe(409);
+  const rejectedBodies: [string, string, number][] = [
+    ["malformed JSON", "not-json", 400],
+    ["extra field", JSON.stringify({ ...command, arbitrary: true }), 400],
+    ["oversized body", "x".repeat(2049), 400],
+    [
+      "wrong version",
+      JSON.stringify({ ...command, expectedVersion: "1.1.0" }),
+      409,
+    ],
+  ];
+  for (const [reason, rejectedBody, status] of rejectedBodies) {
+    expect(
+      (await f.read(path, write, "POST", rejectedBody)).status,
+      reason,
+    ).toBe(status);
+  }
   expect(f.cleanups()).toBe(0);
   expect(f.audit).toEqual([]);
 
