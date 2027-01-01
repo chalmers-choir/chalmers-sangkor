@@ -7,12 +7,23 @@ import { startBookieStub } from "../tests/support/bookie-stub";
 const stages = ["integration", "smoke", "e2e"] as const;
 type Stage = (typeof stages)[number];
 
-const usage = `Usage: bun scripts/test-server.ts [${stages.join("|")}]... [--reuse-build]`;
+const usage = `Usage: bun scripts/test-server.ts [${stages.join("|")}]... [--reuse-build] [--shard=1/2|--shard=2/2]`;
 const args = process.argv.slice(2);
 // Skips `next build`, for repeated runs while only tests change.
 const reuseBuild = args.includes("--reuse-build");
-const named = args.filter((arg) => arg !== "--reuse-build");
-if (!named.every((arg) => (stages as readonly string[]).includes(arg)))
+const shards = args.filter((arg) => arg.startsWith("--shard="));
+const shard = shards[0];
+const named = args.filter(
+  (arg) => arg !== "--reuse-build" && !arg.startsWith("--shard="),
+);
+if (
+  !named.every((arg) => (stages as readonly string[]).includes(arg)) ||
+  shards.length > 1 ||
+  (shard &&
+    (!/^--shard=[12]\/2$/.test(shard) ||
+      named.length !== 1 ||
+      named[0] !== "e2e"))
+)
   throw new Error(usage);
 
 function selected(stage: Stage) {
@@ -245,6 +256,7 @@ async function journeys(site: Site, project: string) {
         `--output=test-results/${project}-${part}`,
         filter,
         recoverySpec,
+        ...(shard ? [shard] : []),
       ],
       { ...site.env, TEST_EXTERNAL_SERVER: "1" },
     );
