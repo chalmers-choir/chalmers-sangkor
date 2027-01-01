@@ -31,7 +31,7 @@
         "motion": "15.0.3",
         "next": "16.5.3",
         "postgres": "4.4.0",
-        "posthog-js": "1.467.14",
+        "posthog-js": "1.467.15",
         "react": "19.3.1",
         "react-dom": "19.3.1",
         "server-only": "0.0.1",
@@ -892,7 +892,7 @@
 
     "postgres": ["postgres@4.4.0", "", {}, "sha512-OR7jbRWqjJO0XIKDPkNF7la2bG0ANYGYsrdOsU/CuaPmU+ACp8KsUrlrRlXA6BghcImnLswCI3NZABcdguKs6w=="],
 
-    "posthog-js": ["posthog-js@1.467.14", "", { "dependencies": { "@posthog/browser-common": "^0.16.20", "@posthog/core": "^1.74.6", "@posthog/types": "^1.430.2", "core-js": "^3.49.0", "dompurify": "^3.5.0", "fflate": "^0.4.8", "preact": "^10.29.3", "web-vitals": "^6.2.1", "web-vitals-soft-navs": "npm:web-vitals@6.2.1" }, "peerDependencies": { "@types/react": ">=16.8.0", "react": ">=16.8.0" }, "optionalPeers": ["@types/react", "react"] }, "sha512-AytxFaJK8cg6RrKD79r+8U75ueBXXgLCA7Vmz92lsWmgwZuseL3X8kwuhvRamLS/CGKkqSXILCyS4tBb3rlBcA=="],
+    "posthog-js": ["posthog-js@1.467.15", "", { "dependencies": { "@posthog/browser-common": "^0.16.20", "@posthog/core": "^1.74.6", "@posthog/types": "^1.430.2", "core-js": "^3.49.0", "dompurify": "^3.5.0", "fflate": "^0.4.8", "preact": "^10.29.3", "web-vitals": "^6.2.1", "web-vitals-soft-navs": "npm:web-vitals@6.2.1" }, "peerDependencies": { "@types/react": ">=16.8.0", "react": ">=16.8.0" }, "optionalPeers": ["@types/react", "react"] }, "sha512-TQcPQPQfLo2C3cKhFm4FHiCUCHCqGcKW3ZCYi62Fpke4dEnD8UbFNcniHnN+SDb8EsOkRsqoKhQWzImQ2OTl0A=="],
 
     "powershell-utils": ["powershell-utils@0.2.1", "", {}, "sha512-C+y9x90UElAddDZmV4qOx9W53B61PO7cIqWz2dQsWlwswuq4mr8NEwytdGKboYbQlGZ3awrkTeNvcZiZNHnQ8A=="],
 

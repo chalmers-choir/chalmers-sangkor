@@ -61,7 +61,7 @@
     "motion": "15.0.3",
     "next": "16.5.3",
     "postgres": "4.4.0",
-    "posthog-js": "1.467.14",
+    "posthog-js": "1.467.15",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",
