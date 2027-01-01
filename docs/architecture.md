@@ -74,7 +74,7 @@ Public reads use `"use cache"` with the `publications` tag. Publishing invalidat
 
 Pages wait for their published data rather than showing placeholders, which keeps page transitions intact and gives unknown addresses a real 404.
 
-Content that nobody has published yet, as after a database reset, falls back to the initial texts and the photos in `public/images`, so the site never looks broken. Recruitment gets a neutral text instead, since the initial one names a term. If a page fails, `error.tsx` replaces it inside the header and footer.
+Content that nobody has published yet, as after a database reset, falls back to the initial texts and the photos in `public/images`, so the site never looks broken. Recruitment gets a neutral text instead, since the initial one names a term. If a page fails, `error.tsx` replaces it inside the header and footer. Server failures are logged by Next.js's instrumentation. Browser failures use the [shared logging package](https://github.com/chalmers-choir/csk-shared/tree/main/packages/logging#browser-exceptions), installed before hydration, and its same-origin, rate-limited reporting endpoint.
 
 ## Rich text
 

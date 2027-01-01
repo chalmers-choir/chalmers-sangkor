@@ -47,9 +47,9 @@ async function privateResponse(request: NextRequest) {
 }
 
 export const config = {
-  // The maintenance receiver authenticates before reading its own bounded body,
+  // The maintenance and browser error receivers guard their own bounded bodies,
   // rather than letting Next's Proxy clone the request.
   matcher: [
-    "/((?!_next/|api/health|api/admin/media/upload/|api/ops/maintenance/storage-cleanup/).*)",
+    "/((?!_next/|api/health|api/browser-errors/|api/admin/media/upload/|api/ops/maintenance/storage-cleanup/).*)",
   ],
 };
