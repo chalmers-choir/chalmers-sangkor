@@ -104,6 +104,8 @@ The app logs one JSON object per line to standard output, in the [format all CSK
 | `statistics.not_read`                       | Read the error. 401 or 403 means that `POSTHOG_API_KEY` or `POSTHOG_PROJECT_ID` is wrong or the key is gone |
 | `media.operation_failed`                    | Check the bucket and its key                                                                                |
 
+Unexpected browser errors appear as `browser.error`. Check the version, kind and optional bundle coordinates. Reports contain no messages, URLs or personal data.
+
 Sign-ins, and changes to pages and images, are logged with IDs only, such as `content.published` and `media.uploaded`.
 
 After a rollout, open the front page and check that images load.

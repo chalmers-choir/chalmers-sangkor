@@ -2,12 +2,22 @@
 
 import Link from "next/link";
 import { RotateCw } from "lucide-react";
+import { useEffect } from "react";
 
 import { PageTransition } from "@/components/PageTransition";
 import { Button } from "@/components/ui/button";
+import { browserErrors } from "@/lib/browser-errors";
 
-/** Shown inside the site's header and footer. Next.js has already logged the error. */
-export default function PublicError({ retry }: { retry: () => void }) {
+/** Shown inside the site's header and footer. */
+export default function PublicError({
+  error,
+  retry,
+}: {
+  error: unknown;
+  retry: () => void;
+}) {
+  useEffect(() => browserErrors.report(error), [error]);
+
   return (
     <PageTransition pageKey="error">
       <section className="container section not-found">
