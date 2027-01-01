@@ -18,6 +18,10 @@ The shared `@chalmers-choir/auth` package validates the website's public origin 
 
 If Hub is down, nobody new can sign in through it. Use [emergency owner access](operations.md#emergency-owner-access) if something must be published.
 
+## Website Service Client
+
+The website can have its own Service Client in each environment, distinct from its Login Client. Set the pair `API_CLIENT_ID` and `API_CLIENT_SECRET` only in the server runtime, or omit both. The shared API package validates the pair and derives the Hub issuer and destination from the website's runtime. The website currently makes no authenticated machine calls, so grant no scopes by default. Its existing inbound revalidation and diagnostics do not require this pair.
+
 ## Concerts from Bookie
 
 Bookie owns every Concert; the website reads its public feed and never edits it ([ADR 0001](adr/0001-concerts-come-from-bookie.md)).

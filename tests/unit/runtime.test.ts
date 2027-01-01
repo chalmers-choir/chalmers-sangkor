@@ -79,3 +79,50 @@ test("rejects invalid deployed settings before startup", () => {
     );
   }
 });
+
+test("pre-start runtime validation accepts a separate optional Service Client", () => {
+  function validate(overrides: Record<string, string | undefined> = {}) {
+    return Bun.spawnSync(
+      [
+        process.execPath,
+        "--conditions=react-server",
+        "scripts/validate-runtime.ts",
+      ],
+      { env: { ...production, ...overrides } },
+    );
+  }
+
+  for (const settings of [
+    {},
+    { API_CLIENT_ID: "", API_CLIENT_SECRET: "" },
+    { API_CLIENT_ID: "website-service", API_CLIENT_SECRET: "service-secret" },
+  ])
+    expect(validate(settings).exitCode).toBe(0);
+
+  for (const [settings, message] of [
+    [
+      { API_CLIENT_ID: "website-service" },
+      "API_CLIENT_ID and API_CLIENT_SECRET must be configured together",
+    ],
+    [
+      {
+        API_CLIENT_ID: "website-login",
+        API_CLIENT_SECRET: "service-secret",
+        OIDC_CLIENT_ID: "website-login",
+      },
+      "Service Client credentials must be separate",
+    ],
+    [
+      {
+        API_CLIENT_ID: "website-service",
+        API_CLIENT_SECRET: "login-secret",
+        OIDC_CLIENT_SECRET: "login-secret",
+      },
+      "Service Client credentials must be separate",
+    ],
+  ] as const) {
+    const result = validate(settings);
+    expect(result.exitCode).not.toBe(0);
+    expect(result.stderr.toString()).toContain(message);
+  }
+});
